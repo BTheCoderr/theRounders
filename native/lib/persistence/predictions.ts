@@ -13,6 +13,7 @@ import {fetchMultiBook} from "../results/espnMultiBook";
 import {blendGame,learnTotalWeight,learnWeight,type BlendTraining,type TotalTraining} from "../engine/blend";
 import {currentOuts,saveEspnInjuries} from "./espnInjuries";
 import {chooseTotalsModel} from "../engine/totals";
+import {historicalLines} from "./marketHistory";
 
 const HOUR=3600000,DAY=24*HOUR;
 
@@ -190,7 +191,9 @@ export async function recordBacktest(sport:EngineSport,now=new Date()){
  const weeks=SPORT_CONFIG[sport].backtestWeeks;
  const since=now.getTime()-(weeks*7+730)*86400000;
  const recent=archive.games.filter(g=>Date.parse(g.date)>=since);
- const report=runBacktest(recent,sport,now,{maxWeeks:weeks,budgetMs:Math.max(5000,22000-(Date.now()-started))});
+ // Stored historical closing lines (college), so models are also judged against the market.
+ const lines=await historicalLines(sport).catch(()=>new Map());
+ const report=runBacktest(recent,sport,now,{maxWeeks:weeks,budgetMs:Math.max(5000,22000-(Date.now()-started)),lines});
  const champion=championFor(sport);
  const promotion=[...CANDIDATE_MODELS,...BACKTEST_CHALLENGERS].filter(m=>m!==champion).map(m=>evaluatePromotion(report,champion,m));
  await rest("rounders_backtests?on_conflict=sport,engine_revision,run_day",{
@@ -198,7 +201,7 @@ export async function recordBacktest(sport:EngineSport,now=new Date()){
   body:JSON.stringify({sport,engine_revision:ENGINE_REVISION,run_day:now.toISOString().slice(0,10),data_source:archive.provider,champion,
    historical_games:report.historicalGames,evaluated_games:report.evaluatedGames,evaluated_weeks:report.evaluatedWeeks,
    seasons:report.seasons,from_game:report.from,through_game:report.through,
-   models:report.models,totals:report.totals,promotion})
+   models:report.models,totals:{...report.totals,market:report.market??null},promotion})
  });
  return {ms:Date.now()-started,trainingGames:recent.length,evaluated:report.evaluatedGames,weeks:report.evaluatedWeeks,truncated:report.truncated===true,recommended:promotion.filter(p=>p.recommend).map(p=>p.challenger)};
 }
@@ -240,5 +243,14 @@ export async function blendWeight(sport:EngineSport,base:ModelId="power-v2"){
   training.push({modelMargin:g.projected_margin,modelProb:g.home_win_probability,marketSpreadHome:num(l.spread_home),marketProb:num(l.home_win_prob),finalMargin:g.final_home-g.final_away});
   totals.push({modelTotal:g.projected_total,marketTotal:num(l.total),finalTotal:g.final_home+g.final_away});}
  const m=learnWeight(sport,training),t=learnTotalWeight(totals);
- return {...m,totalWeight:t.weight,totalGames:t.games};
+ // Historical closing lines (college) give thousands of out-of-sample games; use them when they outnumber live ones.
+ let out={...m,totalWeight:t.weight,totalGames:t.games,source:"live" as "live"|"backtest"};
+ try{
+  const bt=await latestBacktest(sport);
+  const mk=(bt?.totals as {market?:{blendWeights?:Record<string,{weight:number;games:number}>;totalWeight?:{weight:number;games:number}}|null}|null)?.market;
+  const bw=mk?.blendWeights?.[base];
+  if(bw&&bw.games>m.games&&bw.games>=300)out={...out,weight:bw.weight,games:bw.games,source:"backtest"};
+  if(mk?.totalWeight&&mk.totalWeight.games>t.games&&mk.totalWeight.games>=300)out={...out,totalWeight:mk.totalWeight.weight,totalGames:mk.totalWeight.games};
+ }catch{/* live weights */}
+ return out;
 }
