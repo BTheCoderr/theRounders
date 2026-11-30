@@ -38,14 +38,17 @@ async function overall(){
    const model=championFor(s);const rows=await listGradedPredictions(s,model,5000);
    const wins=rows.filter(r=>r.winner_correct===true).length,losses=rows.filter(r=>r.winner_correct===false).length;
    const strong=rows.filter(r=>Math.max(r.home_win_probability,1-r.home_win_probability)>=STRONG);
-   return {sport:s,model,wins,losses,winRate:wins+losses?Number((wins/(wins+losses)).toFixed(4)):null,
+   const sum=summarizeStored(rows);
+   return {sport:s,model,ats:sum.againstSpread,ou:sum.againstTotal,wins,losses,winRate:wins+losses?Number((wins/(wins+losses)).toFixed(4)):null,
     strongWins:strong.filter(r=>r.winner_correct===true).length,strongLosses:strong.filter(r=>r.winner_correct===false).length};
   }));
   const wins=bySport.reduce((a,x)=>a+x.wins,0),losses=bySport.reduce((a,x)=>a+x.losses,0);
   const sw=bySport.reduce((a,x)=>a+x.strongWins,0),sl=bySport.reduce((a,x)=>a+x.strongLosses,0);
+  const add=(k:"ats"|"ou")=>{const w=bySport.reduce((a,x)=>a+x[k].wins,0),l=bySport.reduce((a,x)=>a+x[k].losses,0),p=bySport.reduce((a,x)=>a+x[k].pushes,0);
+   return {wins:w,losses:l,pushes:p,winRate:w+l?Number((w/(w+l)).toFixed(4)):null};};
   return NextResponse.json({sport:"ALL",ready:true,wins,losses,winRate:wins+losses?Number((wins/(wins+losses)).toFixed(4)):null,
-   strong:{threshold:STRONG,wins:sw,losses:sl,winRate:sw+sl?Number((sw/(sw+sl)).toFixed(4)):null},bySport,
-   notes:["Straight-up winners of locked pregame picks from each sport's live model. Ties excluded.","Strong picks are the subset where the model gave the side 70% or more; every pick is still shown in the full record.","No result here implies future profitability."]},
+   strong:{threshold:STRONG,wins:sw,losses:sl,winRate:sw+sl?Number((sw/(sw+sl)).toFixed(4)):null},ats:add("ats"),ou:add("ou"),bySport,
+   notes:["Straight-up winners of locked pregame picks from each sport's live model. Ties excluded.","Strong picks are the subset where the model gave the side 70% or more; every pick is still shown in the full record.","Spread and over/under records grade our number against the market line locked with the pick; 52.4% breaks even at -110.","No result here implies future profitability."]},
    {headers:{"Cache-Control":"public, max-age=0, s-maxage=300","Netlify-Vary":"query"}});
  }catch{
   return NextResponse.json({sport:"ALL",ready:false,reason:"Track record is temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}});

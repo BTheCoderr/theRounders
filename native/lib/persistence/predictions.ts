@@ -12,6 +12,7 @@ import {latestLines,saveEspnLines,saveMultiBook} from "./odds";
 import {fetchMultiBook} from "../results/espnMultiBook";
 import {blendGame,learnTotalWeight,learnWeight,type BlendTraining,type TotalTraining} from "../engine/blend";
 import {currentOuts,saveEspnInjuries} from "./espnInjuries";
+import {chooseTotalsModel} from "../engine/totals";
 
 const HOUR=3600000,DAY=24*HOUR;
 
@@ -38,7 +39,9 @@ export async function snapshotPredictions(sport:EngineSport,now=new Date()){
  // Use the archive's canonical names (by provider team ID) so models recognize every club.
  const upcoming:UpcomingGame[]=schedule.map(g=>({...g,home:registry.get(g.homeId)||g.home,away:registry.get(g.awayId)||g.away}));
  const history=uniqueCompletedGames(archive.games,now);
- const rows=predictUpcoming(history,upcoming,sport,now,{dataSource:archive.provider,sigmas});
+ // Totals model: v2 only once the latest backtest shows it beats v1 on the same games (see chooseTotalsModel).
+ const totalsModel=chooseTotalsModel(backtest?.totals);
+ const rows=predictUpcoming(history,upcoming,sport,now,{dataSource:archive.provider,sigmas,totalsModel});
  // One first prediction per game and model, even across engine revisions.
  const ids=[...new Set(rows.map(r=>r.provider_event_id))].filter(x=>/^\d+$/.test(x));
  const taken=new Set<string>();
@@ -105,7 +108,7 @@ export async function snapshotPredictions(sport:EngineSport,now=new Date()){
    method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(withMarket.slice(i,i+200))
   });
  }
- return {games:upcoming.length,predictions:withMarket.length,withMarket:withMarket.filter(r=>r.market_source).length,espnLines,multiBook,injuries,blend,gametime};
+ return {games:upcoming.length,totalsModel,predictions:withMarket.length,withMarket:withMarket.filter(r=>r.market_source).length,espnLines,multiBook,injuries,blend,gametime};
 }
 
 type PendingRow={id:number;sport:EngineSport;provider_event_id:string;starts_at:string;home_team_id:string;away_team_id:string;

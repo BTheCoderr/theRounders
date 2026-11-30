@@ -1,6 +1,6 @@
 import type {CompletedGame} from "../powerRatings";
 import {CANDIDATE_MODELS,ENGINE_REVISION,SPORT_SETTINGS,fitMarginModel,type EngineSport,type ModelId} from "./models.ts";
-import {TOTALS_MODEL,fitTotals} from "./totals.ts";
+import {TOTALS_MODEL,fitTotalsModel,type TotalsModelId} from "./totals.ts";
 import {buildSchedule} from "./v3.ts";
 import {winProbability} from "./metrics.ts";
 import {SPORT_CONFIG} from "../sports.ts";
@@ -28,12 +28,13 @@ const r2=(x:number)=>Number(x.toFixed(2));
  * stored prediction is always made before tip-off/kickoff.
  */
 export function predictUpcoming(history:CompletedGame[],upcoming:UpcomingGame[],sport:EngineSport,now:Date,
- opts:{models?:readonly ModelId[];minLeadMinutes?:number;dataSource:string;sigmas?:Partial<Record<ModelId,number>>}):PredictionRecord[]{
+ opts:{models?:readonly ModelId[];minLeadMinutes?:number;dataSource:string;sigmas?:Partial<Record<ModelId,number>>;totalsModel?:TotalsModelId}):PredictionRecord[]{
  const models=opts.models??CANDIDATE_MODELS;
  const lead=(opts.minLeadMinutes??10)*60000;
  const past=history.filter(g=>Date.parse(g.date)<now.getTime());
  const through=past.length?past[past.length-1].date:null;
- const totals=fitTotals(past,sport,now);
+ const totalsModel=opts.totalsModel??TOTALS_MODEL;
+ const totals=fitTotalsModel(totalsModel,past,sport,now);
  // Schedule = past game dates + the upcoming slate (dates only), for rest features.
  const schedule=buildSchedule([...past,...upcoming.map(g=>({date:g.startsAt,home:g.home,away:g.away}))]);
  const out:PredictionRecord[]=[];
@@ -51,7 +52,7 @@ export function predictUpcoming(history:CompletedGame[],upcoming:UpcomingGame[],
    const p=winProbability(margin,sigma);
    out.push({sport,provider:"espn",provider_event_id:g.eventId,season:g.season,starts_at:new Date(g.startsAt).toISOString(),
     home:g.home,away:g.away,home_team_id:g.homeId,away_team_id:g.awayId,neutral:g.neutral,
-    model_id:m,model_version:modelVersion(m),totals_model:TOTALS_MODEL,predicted_at:now.toISOString(),
+    model_id:m,model_version:modelVersion(m),totals_model:totalsModel,predicted_at:now.toISOString(),
     projected_home:r2(home),projected_away:r2(away),projected_margin:r2(margin),projected_total:r2(t.total),
     home_win_probability:Number(p.toFixed(4)),projected_winner:margin>=0?g.home:g.away,
     training_games:past.length,training_through:through,data_source:opts.dataSource});

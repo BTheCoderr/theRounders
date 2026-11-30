@@ -2,6 +2,7 @@ import "./globals.css";
 import StructuredData from "./StructuredData";
 import Link from "next/link";
 import TopBar from "../components/TopBar";
+import TabBar from "../components/TabBar";
 import type {Metadata} from "next";
 const SITE_TITLE="The Rounders · Sports ratings & predictions";
 const SITE_DESCRIPTION="Ratings and pregame predictions for the NBA, NFL, college basketball, college football, NHL and MLB, with a public, graded track record.";
@@ -22,6 +23,7 @@ export default function RootLayout({children}:{children:React.ReactNode}){
   <StructuredData/>
   <TopBar/>
   {children}
+  <TabBar/>
   <footer className="siteFooter"><span>© {new Date().getFullYear()} The Rounders · Research only, no wagering</span>
    <nav aria-label="Legal and support"><Link href="/pricing">Plans</Link><Link href="/support">Support</Link><Link href="/privacy">Privacy</Link><Link href="/methodology">Methodology</Link><Link href="/faq">FAQ</Link><Link href="/terms">Terms</Link><a href="mailto:Bferrell514@gmail.com">Contact</a></nav></footer>
  </body></html>;
