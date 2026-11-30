@@ -15,11 +15,13 @@ import {decideSpend,spendPolicy} from "../providers/spend";
 const API="https://api.oddspapi.io/v4";
 const SPORTS=["basketball","american football","ice hockey"];
 const LEAGUES:Array<{sport:string;test:(name:string,category:string)=>boolean}>=[
- {sport:"basketball",test:n=>/^nba$/i.test(n.trim())},
- {sport:"basketball",test:(n,c)=>/ncaa/i.test(n)&&!/women/i.test(n)&&(/usa/i.test(c)||c==="")},
- {sport:"american football",test:n=>/^nfl$/i.test(n.trim())},
- {sport:"american football",test:n=>/ncaa/i.test(n)&&!/women/i.test(n)},
- {sport:"ice hockey",test:n=>/^nhl$/i.test(n.trim())}
+ // Main leagues by name; when several match (OddsPapi lists NCAA D-II, women's, postseason...),
+ // the one with the most upcoming fixtures wins (in season: "NCAA, Regular Season").
+ {sport:"basketball",test:n=>/^nba\b/i.test(n.trim())},
+ {sport:"basketball",test:(n,c)=>/ncaa/i.test(n)&&!/women|division ii|division iii/i.test(n)&&(/usa/i.test(c)||c==="")},
+ {sport:"american football",test:n=>/^nfl\b/i.test(n.trim())},
+ {sport:"american football",test:n=>/ncaa/i.test(n)&&!/women|fcs|division ii|division iii/i.test(n)},
+ {sport:"ice hockey",test:n=>/^nhl\b/i.test(n.trim())||/national hockey league/i.test(n)}
 ];
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 type Raw={kind:string;fetched_at:string;status:number;body:unknown};
@@ -58,16 +60,16 @@ export async function runOddsPapi(now=new Date()){
  const sportIds=new Map<string,number>();
  for(const s of arr(sports)){const name=str(s,"sportName","name","slug").toLowerCase();const i=id(s,"sportId","id");if(i!==null&&SPORTS.includes(name))sportIds.set(name,i);}
  // 2) Tournaments per sport (once a month), at most two new calls per run.
- const tournaments:Array<{sport:string;id:number;name:string;category:string}>=[];
+ const tournaments:Array<{sport:string;id:number;name:string;category:string;upcoming:number}>=[];
  for(const [name,sid] of sportIds){
   let t:unknown=(await latest("tournaments:"+sid,MONTH))?.body??null;
   if(!t&&calls<2&&!(await recentlyTried("tournaments:"+sid)))t=await get("tournaments:"+sid,"/tournaments?sportId="+sid);
-  for(const x of arr(t)){const tid=id(x,"tournamentId","id");if(tid!==null)tournaments.push({sport:name,id:tid,name:str(x,"tournamentName","name"),category:str(x,"categoryName","category")});}
+  for(const x of arr(t)){const tid=id(x,"tournamentId","id");if(tid!==null)tournaments.push({sport:name,id:tid,name:str(x,"tournamentName","name"),category:str(x,"categoryName","category"),upcoming:id(x,"upcomingFixtures")??0});}
  }
  // 3) Market list (once a month).
  if(!(await latest("markets",MONTH))&&calls<3&&!(await recentlyTried("markets")))await get("markets","/markets");
  // 4) Daily Pinnacle odds for the leagues found, one call for all of them.
- const ids=[...new Set(LEAGUES.flatMap(l=>tournaments.filter(t=>t.sport===l.sport&&l.test(t.name,t.category)).slice(0,1).map(t=>t.id)))].slice(0,5);
+ const ids=[...new Set(LEAGUES.flatMap(l=>tournaments.filter(t=>t.sport===l.sport&&l.test(t.name,t.category)).sort((a,b)=>b.upcoming-a.upcoming).slice(0,1).map(t=>t.id)))].slice(0,5);
  log.tournaments=ids;
  if(ids.length&&now.getUTCHours()>=20&&calls<3&&!(await latest("odds",16*3600000,false)))
   await get("odds",`/odds-by-tournaments?tournamentIds=${ids.join(",")}&bookmaker=pinnacle`);

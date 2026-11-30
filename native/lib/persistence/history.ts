@@ -12,6 +12,13 @@ const validSports=new Set<string>(ALL_SPORTS);
 const origin=()=>process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey=()=>process.env.SUPABASE_SERVICE_ROLE_KEY;
 export const archiveConfigured=()=>Boolean(origin()&&serviceKey());
+/** Supabase Auth admin call (service role, server only). */
+export async function authAdmin(path:string,options:RequestInit={}):Promise<Response>{
+ const url=origin(),key=serviceKey();
+ if(!url||!key)throw new Error("Auth admin is not configured");
+ return fetch(url+"/auth/v1/admin/"+path,{...options,cache:"no-store",signal:AbortSignal.timeout(10000),
+  headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",...options.headers}});
+}
 
 export async function rest(resource:string,options:RequestInit={}):Promise<Response>{
  const url=origin(),key=serviceKey();
