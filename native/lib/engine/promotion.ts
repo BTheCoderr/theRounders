@@ -50,9 +50,13 @@ export function evaluatePromotion(report:BacktestReport,champion:ModelId,challen
  * promotion gate recommended it on real out-of-sample games:
  *  NBA 2026-11-24: power-v2 beat rounders-v1 over 4,890 games (Brier 0.2145 vs 0.2439).
  *  NFL 2026-11-24: power-v2 beat rounders-v1 over 1,594 games (Brier 0.2307 vs 0.2399).
+ *  2026-11-30 weekly backtest (engine-2), each passing the gate vs power-v2 on the same games:
+ *   NBA power-v3 (3,571 games, MAE -0.054, SE 0.016, Brier -0.0007), NHL power-v3 (3,757; Brier -0.0016),
+ *   MLB power-v3 (4,639; Brier -0.0006), NFL ensemble (1,224; MAE -0.107, SE 0.033, Brier -0.0020).
+ *   NCAAM: no challenger passed, power-v2 stays.
  * New sports start on power-v2 (the strongest model so far) until their own gate says otherwise.
  */
-export const DEFAULT_CHAMPION:Record<EngineSport,ModelId>={NBA:"power-v2",NFL:"power-v2",NCAAM:"power-v2",NCAAF:"power-v2",NHL:"power-v2",MLB:"power-v2"};
+export const DEFAULT_CHAMPION:Record<EngineSport,ModelId>={NBA:"power-v3",NFL:"ensemble",NCAAM:"power-v2",NCAAF:"power-v2",NHL:"power-v3",MLB:"power-v3"};
 export function championFor(sport:EngineSport,env:Record<string,string|undefined>=typeof process!=="undefined"?process.env:{}):ModelId{
  const configured=env["ROUNDERS_CHAMPION_"+sport];
  return configured&&(LIVE_MODELS as readonly string[]).includes(configured)?configured as ModelId:DEFAULT_CHAMPION[sport];

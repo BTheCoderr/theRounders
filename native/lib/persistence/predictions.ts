@@ -9,7 +9,8 @@ import {SPORT_CONFIG} from "../sports";
 import {summarizeForecasts,type ForecastSummary} from "../engine/metrics";
 import {sigmaFromSummary} from "../engine/calibration";
 import {latestLines,saveEspnLines} from "./odds";
-import {blendGame,learnWeight,type BlendTraining} from "../engine/blend";
+import {blendGame,learnTotalWeight,learnWeight,type BlendTraining,type TotalTraining} from "../engine/blend";
+import {currentOuts,saveEspnInjuries} from "./espnInjuries";
 
 const HOUR=3600000,DAY=24*HOUR;
 
@@ -24,6 +25,9 @@ export async function snapshotPredictions(sport:EngineSport,now=new Date()){
  // Free ESPN lines (internal): stored before locking so the pick records the line it was made against.
  let espnLines=0;
  try{espnLines=await saveEspnLines(sport,feed.lines,now);}catch{/* lines are optional */}
+ // ESPN injury report (internal), logged hourly so game-time picks see the latest statuses.
+ let injuries:number|null=null;
+ try{injuries=await saveEspnInjuries(sport,now);}catch{/* not every league has a report */}
  // Per-model σ from the latest out-of-sample backtest (stored σ, else its margin RMSE).
  const sigmas:Partial<Record<ModelId,number>>={};
  for(const m of backtest?.models||[])sigmas[m.model]=typeof m.sigma==="number"&&m.sigma>0?m.sigma:sigmaFromSummary(sport,m.summary);
@@ -49,16 +53,42 @@ export async function snapshotPredictions(sport:EngineSport,now=new Date()){
   const extra=rows.filter(r=>r.model_id==="power-v2").flatMap(r=>{
    const l=lines.get(r.provider_event_id);if(!l)return [];
    const b=blendGame(sport,{margin:r.projected_margin,total:r.projected_total,prob:r.home_win_probability},
-    {spreadHome:num(l.spread_home),total:num(l.total),homeProb:num(l.home_win_prob)},w.weight,sigma);
+    {spreadHome:num(l.spread_home),total:num(l.total),homeProb:num(l.home_win_prob)},w.weight,sigma,w.totalWeight);
    if(!b||!Number.isFinite(b.margin))return [];
    const r2=(x:number)=>Number(x.toFixed(2));
    return [{...r,model_id:"blend-v1" as ModelId,model_version:modelVersion("blend-v1"),
     projected_margin:r2(b.margin),projected_total:r2(b.total),projected_home:r2((b.total+b.margin)/2),projected_away:r2((b.total-b.margin)/2),
     home_win_probability:Number(b.prob.toFixed(4)),projected_winner:b.margin>=0?r.home:r.away,
-    data_source:`${r.data_source}; blend w=${w.weight} (learned on ${w.games} graded games) with ${l.provider==="espn"?"ESPN single-book":"consensus"} line ${l.captured_at}`.slice(0,200)}];
+    data_source:`${r.data_source}; blend w=${w.weight}/tot ${w.totalWeight} (learned on ${w.games} graded games) with ${l.provider==="espn"?"ESPN single-book":"consensus"} line ${l.captured_at}`.slice(0,200)}];
   });
   rows.push(...extra);blend={weight:w.weight,games:w.games,rows:extra.length};
  }catch{/* blend is optional */}
+ // Game-Time Pick: the live champion blended with the line captured this hour, made 10-75 minutes
+ // before start, after injury reports and lineup news. Stored separately; the early pick never changes.
+ let gametime:{rows:number;outs:number}|null=null;
+ try{
+  const champ=championFor(sport),soon=now.getTime()+75*60000;
+  const due=rows.filter(r=>r.model_id===champ&&Date.parse(r.starts_at)<=soon&&!taken.has(r.provider_event_id+"|gametime-v1"));
+  if(due.length){
+   const w=await blendWeight(sport,champ);
+   const sigma=sigmas[champ]??SPORT_SETTINGS[sport].marginSigma;
+   const outs=await currentOuts(sport,now).catch(()=>new Map<string,string[]>());
+   const r2=(x:number)=>Number(x.toFixed(2));
+   const extra=due.flatMap(r=>{
+    const l=lines.get(r.provider_event_id);if(!l)return [];
+    const b=blendGame(sport,{margin:r.projected_margin,total:r.projected_total,prob:r.home_win_probability},
+     {spreadHome:num(l.spread_home),total:num(l.total),homeProb:num(l.home_win_prob)},w.weight,sigma,w.totalWeight);
+    if(!b||!Number.isFinite(b.margin))return [];
+    const ho=outs.get(r.home)||[],ao=outs.get(r.away)||[];
+    const note=ho.length||ao.length?`; out/doubtful ${r.home}: ${ho.join(", ")||"none"} | ${r.away}: ${ao.join(", ")||"none"}`:"";
+    return [{...r,model_id:"gametime-v1" as ModelId,model_version:modelVersion("gametime-v1"),
+     projected_margin:r2(b.margin),projected_total:r2(b.total),projected_home:r2((b.total+b.margin)/2),projected_away:r2((b.total-b.margin)/2),
+     home_win_probability:Number(b.prob.toFixed(4)),projected_winner:b.margin>=0?r.home:r.away,
+     data_source:`${champ} + line ${l.captured_at} (w=${w.weight}, tot ${w.totalWeight})${note}`.slice(0,400)}];
+   });
+   rows.push(...extra);gametime={rows:extra.length,outs:outs.size};
+  }
+ }catch{/* game-time pick is optional */}
  const fresh=rows.filter(r=>!taken.has(r.provider_event_id+"|"+r.model_id));
  const withMarket=fresh.map(r=>{
   const line=lines.get(r.provider_event_id);
@@ -71,7 +101,7 @@ export async function snapshotPredictions(sport:EngineSport,now=new Date()){
    method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(withMarket.slice(i,i+200))
   });
  }
- return {games:upcoming.length,predictions:withMarket.length,withMarket:withMarket.filter(r=>r.market_source).length,espnLines,blend};
+ return {games:upcoming.length,predictions:withMarket.length,withMarket:withMarket.filter(r=>r.market_source).length,espnLines,injuries,blend,gametime};
 }
 
 type PendingRow={id:number;sport:EngineSport;provider_event_id:string;starts_at:string;home_team_id:string;away_team_id:string;
@@ -194,11 +224,14 @@ export async function listTeamPredictions(sport:EngineSport,model:ModelId,team:s
 
 const num=(v:unknown)=>v===null||v===undefined||v===""?null:Number.isFinite(Number(v))?Number(v):null;
 /** Model weight for the market blend, learned on graded power-v2 picks vs the last pre-start line. */
-export async function blendWeight(sport:EngineSport){
- const graded=await listGradedPredictions(sport,"power-v2",2000);
+export async function blendWeight(sport:EngineSport,base:ModelId="power-v2"){
+ const graded=await listGradedPredictions(sport,base,2000);
  const lines=await latestLines(sport,graded.map(g=>g.provider_event_id));
- const training:BlendTraining[]=graded.flatMap(g=>{const l=lines.get(g.provider_event_id);
-  if(!l||g.final_home===null||g.final_away===null)return [];
-  return [{modelMargin:g.projected_margin,modelProb:g.home_win_probability,marketSpreadHome:num(l.spread_home),marketProb:num(l.home_win_prob),finalMargin:g.final_home-g.final_away}];});
- return learnWeight(sport,training);
+ const training:BlendTraining[]=[],totals:TotalTraining[]=[];
+ for(const g of graded){const l=lines.get(g.provider_event_id);
+  if(!l||g.final_home===null||g.final_away===null)continue;
+  training.push({modelMargin:g.projected_margin,modelProb:g.home_win_probability,marketSpreadHome:num(l.spread_home),marketProb:num(l.home_win_prob),finalMargin:g.final_home-g.final_away});
+  totals.push({modelTotal:g.projected_total,marketTotal:num(l.total),finalTotal:g.final_home+g.final_away});}
+ const m=learnWeight(sport,training),t=learnTotalWeight(totals);
+ return {...m,totalWeight:t.weight,totalGames:t.games};
 }
