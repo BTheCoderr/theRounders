@@ -35,7 +35,7 @@ export async function captureOdds(sport:Sport,now=new Date()){
  const ev=await fetch(`${API}/sports/${oddsSportKey(sport)}/events?${q({})}`,{cache:"no-store",signal:AbortSignal.timeout(10000)});
  if(!ev.ok)throw new Error("Odds events HTTP "+ev.status);
  const events=await ev.json() as Array<{commence_time:string}>;
- const last=await (await rest(`rounders_odds_snapshots?select=captured_at&sport=eq.${sport}&order=captured_at.desc&limit=1`)).json() as Array<{captured_at:string}>;
+ const last=await (await rest(`rounders_odds_snapshots?select=captured_at&sport=eq.${sport}&provider=eq.the-odds-api&order=captured_at.desc&limit=1`)).json() as Array<{captured_at:string}>;
  const decision=shouldPoll(events.map(e=>e.commence_time),last[0]?.captured_at??null,now,oddsPollMode());
  if(!decision.poll)return {sport,skipped:decision.reason};
  const cost=oddsCost(ODDS_MARKETS.length,ODDS_REGIONS.length);
