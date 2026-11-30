@@ -1,0 +1,75 @@
+import {rest} from "./history";
+import {recordUsage,spendState} from "./odds";
+import {decideSpend,spendPolicy} from "../providers/spend";
+
+/**
+ * OddsPapi (Pinnacle), discovery stage. Internal only: nothing here is shown on the site.
+ * The free plan is 250 requests a month (one call = one request). This job:
+ *  1. once: the sports list, the tournaments of basketball, American football and ice hockey,
+ *     and the market list (about 6 requests in total), stored raw so ids can be verified;
+ *  2. once a day after 20:00 UTC: Pinnacle odds for the NBA, NFL, NHL and NCAA tournaments in
+ *     ONE call (about 30 requests a month), stored raw.
+ * Parsing into lines comes after the stored responses have been checked, so wrong market or
+ * tournament ids can never reach a pick.
+ */
+const API="https://api.oddspapi.io/v4";
+const SPORTS=["basketball","american football","ice hockey"];
+const LEAGUES:Array<{sport:string;test:(name:string,category:string)=>boolean}>=[
+ {sport:"basketball",test:n=>/^nba$/i.test(n.trim())},
+ {sport:"basketball",test:(n,c)=>/ncaa/i.test(n)&&!/women/i.test(n)&&(/usa/i.test(c)||c==="")},
+ {sport:"american football",test:n=>/^nfl$/i.test(n.trim())},
+ {sport:"american football",test:n=>/ncaa/i.test(n)&&!/women/i.test(n)},
+ {sport:"ice hockey",test:n=>/^nhl$/i.test(n.trim())}
+];
+const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+type Raw={kind:string;fetched_at:string;status:number;body:unknown};
+/** Latest stored response of a kind within the window; `ok` = successful responses only. */
+async function latest(kind:string,sinceMs:number,ok=true):Promise<Raw|null>{
+ const r=await rest(`rounders_provider_raw?select=kind,fetched_at,status,body&provider=eq.oddspapi&kind=eq.${encodeURIComponent(kind)}${ok?"&status=eq.200":""}&fetched_at=gte.${encodeURIComponent(new Date(Date.now()-sinceMs).toISOString())}&order=fetched_at.desc&limit=1`);
+ return ((await r.json()) as Raw[])[0]??null;
+}
+/** A failed call is retried at most every 6 hours (a bad key must not burn the monthly quota). */
+const recentlyTried=async(kind:string)=>Boolean(await latest(kind,6*3600000,false));
+const str=(o:Record<string,unknown>,...keys:string[])=>{for(const k of keys){const v=o[k];if(typeof v==="string"&&v)return v;}return "";};
+const id=(o:Record<string,unknown>,...keys:string[])=>{for(const k of keys){const v=o[k];if(typeof v==="number"||typeof v==="string"&&/^\d+$/.test(v))return Number(v);}return null;};
+const arr=(b:unknown):Record<string,unknown>[]=>Array.isArray(b)?b as Record<string,unknown>[]:b&&typeof b==="object"&&Array.isArray((b as {data?:unknown}).data)?(b as {data:Record<string,unknown>[]}).data:[];
+
+export async function runOddsPapi(now=new Date()){
+ const key=process.env.ODDSPAPI_API_KEY;
+ if(!key)return {skipped:"no key"};
+ let calls=0;const log:Record<string,unknown>={};
+ const get=async(kind:string,path:string)=>{
+  const budget=decideSpend(spendPolicy("oddspapi"),await spendState("oddspapi",now),1);
+  if(!budget.allow){log[kind]=budget.reason;return null;}
+  if(calls)await sleep(2200);   // endpoint cooldowns are 1-5 seconds
+  calls++;
+  const sep=path.includes("?")?"&":"?";
+  const res=await fetch(`${API}${path}${sep}apiKey=${encodeURIComponent(key)}`,{cache:"no-store",signal:AbortSignal.timeout(15000)});
+  await recordUsage("oddspapi",1,null);
+  let body:unknown=null;try{body=await res.json();}catch{/* non-JSON */}
+  await rest("rounders_provider_raw",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({provider:"oddspapi",kind,status:res.status,body})});
+  log[kind]=res.status;
+  return res.ok?body:null;
+ };
+ const MONTH=30*86400000;
+ // 1) Sports list (once a month at most).
+ let sports:unknown=(await latest("sports",MONTH))?.body??null;
+ if(!sports&&!(await recentlyTried("sports")))sports=await get("sports","/sports");
+ const sportIds=new Map<string,number>();
+ for(const s of arr(sports)){const name=str(s,"sportName","name","slug").toLowerCase();const i=id(s,"sportId","id");if(i!==null&&SPORTS.includes(name))sportIds.set(name,i);}
+ // 2) Tournaments per sport (once a month), at most two new calls per run.
+ const tournaments:Array<{sport:string;id:number;name:string;category:string}>=[];
+ for(const [name,sid] of sportIds){
+  let t:unknown=(await latest("tournaments:"+sid,MONTH))?.body??null;
+  if(!t&&calls<2&&!(await recentlyTried("tournaments:"+sid)))t=await get("tournaments:"+sid,"/tournaments?sportId="+sid);
+  for(const x of arr(t)){const tid=id(x,"tournamentId","id");if(tid!==null)tournaments.push({sport:name,id:tid,name:str(x,"tournamentName","name"),category:str(x,"categoryName","category")});}
+ }
+ // 3) Market list (once a month).
+ if(!(await latest("markets",MONTH))&&calls<3&&!(await recentlyTried("markets")))await get("markets","/markets");
+ // 4) Daily Pinnacle odds for the leagues found, one call for all of them.
+ const ids=[...new Set(LEAGUES.flatMap(l=>tournaments.filter(t=>t.sport===l.sport&&l.test(t.name,t.category)).slice(0,1).map(t=>t.id)))].slice(0,5);
+ log.tournaments=ids;
+ if(ids.length&&now.getUTCHours()>=20&&calls<3&&!(await latest("odds",16*3600000,false)))
+  await get("odds",`/odds-by-tournaments?tournamentIds=${ids.join(",")}&bookmaker=pinnacle`);
+ return {calls,...log};
+}
