@@ -28,7 +28,7 @@ export function formEncode(data:Record<string,unknown>,prefix=""):string{
 }
 /** Pinned so Stripe account-level upgrades never change response shapes under us. */
 export const STRIPE_API_VERSION="2025-09-30.clover";
-export async function stripe<T=Record<string,unknown>>(method:"GET"|"POST",path:string,data?:Record<string,unknown>,idempotencyKey?:string):Promise<T>{
+export async function stripe<T=Record<string,unknown>>(method:"GET"|"POST"|"DELETE",path:string,data?:Record<string,unknown>,idempotencyKey?:string):Promise<T>{
  const key=stripeKey();
  const body=data&&method==="POST"?formEncode(data):undefined;
  const url="https://api.stripe.com/v1/"+path+(data&&method==="GET"?"?"+formEncode(data):"");
