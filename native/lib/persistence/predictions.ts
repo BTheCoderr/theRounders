@@ -8,7 +8,8 @@ import {BACKTEST_CHALLENGERS,CANDIDATE_MODELS,ENGINE_REVISION,ENGINE_SPORTS,SPOR
 import {SPORT_CONFIG} from "../sports";
 import {summarizeForecasts,type ForecastSummary} from "../engine/metrics";
 import {sigmaFromSummary} from "../engine/calibration";
-import {latestLines,saveEspnLines} from "./odds";
+import {latestLines,saveEspnLines,saveMultiBook} from "./odds";
+import {fetchMultiBook} from "../results/espnMultiBook";
 import {blendGame,learnTotalWeight,learnWeight,type BlendTraining,type TotalTraining} from "../engine/blend";
 import {currentOuts,saveEspnInjuries} from "./espnInjuries";
 
@@ -25,6 +26,9 @@ export async function snapshotPredictions(sport:EngineSport,now=new Date()){
  // Free ESPN lines (internal): stored before locking so the pick records the line it was made against.
  let espnLines=0;
  try{espnLines=await saveEspnLines(sport,feed.lines,now);}catch{/* lines are optional */}
+ // Every book ESPN lists (consensus + best number per side), for games in the next 30 hours.
+ let multiBook:{games:number;books:number}|null=null;
+ try{multiBook=await saveMultiBook(sport,await fetchMultiBook(sport,feed.events,new Date(now.getTime()+30*3600000)),now);}catch{/* optional */}
  // ESPN injury report (internal), logged hourly so game-time picks see the latest statuses.
  let injuries:number|null=null;
  try{injuries=await saveEspnInjuries(sport,now);}catch{/* not every league has a report */}
@@ -94,14 +98,14 @@ export async function snapshotPredictions(sport:EngineSport,now=new Date()){
   const line=lines.get(r.provider_event_id);
   const ok=Boolean(line&&line.books>0&&(line.spread_home!==null||line.total!==null));
   return {...r,market_spread_home:ok?line!.spread_home:null,market_total:ok?line!.total:null,
-   market_source:ok?(line!.provider==="espn"?`espn single-book line (${line!.captured_at})`:`the-odds-api consensus (${line!.books} books, ${line!.captured_at})`):null};
+   market_source:ok?(line!.provider==="espn"?`espn single-book line (${line!.captured_at})`:line!.provider==="espn-multi"?`espn multi-book consensus (${line!.books} books, ${line!.captured_at})`:`the-odds-api consensus (${line!.books} books, ${line!.captured_at})`):null};
  });
  for(let i=0;i<withMarket.length;i+=200){
   await rest("rounders_predictions?on_conflict=sport,provider,provider_event_id,model_version",{
    method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(withMarket.slice(i,i+200))
   });
  }
- return {games:upcoming.length,predictions:withMarket.length,withMarket:withMarket.filter(r=>r.market_source).length,espnLines,injuries,blend,gametime};
+ return {games:upcoming.length,predictions:withMarket.length,withMarket:withMarket.filter(r=>r.market_source).length,espnLines,multiBook,injuries,blend,gametime};
 }
 
 type PendingRow={id:number;sport:EngineSport;provider_event_id:string;starts_at:string;home_team_id:string;away_team_id:string;
