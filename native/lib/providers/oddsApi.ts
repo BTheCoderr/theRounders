@@ -74,10 +74,22 @@ export function matchEspn<T extends {eventId:string;startsAt:string;home:string;
  *  - closing: a game starts within 45 minutes and the last capture is 15+ minutes old;
  *  - opening/updates: games in the next 7 days and the last capture is 6+ hours old.
  */
-export function shouldPoll(starts:readonly string[],lastCaptureAt:string|null,now:Date):{poll:boolean;reason:string}{
+/**
+ * "full": opening/update every 6 hours plus every 15 minutes in the 45 minutes before a game.
+ * "lean" (small plans, e.g. the free 500 credits): ONE capture per sport per day, made in the
+ * two hours before that day's first game, so the line shop shows near-closing prices. At 3
+ * credits a capture that is ~9 credits a day for three daily sports plus football game days,
+ * about 300-350 of the 500 a month.
+ */
+export type PollMode="full"|"lean";
+export function shouldPoll(starts:readonly string[],lastCaptureAt:string|null,now:Date,mode:PollMode="full"):{poll:boolean;reason:string}{
  const t=now.getTime(),last=lastCaptureAt?Date.parse(lastCaptureAt):0;
  const upcoming=starts.map(s=>Date.parse(s)).filter(s=>s>t&&s<t+7*86400000);
  if(!upcoming.length)return {poll:false,reason:"no games in the next 7 days"};
+ if(mode==="lean"){
+  if(t-last<18*3600000)return {poll:false,reason:"lean: captured today"};
+  return upcoming.some(s=>s-t<=2*3600000)?{poll:true,reason:"lean: daily pregame capture"}:{poll:false,reason:"lean: waiting for the slate"};
+ }
  if(upcoming.some(s=>s-t<=45*60000)&&t-last>=15*60000)return {poll:true,reason:"closing window"};
  if(t-last>=6*3600000)return {poll:true,reason:"opening/update"};
  return {poll:false,reason:"recently captured"};

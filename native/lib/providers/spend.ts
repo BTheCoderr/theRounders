@@ -37,5 +37,10 @@ export function decideSpend(policy:SpendPolicy,state:SpendState,cost:number):Spe
  if(state.lastRemaining!==null&&state.lastRemaining-cost<reserve)return {allow:false,reason:`provider quota reserve (${state.lastRemaining} left)`};
  return {allow:true,reason:"ok"};
 }
+/** Odds polling mode: ODDS_POLL_MODE, else "lean" for plans of 1,000 credits or less. */
+export function oddsPollMode(env:Record<string,string|undefined>=process.env):"full"|"lean"{
+ const m=env.ODDS_POLL_MODE;if(m==="full"||m==="lean")return m;
+ return num(env.ODDS_MONTHLY_CREDITS,0)<=1000?"lean":"full";
+}
 /** The Odds API odds endpoint: cost = markets x regions (docs v4). */
 export const oddsCost=(markets:number,regions:number)=>Math.max(1,markets)*Math.max(1,regions);
