@@ -16,7 +16,7 @@ export default function TopBar(){
  return <header className="topBar">
   <Link className="brand" href="/" aria-label="The Rounders home"><span className="brandMark" aria-hidden="true">R</span><span>ROUNDERS</span></Link>
   <nav className="topNav" aria-label="Sections">
-   <Link href="/#predictions">Picks</Link><Link href="/ratings/nba">Ratings</Link><Link href="/record">Record</Link><Link href="/history/nba">History</Link><Link href="/pricing">Plans</Link>
+   <Link href="/#predictions">Board</Link><Link href="/ratings/nba">Ratings</Link><Link href="/record">Record</Link><Link href="/history/nba">History</Link><Link href="/pricing">Plans</Link>
   </nav>
   <Link className="topAction" href="/account">{signedIn?"Account":"Sign in"}</Link>
  </header>;

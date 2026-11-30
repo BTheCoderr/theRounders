@@ -1,7 +1,7 @@
 "use client";
 import {useSport} from "./useSport";
 import SportBar from "./SportBar";
-import Predictions from "./Predictions";
+import Board from "./Board";
 import PowerRankings from "./PowerRankings";
 import Performance from "./Performance";
 import MarketBoard from "./MarketBoard";
@@ -13,7 +13,7 @@ export default function Dashboard(){
  const [sport,choose]=useSport();
  return <>
   <SportBar sport={sport} onChange={choose}/>
-  <Predictions sport={sport}/>
+  <Board sport={sport}/>
   <Performance sport={sport}/>
   <PowerRankings sport={sport}/>
   <MarketBoard key={sport} sport={sport}/>

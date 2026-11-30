@@ -5,6 +5,7 @@ import {fitResearchRpi} from "../researchRpi.ts";
 import {fitElo,fitMasseyRidge} from "../walkForward.ts";
 import {fitV3,type Schedule} from "./v3.ts";
 import {fitPowerV3} from "./powerV3.ts";
+import {fitPowerV4} from "./powerV4.ts";
 
 /** NBA, NFL, college basketball and football, NHL and MLB (settings in lib/sports.ts). */
 import {ALL_SPORTS,SPORT_CONFIG,isSport,type Sport} from "../sports.ts";
@@ -15,9 +16,9 @@ export const isEngineSport=isSport;
 /** Bump when the shared engine pipeline (totals, probability mapping, inputs) changes. */
 export const ENGINE_REVISION="engine-2";   // engine-2: win probability σ calibrated from out-of-sample errors
 
-export type ModelId="home-baseline"|"elo-margin"|"massey-ridge"|"rounders-v1"|"power-v2"|"rpi-v2.1"|"rounders-v3"|"ensemble"|"ensemble-w"|"power-v3"|"blend-v1"|"gametime-v1";
+export type ModelId="home-baseline"|"elo-margin"|"massey-ridge"|"rounders-v1"|"power-v2"|"rpi-v2.1"|"rounders-v3"|"ensemble"|"ensemble-w"|"power-v3"|"blend-v1"|"gametime-v1"|"power-v4";
 /** Candidates that can be champion. Baselines are benchmarks only. */
-export const CANDIDATE_MODELS:readonly ModelId[]=["rounders-v1","power-v2","rpi-v2.1","rounders-v3","ensemble","power-v3"];
+export const CANDIDATE_MODELS:readonly ModelId[]=["rounders-v1","power-v2","rpi-v2.1","rounders-v3","ensemble","power-v3","power-v4"];
 export const BENCHMARK_MODELS:readonly ModelId[]=["home-baseline","elo-margin","massey-ridge"];
 /**
  * Backtest-only challengers: evaluated walk-forward and through the promotion gate, but not
@@ -45,7 +46,8 @@ export const MODEL_LABELS:Record<ModelId,string>={
  "rounders-v3":"Rounders v3",
  "ensemble":"Rounders Ensemble",
  "ensemble-w":"Weighted Ensemble (challenger)",
- "power-v3":"Rounders Power Index v3 (challenger)",
+ "power-v3":"Rounders Power Index v3",
+ "power-v4":"Rounders Power Index v4 (challenger)",
  "blend-v1":"Rounders Market Blend v1 (challenger)",
  "gametime-v1":"Rounders Game-Time Pick (challenger)"
 };
@@ -115,6 +117,10 @@ export function fitMarginModel(model:ModelId,history:CompletedGame[],sport:Engin
    return ()=>null;   // needs a market line; built in the prediction job, not from history
   case "power-v3":{
    const f=fitPowerV3(games,sport,asOf,schedule);
+   return (home,away,neutral,date)=>f.predict(home,away,neutral,date);
+  }
+  case "power-v4":{
+   const f=fitPowerV4(games,sport,asOf,schedule);
    return (home,away,neutral,date)=>f.predict(home,away,neutral,date);
   }
   case "rounders-v3":{
