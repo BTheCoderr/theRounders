@@ -23,3 +23,11 @@ test("champions follow the 2026-11-30 backtest",()=>{
  assert.equal(championFor("NBA",{}),"power-v3");assert.equal(championFor("NFL",{}),"ensemble");
  assert.equal(championFor("NCAAM",{}),"power-v2");assert.equal(championFor("NHL",{ROUNDERS_CHAMPION_NHL:"gametime-v1"}),"gametime-v1");
 });
+import {athleteKey} from "../lib/results/espnInjuries.ts";
+test("ESPN injuries: player id from link or uid when athlete.id is missing",()=>{
+ assert.equal(athleteKey({links:[{href:"https://www.espn.com/nba/player/_/id/4066457/some-player"}]},"X"),"4066457");
+ assert.equal(athleteKey({uid:"s:40~l:46~a:3112335"},"X"),"3112335");
+ assert.equal(athleteKey({displayName:"A B"},"Team"),"name:team|a b");
+ const r=parseEspnInjuries({injuries:[{displayName:"T",injuries:[{type:{description:"Out"},athlete:{displayName:"P",links:[{href:"/nba/player/_/id/77/p"}]}}]}]});
+ assert.equal(r[0].playerId,"77");assert.equal(r[0].status,"Out");
+});
