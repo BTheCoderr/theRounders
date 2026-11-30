@@ -1,28 +1,23 @@
-therounders is a sports research app with on-device simulated paper tickets. It does not accept wagers, process payments, or connect to a sportsbook account.
+The Rounders — App Review notes (v1.0)
 
-No login or demo account is required. Paper tickets stay on the device and can be marked won, lost, push, or pending by the tester. Entries can be deleted individually or cleared from the device after confirmation.
+WHAT THE APP IS
+A sports analytics app. It shows our models' picks and win probabilities for NBA, NFL, college basketball, college football, NHL and MLB games, a public record of every pick, and team power ratings. It does NOT accept wagers, hold funds, process payments, or link to any sportsbook (no affiliate links or deep links). Guideline 5.3.4 (real-money gaming) does not apply.
 
-Market prices come from https://therounders.netlify.app. The current production feed is the controlled demo provider. The app labels those prices SIMULATED and keeps a PAPER ONLY badge on screen. Do not review them as live sportsbook odds.
+ODDS ON SCREEN
+The Markets tab compares published sportsbook prices at the same line, for information only. "Paper tracking" lets a user record pretend stakes that are stored only on the device; no money or prizes are involved. Age rating is set to 18+ (frequent simulated gambling), and the app shows 1-800-GAMBLER and an analytics-only disclaimer.
 
-Matchup ratings are model estimates. The screen names the training source. They are not betting advice or a guarantee.
+ACCOUNTS
+Sign-in is optional. Every feature works without an account. An account can be created with an email code. It can be deleted in the app: Account tab → "Delete my account" → confirm. Deletion removes the sign-in and account records on our servers immediately.
 
-The app uses only standard HTTPS. Export compliance: ITSAppUsesNonExemptEncryption = false.
+Demo account for review (password sign-in): Account tab → "Have a password? Sign in with it"
+  Email: [CREATE IN SUPABASE — see release checklist]
+  Password: [ENTER IN APP STORE CONNECT ONLY, never in the repo]
 
-Bundle ID: com.bthecoderr.therounders
-Expo project: @bferrell514/therounders
+PURCHASES
+None. The app has no in-app purchases, no prices, no subscription prompts and no links to purchase elsewhere. All users see the same free content; the app does not unlock anything bought on our website.
 
-Screenshots still required before App Store review. Capture these on a device or simulator after the approved sports-R icon is installed, with the SIMULATED or LIVE label visible:
+DATA
+Picks, ratings and records come from our server at https://therounders.netlify.app (HTTPS only). Encryption: standard HTTPS only (ITSAppUsesNonExemptEncryption = false).
 
-- Board, with NBA, NFL, NHL, and MLB available
-- Price Gaps
-- Paper Bets, including one saved ticket
-
-Use 6.7-inch iPhone resolution (1290 x 2796). Add 6.5-inch (1284 x 2778) if App Store Connect asks for it. TestFlight internal testing does not require these screenshots; external TestFlight and App Store review do.
-
-Stale live sportsbook data is withheld rather than displayed as a current price. The fallback demo board remains clearly labeled simulated.
-
-App Store Connect support URL: https://therounders.netlify.app/support
-App Store Connect privacy policy URL: https://therounders.netlify.app/privacy
-Temporary support contact: Bferrell514@gmail.com
-
-The mobile app has visible Support and Privacy Policy links. Website sign-in is optional and separate from the mobile paper-tracking experience. A website account does not sync mobile paper tickets.
+Support: https://therounders.netlify.app/support · Bferrell514@gmail.com
+Privacy: https://therounders.netlify.app/privacy
