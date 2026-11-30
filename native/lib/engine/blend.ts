@@ -38,6 +38,22 @@ export function learnWeight(sport:Sport,rows:readonly BlendTraining[]):{weight:n
  return {weight:Number(weight.toFixed(3)),games:n,raw:best};
 }
 
+/**
+ * Totals: the same idea for the over/under. Our live totals ran ~47% against the market, so the
+ * totals weight is learned separately (squared error vs the final total) and shrunk to the prior.
+ */
+export type TotalTraining={modelTotal:number;marketTotal:number|null;finalTotal:number};
+export function learnTotalWeight(rows:readonly TotalTraining[]):{weight:number;games:number;raw:number|null}{
+ const use=rows.filter(r=>r.marketTotal!==null&&Number.isFinite(r.marketTotal)&&Number.isFinite(r.modelTotal)&&Number.isFinite(r.finalTotal));
+ if(!use.length)return {weight:BLEND_PRIOR_WEIGHT,games:0,raw:null};
+ let best=0,bestLoss=Infinity;
+ for(let i=0;i<=20;i++){const w=i/20;let loss=0;
+  for(const r of use){const t=w*r.modelTotal+(1-w)*r.marketTotal!;loss+=(t-r.finalTotal)**2;}
+  if(loss<bestLoss-1e-12){bestLoss=loss;best=w;}}
+ const n=use.length;
+ return {weight:Number(((n*best+BLEND_PRIOR_GAMES*BLEND_PRIOR_WEIGHT)/(n+BLEND_PRIOR_GAMES)).toFixed(3)),games:n,raw:best};
+}
+
 /** Inverse standard normal (Acklam's approximation), for turning a probability back into a margin. */
 export function probit(p:number):number{
  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.357751867269,-30.66479806614716,2.506628277459239];
@@ -52,14 +68,14 @@ export function probit(p:number):number{
 }
 
 /** Blended margin, total and home win probability for one game, or null without a usable line. */
-export function blendGame(sport:Sport,base:{margin:number;total:number;prob:number},line:{spreadHome:number|null;total:number|null;homeProb:number|null},w:number,sigma:number){
+export function blendGame(sport:Sport,base:{margin:number;total:number;prob:number},line:{spreadHome:number|null;total:number|null;homeProb:number|null},w:number,sigma:number,totalWeight=w){
+ const tot=line.total!==null&&Number.isFinite(line.total)?totalWeight*base.total+(1-totalWeight)*line.total:base.total;
  if(PROB_SPORTS.has(sport)){
   if(line.homeProb===null||!Number.isFinite(line.homeProb))return null;
   const p=blendProb(base.prob,line.homeProb,w);
-  return {margin:sigma*probit(p),total:base.total,prob:p};
+  return {margin:sigma*probit(p),total:tot,prob:p};
  }
  if(line.spreadHome===null||!Number.isFinite(line.spreadHome))return null;
  const margin=w*base.margin+(1-w)*(-line.spreadHome);
- const total=line.total!==null&&Number.isFinite(line.total)?w*base.total+(1-w)*line.total:base.total;
- return {margin,total,prob:clampP(normalCdf(margin/sigma))};
+ return {margin,total:tot,prob:clampP(normalCdf(margin/sigma))};
 }
