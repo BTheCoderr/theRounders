@@ -9,7 +9,8 @@ import Scorecard from "./Scorecard";
 
 type Pick={eventId:string;startsAt:string;predictedAt:string;home:string;away:string;winner:string;probability:number;
  projectedSpreadHome:number;projectedTotal:number;final:{home:number|null;away:number|null};correct:boolean|null;marginError:number|null};
-type Overall={ready:boolean;wins:number;losses:number;winRate:number|null;strong?:{wins:number;losses:number;winRate:number|null};bySport:Array<{sport:string;wins:number;losses:number;winRate:number|null}>};
+type MRec={wins:number;losses:number;pushes:number;winRate:number|null};
+type Overall={ready:boolean;wins:number;losses:number;winRate:number|null;strong?:{wins:number;losses:number;winRate:number|null};ats?:MRec;ou?:MRec;bySport:Array<{sport:string;wins:number;losses:number;winRate:number|null}>};
 type Data={ready:boolean;reason?:string;modelLabel:string;summary:Summary;picks:Pick[];notes:string[]};
 const when=(iso:string)=>new Date(iso).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 
@@ -38,6 +39,8 @@ export default function TrackRecord(){
     <div><small>Overall record</small><strong>{all.wins}-{all.losses}</strong><span>straight up</span></div>
     <div><small>Win %</small><strong>{pct(all.winRate,1)}</strong><span>{all.wins+all.losses} decided</span></div>
     {all.strong&&all.strong.wins+all.strong.losses>0?<div><small>Strong picks (70%+)</small><strong>{all.strong.wins}-{all.strong.losses}</strong><span>{pct(all.strong.winRate,1)}</span></div>:null}
+    {all.ats&&all.ats.wins+all.ats.losses>0?<div><small>Spread</small><strong>{all.ats.wins}-{all.ats.losses}</strong><span>{pct(all.ats.winRate,1)} · 52.4% breaks even</span></div>:null}
+    {all.ou&&all.ou.wins+all.ou.losses>0?<div><small>Over/under</small><strong>{all.ou.wins}-{all.ou.losses}</strong><span>{pct(all.ou.winRate,1)} · 52.4% breaks even</span></div>:null}
     {all.bySport.filter(x=>x.wins+x.losses>0).map(x=><div key={x.sport}><small>{x.sport}</small><strong>{x.wins}-{x.losses}</strong><span>{pct(x.winRate,1)}</span></div>)}
    </div>
   </section>:null}
@@ -53,6 +56,8 @@ export default function TrackRecord(){
      <div><small>Accuracy</small><strong>{pct(s.winnerAccuracy,1)}</strong><span>{s.decided} decided</span></div>
      {(()=>{const st=d.picks.filter(p=>p.probability>=0.7&&p.correct!==null);const w=st.filter(p=>p.correct).length;
       return st.length?<div><small>Strong picks (70%+)</small><strong>{w}-{st.length-w}</strong><span>{pct(w/st.length,1)}</span></div>:null;})()}
+     {s.againstSpread.wins+s.againstSpread.losses>0?<div><small>Spread</small><strong>{s.againstSpread.wins}-{s.againstSpread.losses}</strong><span>{pct(s.againstSpread.winRate,1)}</span></div>:null}
+     {s.againstTotal.wins+s.againstTotal.losses>0?<div><small>Over/under</small><strong>{s.againstTotal.wins}-{s.againstTotal.losses}</strong><span>{pct(s.againstTotal.winRate,1)}</span></div>:null}
      <div><small>Brier</small><strong>{num(s.brierScore,3)}</strong><span>0.250 = coin flip</span></div>
      <div><small>Spread error</small><strong>{num(s.marginMAE,1)}</strong><span>points</span></div>
     </div>

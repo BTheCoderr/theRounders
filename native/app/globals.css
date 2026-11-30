@@ -352,3 +352,92 @@ details.more summary{cursor:pointer;font-weight:700;font-size:.9rem;color:var(--
 .scoreTable th,.scoreTable td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 .scoreTable tr:last-child td{border-bottom:0;opacity:.8}
 .scoreTable small{opacity:.65;margin-left:4px}
+
+/* Board (Build #2): three markets per game, plays, game page, picks sheet, phone tabs */
+.headTools{display:flex;gap:8px;align-items:center}
+.toggle,.toolLink{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-weight:700;font-size:.82rem}
+.toggle.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.toolLink:hover{text-decoration:none;border-color:var(--line2)}
+.topPlays{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding-bottom:2px}
+.topPlays::-webkit-scrollbar{display:none}
+.playCard{flex:0 0 220px;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:var(--radius);background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line2);color:var(--text)}
+.playCard:hover{text-decoration:none;border-color:var(--accent)}
+.playCard small{color:var(--muted);font-weight:700}
+.playCard b{font-size:1.15rem;font-weight:850}
+.playCard .muted{font-size:.8rem}
+.playFoot{font-size:.78rem;color:var(--muted)}.playFoot strong{color:var(--text);font-size:.95rem}
+.boardList{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.boardRow{display:flex;flex-direction:column;gap:10px;padding:13px 14px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);color:var(--text)}
+.boardRow:hover{text-decoration:none;border-color:var(--line2)}
+.boardRow.isPlay{border-color:rgba(245,196,81,.45)}
+.boardRow.skeleton{min-height:150px;opacity:.5;animation:pulse 1.4s ease-in-out infinite}
+.brHead{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.75rem;font-weight:700}
+.brTags{display:flex;gap:5px}
+.chip.outChip{color:var(--loss);background:rgba(255,107,127,.1);border-color:rgba(255,107,127,.35)}
+.brTeams{display:flex;flex-direction:column;gap:6px}
+.brTeam{display:flex;align-items:center;gap:9px;color:var(--muted);font-weight:600}
+.brTeam.fav{color:var(--text);font-weight:800}
+.brTeam b{margin-left:auto;font-variant-numeric:tabular-nums}
+.brPicks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pickCell{position:relative;display:flex;flex-direction:column;gap:2px;padding:8px 9px;border-radius:11px;background:var(--bg2);border:1px solid var(--line);min-width:0}
+.pickCell.play{border-color:var(--gold)}
+.pickCell small{display:flex;align-items:center;gap:5px;color:var(--dim);font-size:.6rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.pickCell b{font-size:.92rem;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cellProb{font-size:.78rem;font-weight:800;font-variant-numeric:tabular-nums}
+.cellProb em{font-style:normal;font-weight:600;color:var(--muted);font-size:.7rem}
+.playDot{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.pickMark{position:absolute;top:6px;right:7px;font-size:.62rem;font-weight:900;padding:1px 5px;border-radius:5px}
+.pickMark.win{background:var(--win);color:#062016}.pickMark.loss{background:var(--loss);color:#2a0710}.pickMark.push{background:var(--line2);color:var(--text)}
+.marketCard .pickMark{position:static;align-self:flex-start;font-size:.72rem;padding:2px 8px}
+.backLink{margin:18px 0 6px;font-weight:700}
+.gameHero{margin-top:6px;padding:18px;border-radius:var(--radius);background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line)}
+.gameHero.skeleton{min-height:220px;opacity:.5}
+.ghTeams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 12px}
+.ghTeam{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;color:var(--muted)}
+.ghTeam b{font-size:1.1rem;color:var(--text)}
+.ghTeam strong{font-size:1.6rem;font-weight:900;font-variant-numeric:tabular-nums}
+.ghTeam.fav strong{color:var(--accent2)}
+.probTrack.big{height:10px}
+.marketCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.marketCard{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line)}
+.marketCard.play{border-color:var(--gold)}
+.marketCard small{color:var(--dim);font-size:.64rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.marketCard b{font-size:1.1rem;font-weight:850}
+.marketCard strong{font-size:1.7rem;font-weight:900;font-variant-numeric:tabular-nums}
+.marketCard span{color:var(--muted);font-size:.78rem}
+.outList{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line)}
+.outList div{display:flex;gap:10px;flex-wrap:wrap}.outList span{color:var(--muted)}
+.scoreTable td.bestPrice{color:var(--win);font-weight:800}
+.subHead{font-size:1.05rem;margin:18px 0 6px}
+.sheetHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:22px 0 14px}
+.sheetHead h1{font-size:2rem}
+.printBtn{min-height:40px;padding:0 16px;border-radius:999px;background:var(--text);color:#081429;font-weight:800}
+.sheetTable{width:100%;border-collapse:collapse;font-size:.9rem;background:var(--card);border-radius:var(--radius);overflow:hidden}
+.sheetTable th{text-align:left;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);padding:10px}
+.sheetTable td{padding:10px;border-top:1px solid var(--line);vertical-align:top}
+.sheetTable td small{display:block;color:var(--muted);font-size:.74rem;margin-top:2px}
+.sheetTable td em{font-style:normal;color:var(--gold);font-weight:800;font-size:.7rem}
+.sheetTable tr.play td{background:rgba(245,196,81,.07)}
+.tabBar{display:none}
+@media(max-width:700px){
+ .boardList{grid-template-columns:1fr}
+ .marketCards{grid-template-columns:1fr}
+ .tabBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;padding:6px 0 calc(6px + env(safe-area-inset-bottom));
+  background:rgba(7,15,31,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+ .tabBar a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;justify-content:center;color:var(--muted);font-size:.68rem;font-weight:700}
+ .tabBar a.on{color:var(--accent2)}
+ .tabBar a:hover{text-decoration:none}
+ body{padding-bottom:72px}
+ .topNav{display:none}
+ .sportBar{top:55px}
+ .headTools .toolLink{display:none}
+}
+@media print{
+ .topBar,.tabBar,.siteFooter,.printBtn{display:none!important}
+ body{background:#fff!important;color:#000;padding:0}
+ .sheetMain{max-width:none;padding:0}
+ .sheetTable{background:#fff;font-size:10.5pt}
+ .sheetTable th,.sheetTable td,.sheetTable td small,.muted,.fine,.eyebrow{color:#000!important}
+ .sheetTable td{border-top:1px solid #bbb}
+ .sheetTable tr.play td{background:#fff3cf!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
