@@ -103,3 +103,18 @@ export async function runScheduledBacktest(sport:Sport):Promise<Response>{
  const {recordBacktest}=await import("./predictions");
  return receipt("rounders backtest",{sport},()=>recordBacktest(sport));
 }
+
+/** Daily: college closing lines (CFBD/CBBD) for backtests and the blend, and OddsPapi discovery. */
+export async function runScheduledLines():Promise<Response>{
+ const {refreshCollegeLines}=await import("./marketHistory");
+ return receipt("rounders lines",{},async()=>{
+  try{return {college:await refreshCollegeLines()};}catch(e){return {college:{error:e instanceof Error?e.message:"failed"}};}
+ });
+}
+/** Every 30 minutes: OddsPapi (Pinnacle) discovery and one daily capture; a no-op most runs. */
+export async function runScheduledSharp():Promise<Response>{
+ const {runOddsPapi}=await import("./oddspapi");
+ return receipt("rounders sharp",{},async()=>{
+  try{return await runOddsPapi();}catch(e){return {error:e instanceof Error?e.message:"failed"};}
+ });
+}

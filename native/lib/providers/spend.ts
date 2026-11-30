@@ -4,7 +4,7 @@
  * explicitly enabled and has a key; monthly and daily credit caps leave headroom below
  * the purchased plan, and the provider's own "remaining" header is respected.
  */
-export type Provider="the-odds-api"|"balldontlie";
+export type Provider="the-odds-api"|"balldontlie"|"cfbd"|"oddspapi";
 export type SpendPolicy={enabled:boolean;monthlyCredits:number;budgetFraction:number;dailyFraction:number};
 export type SpendState={monthUsed:number;dayUsed:number;lastRemaining:number|null};
 export type SpendDecision={allow:boolean;reason:string};
@@ -17,6 +17,12 @@ export function spendPolicy(provider:Provider,env:Record<string,string|undefined
   monthlyCredits:num(env.ODDS_MONTHLY_CREDITS,0),        // the purchased plan, e.g. 20000
   budgetFraction:Math.min(1,num(env.ODDS_BUDGET_FRACTION,0.85)),
   dailyFraction:Math.min(1,num(env.ODDS_DAILY_FRACTION,0.06))};
+ // CollegeFootballData + CollegeBasketballData share one key and one monthly quota (free: 1,000 calls).
+ if(provider==="cfbd")return {enabled:Boolean(env.CFBD_API_KEY),monthlyCredits:num(env.CFBD_MONTHLY_CALLS,1000),
+  budgetFraction:Math.min(1,num(env.CFBD_BUDGET_FRACTION,0.8)),dailyFraction:Math.min(1,num(env.CFBD_DAILY_FRACTION,0.05))};
+ // OddsPapi (Pinnacle): one call = one request (free: 250/month). Historical odds are free.
+ if(provider==="oddspapi")return {enabled:Boolean(env.ODDSPAPI_API_KEY),monthlyCredits:num(env.ODDSPAPI_MONTHLY_REQUESTS,250),
+  budgetFraction:Math.min(1,num(env.ODDSPAPI_BUDGET_FRACTION,0.8)),dailyFraction:Math.min(1,num(env.ODDSPAPI_DAILY_FRACTION,0.04))};
  // BALLDONTLIE plans are flat-price with rate limits, not credits: count requests against a monthly ceiling.
  return {
   enabled:env.BALLDONTLIE_ENABLED==="1"&&Boolean(env.BALLDONTLIE_API_KEY),
