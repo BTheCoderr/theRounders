@@ -7,6 +7,7 @@ import {calibratedSigma,fitPlatt,plattProbability,type Platt} from "./calibratio
 import {fitWeights,weightedMargin,type Forecast} from "../research/weightedEnsemble.ts";
 import {SPORT_CONFIG,seasonFor} from "../sports.ts";
 import {summarizeForecasts,winProbability,type ForecastSummary,type GradedForecast} from "./metrics.ts";
+import {learnTotalWeight,learnWeight,type BlendTraining,type TotalTraining} from "./blend.ts";
 
 /**
  * Weekly walk-forward backtest.
@@ -36,13 +37,24 @@ export type BacktestReport={
  pairedBrier:Record<ModelId,number[]>;
  /** True when the time budget stopped the run before the newest weeks were evaluated. */
  truncated?:boolean;
+ /**
+  * Against the market, when historical closing lines are stored (college: CFBD/CBBD): each model's
+  * record against the closing spread, each totals model against the closing total, and the blend
+  * weights learned on these out-of-sample forecasts (shrunk to the prior like the live blend).
+  */
+ market?:{games:number;ats:Record<string,{wins:number;losses:number;pushes:number;winRate:number|null}>;
+  ou:Record<string,{wins:number;losses:number;pushes:number;winRate:number|null}>;
+  blendWeights:Record<string,{weight:number;games:number}>;totalWeight:{weight:number;games:number}};
 };
+type Rec={wins:number;losses:number;pushes:number};
+const grade=(r:Rec,lean:number,result:number)=>{if(lean===0)return;if(result===0)r.pushes++;else if((result>0)===(lean>0))r.wins++;else r.losses++;};
 const DAY=86400000;
 export const weekStart=(t:number)=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-((d.getUTCDay()+6)%7)*DAY;};
 /** Season label: the year the season began (MLB: the calendar year). */
 export const seasonOf=(date:string,sport?:EngineSport)=>seasonFor(sport,date);
 
-export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{maxWeeks?:number;minTrainGames?:number;models?:readonly ModelId[];budgetMs?:number}={}):BacktestReport{
+export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{maxWeeks?:number;minTrainGames?:number;models?:readonly ModelId[];budgetMs?:number;
+ lines?:Map<string,{spreadHome:number|null;total:number|null}>}={}):BacktestReport{
  const t0=Date.now();let truncated=false;
  const models=opts.models??ALL_MODELS;
  const maxWeeks=opts.maxWeeks??104,minTrain=opts.minTrainGames??SPORT_CONFIG[sport].minTrainGames;
@@ -63,6 +75,11 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
  let lastWeights:Record<string,number>|undefined;
  const paired=Object.fromEntries(models.map(m=>[m,[] as number[]])) as Record<ModelId,number[]>;
  const pairedBrier=Object.fromEntries(models.map(m=>[m,[] as number[]])) as Record<ModelId,number[]>;
+ const ats=Object.fromEntries(models.map(m=>[m,{wins:0,losses:0,pushes:0}])) as Record<string,Rec>;
+ const ou:Record<string,Rec>={[TOTALS_MODEL]:{wins:0,losses:0,pushes:0},[TOTALS_V2_MODEL]:{wins:0,losses:0,pushes:0}};
+ const blendRows=Object.fromEntries(models.map(m=>[m,[] as BlendTraining[]])) as Record<string,BlendTraining[]>;
+ const totalRows:TotalTraining[]=[];let marketGames=0;
+ const keyOf=(g:CompletedGame)=>`${new Date(g.date).toISOString()}|${g.home}|${g.away}`;
  let totN=0,totAbs=0,totBias=0,baseN=0,baseAbs=0,baseBias=0,v2Abs=0,v2Bias=0;const totDiff:number[]=[];
  let evaluated=0,evaluatedWeeks=0,skipped=0,from:string|null=null,through:string|null=null;
  const seasons=new Set<number>();
@@ -106,6 +123,14 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
    totN++;totAbs+=Math.abs(total.total-actualTotal);totBias+=total.total-actualTotal;
    const t2=totals2.predict(g.home,g.away,g.neutral)?.total??total.total;
    v2Abs+=Math.abs(t2-actualTotal);v2Bias+=t2-actualTotal;totDiff.push(Math.abs(t2-actualTotal)-Math.abs(total.total-actualTotal));
+   const line=opts.lines?.get(keyOf(g));
+   if(line){
+    marketGames++;
+    if(line.spreadHome!==null)models.forEach((m,i)=>{const mg=margins[i]!;grade(ats[m],mg+line.spreadHome!,actualMargin+line.spreadHome!);
+     blendRows[m].push({modelMargin:mg,modelProb:winProbability(mg,sigmas.get(m)!),marketSpreadHome:line.spreadHome,marketProb:null,finalMargin:actualMargin});});
+    if(line.total!==null){grade(ou[TOTALS_MODEL],total.total-line.total,actualTotal-line.total);grade(ou[TOTALS_V2_MODEL],t2-line.total,actualTotal-line.total);
+     totalRows.push({modelTotal:total.total,marketTotal:line.total,finalTotal:actualTotal});}
+   }
    if(leagueTotal!==null){baseN++;baseAbs+=Math.abs(leagueTotal-actualTotal);baseBias+=leagueTotal-actualTotal;}
    models.forEach((m,i)=>{
     const margin=margins[i]!,p=winProbability(margin,sigmas.get(m)!);
@@ -141,6 +166,12 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
     // Same rule as the margin gate: enough games, two seasons, lower error by more than 2 SE.
     const recommend=mean!==null&&se!==null&&n>=SPORT_CONFIG[sport].gateGames&&seasons.size>=2&&mean< -2*se;
     return {model:TOTALS_V2_MODEL,summary:{games:n,mae:n?r(v2Abs/n):null,bias:n?r(v2Bias/n):null},maeDifference:mean===null?null:r(mean),standardError:se===null?null:r(se),recommend};})()},
-  paired,pairedBrier,truncated
+  paired,pairedBrier,truncated,
+  ...(marketGames?{market:{games:marketGames,
+   ats:Object.fromEntries(Object.entries(ats).map(([k,v])=>[k,{...v,winRate:v.wins+v.losses?r(v.wins/(v.wins+v.losses)):null}])),
+   ou:Object.fromEntries(Object.entries(ou).map(([k,v])=>[k,{...v,winRate:v.wins+v.losses?r(v.wins/(v.wins+v.losses)):null}])),
+   // Spread-based weights only (no historical moneylines for NHL/MLB here).
+   blendWeights:Object.fromEntries(Object.entries(blendRows).filter(([,v])=>v.length).map(([k,v])=>{const w=learnWeight("NBA",v);return [k,{weight:w.weight,games:w.games}];})),
+   totalWeight:(()=>{const t=learnTotalWeight(totalRows);return {weight:t.weight,games:t.games};})()}}:{})
  };
 }
