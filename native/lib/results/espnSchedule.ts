@@ -70,13 +70,13 @@ export async function fetchUpcoming(sport:Sport,from:Date,to:Date,opts:{revalida
  return parseUpcoming(await scoreboardEvents(sport,a,b,opts),from,to);
 }
 /** Same request as fetchUpcoming, plus the pregame lines ESPN carries for those games (internal use only). */
-export async function fetchUpcomingWithLines(sport:Sport,from:Date,to:Date):Promise<{games:UpcomingGame[];lines:EspnLine[]}>{
+export async function fetchUpcomingWithLines(sport:Sport,from:Date,to:Date):Promise<{games:UpcomingGame[];lines:EspnLine[];events:EspnEvent[]}>{
  const a=new Date(from.getTime()-86400000),b=new Date(to.getTime()+86400000);
  const events=await scoreboardEvents(sport,a,b);
  const games=parseUpcoming(events,from,to),ids=new Set(games.map(g=>g.eventId));
  let lines:EspnLine[]=[];
  try{lines=parseEspnLines(events as EspnEvent[],sport).filter(l=>ids.has(l.eventId));}catch{/* lines are optional */}
- return {games,lines};
+ return {games,lines,events:(events as EspnEvent[]).filter(e=>ids.has(String(e.id||"").trim()))};
 }
 
 export type FinalScore={eventId:string;homeId:string;awayId:string;homeScore:number;awayScore:number};
