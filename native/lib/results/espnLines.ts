@@ -70,6 +70,20 @@ function homeSpread(o:EspnOdds,homeAbbr:string,awayAbbr:string,which:"close"|"op
  return votes[0]*mag;
 }
 
+/** One sportsbook's line from an ESPN odds object (scoreboard or the per-event odds API). */
+export type BookLine={book:string;spreadHome:number|null;total:number|null;homeMoneyline:number|null;awayMoneyline:number|null;homeWinProb:number|null};
+export function parseBookOdds(o:EspnOdds,homeAbbr:string,awayAbbr:string,sport:Sport):BookLine|null{
+ const spreadHome=homeSpread(o,homeAbbr,awayAbbr,"close",sport);
+ const [lo,hi]=TOTALS[sport];
+ const tot=(v:unknown)=>{const t=lineNumber(v);return t!==null&&t>=lo&&t<=hi?t:null;};
+ const total=tot(o.total?.over?.close?.line)??tot(o.overUnder);
+ const hml=moneyline(o.moneyline?.home?.close?.odds)??moneyline(o.homeTeamOdds?.moneyLine);
+ const aml=moneyline(o.moneyline?.away?.close?.odds)??moneyline(o.awayTeamOdds?.moneyLine);
+ let prob:number|null=null;
+ if(hml!==null&&aml!==null){const ih=implied(hml),ia=implied(aml);if(ih+ia>0.9&&ih+ia<1.25)prob=Number(Math.min(0.995,Math.max(0.005,ih/(ih+ia))).toFixed(4));}
+ if(spreadHome===null&&total===null&&prob===null)return null;
+ return {book:(o.provider?.name||"ESPN").trim(),spreadHome,total,homeMoneyline:hml,awayMoneyline:aml,homeWinProb:prob};
+}
 /** One line per scheduled event that has usable odds. */
 export function parseEspnLines(events:readonly EspnEvent[],sport:Sport):EspnLine[]{
  const out:EspnLine[]=[];

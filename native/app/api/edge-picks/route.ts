@@ -24,7 +24,7 @@ export async function GET(req:Request){
   const pick=(p:StoredPrediction)=>{const l=lines.get(p.provider_event_id);return l?edgePick({sport,eventId:p.provider_event_id,startsAt:p.starts_at,home:p.home,away:p.away,
    projectedMargin:p.projected_margin,homeWinProbability:p.home_win_probability,
    marketSpreadHome:l.spread_home===null?null:Number(l.spread_home),marketHomeProb:l.home_win_prob===null?null:Number(l.home_win_prob),
-   lineSource:l.provider==="espn"?"DraftKings via ESPN":"Sportsbook consensus",lineAt:l.captured_at,
+   lineSource:l.provider==="espn"?"DraftKings via ESPN":l.provider==="espn-multi"?`Consensus of ${l.books} books`:"Sportsbook consensus",lineAt:l.captured_at,
    finalHome:p.final_home,finalAway:p.final_away}):null;};
   const open=rows.filter(p=>p.grade_status==="pending").map(pick).filter((x):x is EdgePick=>x!==null);
   const done=graded.map(pick).filter((x):x is EdgePick=>x!==null);
