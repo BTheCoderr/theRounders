@@ -5,6 +5,7 @@ import {decideSpend,oddsCost,spendPolicy,type Provider,type SpendState} from "..
 import type {Sport} from "../sports";
 import type {MarketQuote} from "../contracts";
 import type {EspnLine} from "../results/espnLines";
+import type {MultiBook} from "../results/espnMultiBook";
 
 const API="https://api.the-odds-api.com/v4";
 const DAY=86400000;
@@ -62,7 +63,7 @@ export async function captureOdds(sport:Sport,now=new Date()){
 
 type SnapRow={provider?:string;odds_event_id:string;espn_event_id:string|null;starts_at:string;captured_at:string;books:number;spread_home:number|null;total:number|null;home_win_prob:number|null;quotes?:MarketQuote[]};
 /** Licensed consensus first; ESPN's single-book line (internal only) when that is all we have. */
-export const PROVIDER_RANK:Record<string,number>={"the-odds-api":0,"espn":1};
+export const PROVIDER_RANK:Record<string,number>={"the-odds-api":0,"espn-multi":1,"espn":2};
 /** Latest pre-start consensus per ESPN event (for locking a market line next to a pick). */
 export async function latestLines(sport:Sport,espnIds:string[]):Promise<Map<string,SnapRow>>{
  const ids=espnIds.filter(x=>/^\d+$/.test(x));const out=new Map<string,SnapRow>();
@@ -117,4 +118,16 @@ export async function saveEspnLines(sport:Sport,lines:readonly EspnLine[],now=ne
  for(let i=0;i<rows.length;i+=200)
   await rest("rounders_odds_snapshots?on_conflict=provider,odds_event_id,captured_at",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(rows.slice(i,i+200))});
  return rows.length;
+}
+
+/** Multi-book consensus per game ("espn-multi"), with each book's line and the best number per side. Internal use only. */
+export async function saveMultiBook(sport:Sport,games:readonly MultiBook[],now=new Date()){
+ const captured_at=now.toISOString();
+ const rows=games.filter(g=>Date.parse(g.startsAt)>now.getTime()&&(g.consensus.spreadHome!==null||g.consensus.total!==null||g.consensus.homeWinProb!==null)).map(g=>({
+  sport,provider:"espn-multi",odds_event_id:g.eventId,espn_event_id:g.eventId,starts_at:g.startsAt,home:g.home,away:g.away,
+  captured_at,books:g.books.length,spread_home:g.consensus.spreadHome,total:g.consensus.total,home_win_prob:g.consensus.homeWinProb,
+  quotes:[{best:g.best,books:g.books}]}));
+ for(let i=0;i<rows.length;i+=200)
+  await rest("rounders_odds_snapshots?on_conflict=provider,odds_event_id,captured_at",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(rows.slice(i,i+200))});
+ return {games:rows.length,books:rows.reduce((s,r)=>s+r.books,0)};
 }
