@@ -1,7 +1,7 @@
 "use client";
 import {PRODUCT_SPORTS,SPORT_LABEL} from "../../lib/clientTypes";
 import {useEffect,useState} from "react";
-import {authHeaders} from "../../lib/clientAuth";
+import {authHeaders,signOut} from "../../lib/clientAuth";
 import PlanButton from "../../components/PlanButton";
 import AccountAccess from "../../components/AccountAccess";
 
@@ -28,9 +28,18 @@ export default function AccountPage(){
    {a.plan!=="free"?<section className="panel2"><h3>Exports</h3><p className="muted">Every graded prediction as a spreadsheet.</p>
     <div className="btnRow">{PRODUCT_SPORTS.map(s=><button key={s} className="btn ghost" onClick={()=>void download(s)}>{SPORT_LABEL[s]} CSV</button>)}</div></section>:null}
    <AccountAccess/>
+   <section className="panel2"><h3>Delete account</h3>
+    <p className="muted">Permanently deletes your sign-in and billing records and cancels any subscription immediately. The public pick record is not personal data and stays.</p>
+    <button className="btn ghost" onClick={()=>void removeAccount()}>Delete my account</button></section>
    {a.testMode?<p className="fine center">Billing is in Stripe test mode.</p>:null}
   </>}
  </main>;
+}
+async function removeAccount(){
+ if(!confirm("Permanently delete your account? Any subscription is cancelled now. This cannot be undone."))return;
+ const r=await fetch("/api/account",{method:"DELETE",headers:{...authHeaders(),"Content-Type":"application/json"},body:JSON.stringify({confirm:"DELETE"})});
+ if(!r.ok){alert("Account deletion failed. Try again or email support.");return}
+ await signOut();location.href="/";
 }
 async function download(sport:string){
  const r=await fetch("/api/predictions/export?sport="+sport,{headers:authHeaders()});
