@@ -1,7 +1,7 @@
 import {uniqueCompletedGames,type CompletedGame} from "../powerRatings.ts";
 import type {TeamGame} from "../ratings";
 import {ALL_MODELS,ENGINE_REVISION,ENSEMBLE_MEMBERS,fitMarginModel,type EngineSport,type MarginPredictor,type ModelId} from "./models.ts";
-import {TOTALS_MODEL,fitTotals,leagueAverageTotal} from "./totals.ts";
+import {TOTALS_MODEL,TOTALS_V2_MODEL,fitTotals,fitTotalsV2,leagueAverageTotal} from "./totals.ts";
 import {buildSchedule} from "./v3.ts";
 import {calibratedSigma,fitPlatt,plattProbability,type Platt} from "./calibration.ts";
 import {fitWeights,weightedMargin,type Forecast} from "../research/weightedEnsemble.ts";
@@ -28,7 +28,9 @@ export type BacktestReport={
  historicalGames:number;evaluatedGames:number;evaluatedWeeks:number;skippedColdStart:number;
  seasons:number[];
  models:ModelBacktest[];
- totals:{model:string;summary:{games:number;mae:number|null;bias:number|null};baseline:{games:number;mae:number|null;bias:number|null}};
+ totals:{model:string;summary:{games:number;mae:number|null;bias:number|null};baseline:{games:number;mae:number|null;bias:number|null};
+  /** totals-v2 on the same games, and whether it beats v1 by more than two standard errors. */
+  challenger?:{model:string;summary:{games:number;mae:number|null;bias:number|null};maeDifference:number|null;standardError:number|null;recommend:boolean}};
  /** Per-game absolute margin errors, aligned across models, for paired comparisons. */
  paired:Record<ModelId,number[]>;
  pairedBrier:Record<ModelId,number[]>;
@@ -61,7 +63,7 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
  let lastWeights:Record<string,number>|undefined;
  const paired=Object.fromEntries(models.map(m=>[m,[] as number[]])) as Record<ModelId,number[]>;
  const pairedBrier=Object.fromEntries(models.map(m=>[m,[] as number[]])) as Record<ModelId,number[]>;
- let totN=0,totAbs=0,totBias=0,baseN=0,baseAbs=0,baseBias=0;
+ let totN=0,totAbs=0,totBias=0,baseN=0,baseAbs=0,baseBias=0,v2Abs=0,v2Bias=0;const totDiff:number[]=[];
  let evaluated=0,evaluatedWeeks=0,skipped=0,from:string|null=null,through:string|null=null;
  const seasons=new Set<number>();
  for(const origin of weeks){
@@ -86,6 +88,7 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
   const weekPairs:Array<[ModelId,number,0|1]>=[];
   const weekMembers:Forecast[]=[];
   const totals=fitTotals(train,sport,originDate);
+  const totals2=fitTotalsV2(train,sport,originDate);
   const leagueTotal=leagueAverageTotal(train,sport,originDate);
   const sigmas=new Map<ModelId,number>(models.map(m=>[m,calibratedSigma(sport,sse.get(m)!,sseN.get(m)!)]));
   const weekErr:Array<[ModelId,number]>=[];
@@ -101,6 +104,8 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
    if(Object.values(mm).every(v=>v!==null&&Number.isFinite(v)))
     weekMembers.push({eventId:g.date+"|"+g.home+"|"+g.away,startsAt:g.date,settledAt:new Date(Date.parse(g.date)+4*3600000).toISOString(),actualMargin,margins:mm as Record<string,number>});
    totN++;totAbs+=Math.abs(total.total-actualTotal);totBias+=total.total-actualTotal;
+   const t2=totals2.predict(g.home,g.away,g.neutral)?.total??total.total;
+   v2Abs+=Math.abs(t2-actualTotal);v2Bias+=t2-actualTotal;totDiff.push(Math.abs(t2-actualTotal)-Math.abs(total.total-actualTotal));
    if(leagueTotal!==null){baseN++;baseAbs+=Math.abs(leagueTotal-actualTotal);baseBias+=leagueTotal-actualTotal;}
    models.forEach((m,i)=>{
     const margin=margins[i]!,p=winProbability(margin,sigmas.get(m)!);
@@ -130,7 +135,12 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
    ...(m==="ensemble-w"&&lastWeights?{weights:Object.fromEntries(Object.entries(lastWeights).map(([k,v])=>[k,r(v)]))}:{})};}),
   totals:{model:TOTALS_MODEL,
    summary:{games:totN,mae:totN?r(totAbs/totN):null,bias:totN?r(totBias/totN):null},
-   baseline:{games:baseN,mae:baseN?r(baseAbs/baseN):null,bias:baseN?r(baseBias/baseN):null}},
+   baseline:{games:baseN,mae:baseN?r(baseAbs/baseN):null,bias:baseN?r(baseBias/baseN):null},
+   challenger:(()=>{const n=totDiff.length;const mean=n?totDiff.reduce((a,x)=>a+x,0)/n:null;
+    const se=n>1&&mean!==null?Math.sqrt(totDiff.reduce((a,x)=>a+(x-mean)**2,0)/(n-1)/n):null;
+    // Same rule as the margin gate: enough games, two seasons, lower error by more than 2 SE.
+    const recommend=mean!==null&&se!==null&&n>=SPORT_CONFIG[sport].gateGames&&seasons.size>=2&&mean< -2*se;
+    return {model:TOTALS_V2_MODEL,summary:{games:n,mae:n?r(v2Abs/n):null,bias:n?r(v2Bias/n):null},maeDifference:mean===null?null:r(mean),standardError:se===null?null:r(se),recommend};})()},
   paired,pairedBrier,truncated
  };
 }
