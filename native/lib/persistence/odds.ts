@@ -1,7 +1,7 @@
 import {rest,readTeamRegistry} from "./history";
 import {fetchUpcoming} from "../results/espnSchedule";
 import {ODDS_MARKETS,ODDS_REGIONS,matchEspn,oddsSportKey,parseConsensus,shouldPoll,type OddsEvent} from "../providers/oddsApi";
-import {decideSpend,oddsCost,spendPolicy,type Provider,type SpendState} from "../providers/spend";
+import {decideSpend,oddsCost,oddsPollMode,spendPolicy,type Provider,type SpendState} from "../providers/spend";
 import type {Sport} from "../sports";
 import type {MarketQuote} from "../contracts";
 import type {EspnLine} from "../results/espnLines";
@@ -36,7 +36,7 @@ export async function captureOdds(sport:Sport,now=new Date()){
  if(!ev.ok)throw new Error("Odds events HTTP "+ev.status);
  const events=await ev.json() as Array<{commence_time:string}>;
  const last=await (await rest(`rounders_odds_snapshots?select=captured_at&sport=eq.${sport}&order=captured_at.desc&limit=1`)).json() as Array<{captured_at:string}>;
- const decision=shouldPoll(events.map(e=>e.commence_time),last[0]?.captured_at??null,now);
+ const decision=shouldPoll(events.map(e=>e.commence_time),last[0]?.captured_at??null,now,oddsPollMode());
  if(!decision.poll)return {sport,skipped:decision.reason};
  const cost=oddsCost(ODDS_MARKETS.length,ODDS_REGIONS.length);
  const budget=decideSpend(policy,await spendState("the-odds-api",now),cost);
