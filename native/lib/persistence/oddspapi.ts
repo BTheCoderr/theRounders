@@ -53,14 +53,14 @@ export async function runOddsPapi(now=new Date()){
  };
  const MONTH=30*86400000;
  // 1) Sports list (once a month at most).
- let sports=(await latest("sports",MONTH))?.body??null;
+ let sports:unknown=(await latest("sports",MONTH))?.body??null;
  if(!sports&&!(await recentlyTried("sports")))sports=await get("sports","/sports");
  const sportIds=new Map<string,number>();
  for(const s of arr(sports)){const name=str(s,"sportName","name","slug").toLowerCase();const i=id(s,"sportId","id");if(i!==null&&SPORTS.includes(name))sportIds.set(name,i);}
  // 2) Tournaments per sport (once a month), at most two new calls per run.
  const tournaments:Array<{sport:string;id:number;name:string;category:string}>=[];
  for(const [name,sid] of sportIds){
-  let t=(await latest("tournaments:"+sid,MONTH))?.body??null;
+  let t:unknown=(await latest("tournaments:"+sid,MONTH))?.body??null;
   if(!t&&calls<2&&!(await recentlyTried("tournaments:"+sid)))t=await get("tournaments:"+sid,"/tournaments?sportId="+sid);
   for(const x of arr(t)){const tid=id(x,"tournamentId","id");if(tid!==null)tournaments.push({sport:name,id:tid,name:str(x,"tournamentName","name"),category:str(x,"categoryName","category")});}
  }
