@@ -15,7 +15,7 @@ export const isEngineSport=isSport;
 /** Bump when the shared engine pipeline (totals, probability mapping, inputs) changes. */
 export const ENGINE_REVISION="engine-2";   // engine-2: win probability σ calibrated from out-of-sample errors
 
-export type ModelId="home-baseline"|"elo-margin"|"massey-ridge"|"rounders-v1"|"power-v2"|"rpi-v2.1"|"rounders-v3"|"ensemble"|"ensemble-w"|"power-v3"|"blend-v1";
+export type ModelId="home-baseline"|"elo-margin"|"massey-ridge"|"rounders-v1"|"power-v2"|"rpi-v2.1"|"rounders-v3"|"ensemble"|"ensemble-w"|"power-v3"|"blend-v1"|"gametime-v1";
 /** Candidates that can be champion. Baselines are benchmarks only. */
 export const CANDIDATE_MODELS:readonly ModelId[]=["rounders-v1","power-v2","rpi-v2.1","rounders-v3","ensemble","power-v3"];
 export const BENCHMARK_MODELS:readonly ModelId[]=["home-baseline","elo-margin","massey-ridge"];
@@ -30,7 +30,7 @@ export const ALL_MODELS:readonly ModelId[]=[...BENCHMARK_MODELS,...CANDIDATE_MOD
  * part of the historical backtest (no historical lines are stored). They lock live picks and are
  * judged forward, on the same games as the champion.
  */
-export const MARKET_MODELS:readonly ModelId[]=["blend-v1"];
+export const MARKET_MODELS:readonly ModelId[]=["blend-v1","gametime-v1"];
 /** Every model that stores locked live picks. */
 export const LIVE_MODELS:readonly ModelId[]=[...CANDIDATE_MODELS,...MARKET_MODELS];
 /** Members of both ensembles. */
@@ -46,7 +46,8 @@ export const MODEL_LABELS:Record<ModelId,string>={
  "ensemble":"Rounders Ensemble",
  "ensemble-w":"Weighted Ensemble (challenger)",
  "power-v3":"Rounders Power Index v3 (challenger)",
- "blend-v1":"Rounders Market Blend v1 (challenger)"
+ "blend-v1":"Rounders Market Blend v1 (challenger)",
+ "gametime-v1":"Rounders Game-Time Pick (challenger)"
 };
 export const isModelId=(s:string):s is ModelId=>(ALL_MODELS as readonly string[]).includes(s);
 
@@ -110,6 +111,7 @@ export function fitMarginModel(model:ModelId,history:CompletedGame[],sport:Engin
    };
   }
   case "blend-v1":
+  case "gametime-v1":
    return ()=>null;   // needs a market line; built in the prediction job, not from history
   case "power-v3":{
    const f=fitPowerV3(games,sport,asOf,schedule);

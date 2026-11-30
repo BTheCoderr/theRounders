@@ -104,9 +104,9 @@ test("promotion gate recommends a clearly better challenger with enough evidence
 });
 
 test("champion defaults follow the gate and only accept candidate models",()=>{
- assert.equal(championFor("NBA",{}),"power-v2");assert.equal(championFor("NFL",{}),"power-v2");
+ assert.equal(championFor("NBA",{}),"power-v3");assert.equal(championFor("NFL",{}),"ensemble");
  assert.equal(championFor("NFL",{ROUNDERS_CHAMPION_NFL:"power-v2"}),"power-v2");
- assert.equal(championFor("NBA",{ROUNDERS_CHAMPION_NBA:"home-baseline"}),"power-v2");
+ assert.equal(championFor("NBA",{ROUNDERS_CHAMPION_NBA:"home-baseline"}),"power-v3");
 });
 
 test("snapshots are strictly pregame, use only past games, and stay internally consistent",()=>{
