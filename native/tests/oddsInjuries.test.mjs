@@ -47,6 +47,10 @@ test("odds: ESPN matching and polling policy",()=>{
  assert.equal(shouldPoll(["2026-12-01T00:00:00Z"],"2026-11-30T23:25:00Z",now).poll,false);
  assert.equal(shouldPoll(["2026-12-02T00:00:00Z"],"2026-11-30T20:00:00Z",now).poll,false);
  assert.equal(shouldPoll(["2026-12-02T00:00:00Z"],"2026-11-30T17:00:00Z",now).reason,"opening/update");
+ // Lean (free plan): once a day, within two hours of the first game.
+ assert.equal(shouldPoll(["2026-12-01T00:00:00Z"],null,now,"lean").poll,true);
+ assert.equal(shouldPoll(["2026-12-01T00:00:00Z"],"2026-11-30T10:00:00Z",now,"lean").poll,false);
+ assert.equal(shouldPoll(["2026-12-01T03:00:00Z"],null,now,"lean").reason,"lean: waiting for the slate");
 });
 test("injuries: parse, status weights, impacts and capped adjustment",()=>{
  const rows=parseInjuries([{player:{id:7,first_name:"J",last_name:"T",team:{id:2,full_name:"Boston Celtics"}},status:"Out",description:"knee"},
