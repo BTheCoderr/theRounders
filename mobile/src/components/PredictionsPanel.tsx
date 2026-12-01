@@ -9,7 +9,7 @@ const signed=(x:number)=>(x>0?"+":"")+x.toFixed(1);
 const when=(iso:string)=>new Date(iso).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 function PickCard({p,onAsk}:{p:PredictionView;onAsk:(p:PredictionView)=>void}){
  const fav=p.projectedWinner===p.home?p.homeWinProbability:1-p.homeWinProbability;
- const lock=(field:string)=>p.locked?.includes(field)?"Pro":"—";
+ const lock=(_field:string)=>"—";
  return <View style={styles.card}>
   <View style={styles.row}><Text style={styles.time}>{when(p.startsAt)}</Text>
    <Text style={[styles.badge,p.status==="graded"?styles.final:styles.model]}>{p.status==="graded"&&p.final?`FINAL ${p.final.away}-${p.final.home}`:p.status==="void"?"VOID":"MODEL"}</Text></View>
@@ -22,7 +22,6 @@ function PickCard({p,onAsk}:{p:PredictionView;onAsk:(p:PredictionView)=>void}){
    <View style={styles.stat}><Text style={styles.label}>SCORE</Text><Text style={styles.value}>{p.projectedAway===null||p.projectedHome===null?lock("score"):`${p.projectedAway.toFixed(0)}-${p.projectedHome.toFixed(0)}`}</Text></View>
   </View>
   <Text style={styles.caption}>{p.modelVersion} · frozen {new Date(p.predictedAt).toLocaleString()} · {p.trainingGames} games</Text>
-  {p.locked?.length?<Text style={styles.caption}>Spreads, totals and scores are part of Rounders Pro on the website.</Text>:null}
   {p.status==="pending"?<Pressable accessibilityRole="button" onPress={()=>onAsk(p)}><Text style={styles.action}>Explain this pick →</Text></Pressable>:null}
  </View>;
 }

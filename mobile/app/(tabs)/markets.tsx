@@ -1,22 +1,21 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {
- ActivityIndicator,Alert,Linking,Pressable,RefreshControl,ScrollView,StatusBar,
+ ActivityIndicator,Alert,Linking,Pressable,RefreshControl,ScrollView,
  StyleSheet,Text,TextInput,View
 } from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
-import {apiOrigin,fetchFeed,fetchMatchupInsight,fetchPredictions,predictionFor,type AiTarget,type Feed,type MatchupInsight,type PredictionView} from "../src/api";
+import {apiOrigin,fetchFeed,fetchMatchupInsight,fetchPredictions,predictionFor,type AiTarget,type Feed,type MatchupInsight,type PredictionView} from "../../src/api";
 import {
  SPORTS,demoQuotes,displayTeam,fmtPrice,getPriceGaps,groupQuotes,
  type Group,type MarketName,type Quote,type Sport,
-} from "../src/markets";
-import {loadPaper,profit,validStake,writePaper,type PaperEntry} from "../src/paper";
-import {theme} from "../src/theme";
-import {PowerRankingsPanel} from "../src/components/PowerRankingsPanel";
-import {PredictionsPanel} from "../src/components/PredictionsPanel";
-import {PerformancePanel} from "../src/components/PerformancePanel";
+} from "../../src/markets";
+import {loadPaper,profit,validStake,writePaper,type PaperEntry} from "../../src/paper";
+import {theme} from "../../src/theme";
 
-type Tab="picks"|"board"|"rankings"|"record"|"signals"|"ai"|"paper";
-const TAB_LABELS:Record<Tab,string>={picks:"Predictions",rankings:"Power Index",record:"Track Record",board:"Line Shop",signals:"Price Gaps",ai:"Rounders AI",paper:"Paper Bets"};
+
+
+type Tab="board"|"signals"|"ai"|"paper";
+const TAB_LABELS:Record<Tab,string>={board:"Line Shop",signals:"Price Gaps",ai:"Rounders AI",paper:"Paper Bets"};
 const MARKET_NAMES:Record<MarketName,string>={moneyline:"Moneyline",spread:"Spread",total:"Total"};
 const usd=(value:number)=>"$"+(Number.isFinite(value)?value:0).toFixed(2);
 
@@ -48,7 +47,7 @@ function GroupRow({group,onChoose,onRating,onAnalyze}:{group:Group;onChoose:(quo
 export default function Home(){
  const [sport,setSport]=useState<Sport>("NBA");
  const [market,setMarket]=useState<MarketName>("moneyline");
- const [tab,setTab]=useState<Tab>("picks");
+ const [tab,setTab]=useState<Tab>("board");
  const [demo,setDemo]=useState(!apiOrigin);
  const [feed,setFeed]=useState<Feed>({quotes:[],provider:"",live:false,fresh:false,message:""});
  const [loading,setLoading]=useState(false);
@@ -172,12 +171,12 @@ export default function Home(){
   try{await writePaper(all);setBets(all)}
   catch{Alert.alert("Could not update","Your paper result could not be saved.")}
  };
- return <SafeAreaView style={styles.safe} edges={["top","bottom"]}>
-  <StatusBar barStyle="light-content"/>
+ return <SafeAreaView style={styles.safe} edges={["top"]}>
+  
   <ScrollView style={styles.scroll} contentContainerStyle={styles.content}
    refreshControl={<RefreshControl refreshing={loading} onRefresh={()=>void refresh()} tintColor={theme.accent}/>}>
    <View style={styles.header}>
-    <View><Text style={styles.brand}>therounders</Text><Text style={styles.subtitle}>Sports Research Command Center</Text></View>
+    <View><Text style={styles.brand}>therounders</Text><Text style={styles.subtitle}>Markets, price gaps and paper tracking</Text></View>
     <View style={styles.modeBadge}><Text style={styles.modeText}>PAPER ONLY</Text></View>
    </View>
    <View style={styles.modeCard}>
@@ -189,9 +188,9 @@ export default function Home(){
    </View>
    {!apiOrigin&&<Text style={styles.warning}>A live API is not configured yet. Add EXPO_PUBLIC_ROUNDERS_API_URL to enable backend access.</Text>}
    <View style={styles.tabs}>
-    {(["picks","rankings","record","board","signals","ai","paper"] as const).map(id=><Pill key={id} label={TAB_LABELS[id]} active={tab===id} onPress={()=>setTab(id)}/>)}
+    {(["board","signals","ai","paper"] as const).map(id=><Pill key={id} label={TAB_LABELS[id]} active={tab===id} onPress={()=>setTab(id)}/>)}
    </View>
-   {tab!=="paper"&&<View style={styles.filterRow}>{SPORTS.map(name=><Pill key={name} label={name} active={sport===name} onPress={()=>changeSport(name)}/>)}</View>}
+   {<View style={styles.filterRow}>{SPORTS.map(name=><Pill key={name} label={name==="NCAAM"?"CBB":name==="NCAAF"?"CFB":name} active={sport===name} onPress={()=>changeSport(name)}/>)}</View>}
    {feedError?<View style={styles.card}><Text style={styles.warning}>{feedError}</Text><Pressable onPress={()=>void refresh()}><Text style={styles.actionText}>Retry →</Text></Pressable></View>:null}
    {tab==="board"&&<>
     <SectionHeader eyebrow="MARKET BOARD" title="Compare every point."/>
@@ -202,7 +201,7 @@ export default function Home(){
      <Text style={styles.eyebrow}>ROUNDERS MODEL</Text>
      {ratingLoading?<ActivityIndicator color={theme.accent}/>:ratingError?<Text style={styles.warning}>{ratingError}</Text>:rating?<View>
       <Text style={styles.matchup}>{rating.projectedWinner} · {((rating.projectedWinner===rating.home?rating.homeWinProbability:1-rating.homeWinProbability)*100).toFixed(1)}% model win probability</Text>
-      <Text style={styles.label}>Spread ({rating.home}) {rating.projectedSpreadHome===null?"Pro":(rating.projectedSpreadHome>0?"+":"")+rating.projectedSpreadHome.toFixed(1)} · Total {rating.projectedTotal===null?"Pro":rating.projectedTotal.toFixed(1)}</Text>
+      <Text style={styles.label}>Spread ({rating.home}) {rating.projectedSpreadHome===null?"—":(rating.projectedSpreadHome>0?"+":"")+rating.projectedSpreadHome.toFixed(1)} · Total {rating.projectedTotal===null?"—":rating.projectedTotal.toFixed(1)}</Text>
       <Text style={styles.caption}>MODEL · {rating.modelVersion} · frozen {new Date(rating.predictedAt).toLocaleString()}</Text>
      </View>:<Text style={styles.warning}>No stored prediction.</Text>}
     </View>}
@@ -215,9 +214,6 @@ export default function Home(){
      <Pressable onPress={()=>setTicket(null)}><Text style={styles.actionText}>Cancel</Text></Pressable>
     </View>}
    </>}
-   {tab==="picks"&&<PredictionsPanel sport={sport} demo={demo} onAsk={p=>openAi({sport,away:p.away,home:p.home,eventId:p.eventId})}/>}
-   {tab==="rankings"&&<PowerRankingsPanel sport={sport} demo={demo}/>}
-   {tab==="record"&&<PerformancePanel sport={sport} demo={demo}/>}
    {tab==="signals"&&<>
     <SectionHeader eyebrow="PRICE GAP SCANNER" title="Evidence, not hype."/>
     <Text style={styles.caption}>These compare distinct books at the same line, event and selection. They do not establish steam or reverse-line movement.</Text>

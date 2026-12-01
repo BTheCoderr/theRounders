@@ -1,0 +1,32 @@
+name: Rounders mobile lockfile sync
+# The agent environment has no npm registry access, so new mobile dependencies are resolved here:
+# align versions with the Expo SDK and regenerate package-lock.json, then commit both back to the
+# feature branch (never main). Push a new commit afterwards to re-run the checks.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["mobile/package.json"]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --legacy-peer-deps --no-audit --no-fund
+      - run: npx expo install --fix -- --legacy-peer-deps
+      - name: Commit updated manifest and lockfile
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then echo "Already in sync"; exit 0; fi
+          git config user.name "rounders-bot"
+          git config user.email "rounders-bot@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "mobile: sync package-lock.json with package.json (Expo SDK versions)"
+          git push
