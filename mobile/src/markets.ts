@@ -1,8 +1,8 @@
 /** The product covers NBA and NFL. MLB/NHL history is preserved on the server but not shown. */
-export const SPORTS=["NBA","NFL"] as const;
+export const SPORTS=["NBA","NFL","NCAAM","NCAAF","NHL","MLB"] as const;
 export type Sport=typeof SPORTS[number];
 /** Abbreviations from the deployed demo feed, mapped to ESPN display names the ratings model uses. */
-const TEAM_NAMES:Record<Sport,Record<string,string>>={
+const TEAM_NAMES:Partial<Record<Sport,Record<string,string>>>={
  NBA:{BOS:"Boston Celtics",NYK:"New York Knicks",LAL:"Los Angeles Lakers",GSW:"Golden State Warriors",MIL:"Milwaukee Bucks",CLE:"Cleveland Cavaliers"},
  NFL:{BUF:"Buffalo Bills",NYJ:"New York Jets",DAL:"Dallas Cowboys",PHI:"Philadelphia Eagles",KC:"Kansas City Chiefs",DEN:"Denver Broncos"},
 };
@@ -54,17 +54,22 @@ export function getPriceGaps(quotes:Quote[]):PriceGap[]{
  }
  return result.sort((a,b)=>b.gap-a.gap);
 }
-const DEMO_BOARD:Record<Sport,{games:[string,string][];spread:number;total:number}>={
+const DEMO_BOARD:Partial<Record<Sport,{games:[string,string][];spread:number;total:number}>>={
  NBA:{games:[["Boston Celtics","New York Knicks"],["Los Angeles Lakers","Golden State Warriors"]],spread:-3.5,total:220.5},
  NFL:{games:[["Buffalo Bills","New York Jets"],["Dallas Cowboys","Philadelphia Eagles"]],spread:-3.5,total:45.5},
+ NCAAM:{games:[["Duke Blue Devils","North Carolina Tar Heels"],["Kansas Jayhawks","Kentucky Wildcats"]],spread:-4.5,total:146.5},
+ NCAAF:{games:[["Ohio State Buckeyes","Michigan Wolverines"],["Alabama Crimson Tide","Auburn Tigers"]],spread:-6.5,total:48.5},
+ NHL:{games:[["Boston Bruins","Toronto Maple Leafs"],["New York Rangers","New Jersey Devils"]],spread:-1.5,total:6.5},
+ MLB:{games:[["New York Yankees","Boston Red Sox"],["Los Angeles Dodgers","San Francisco Giants"]],spread:-1.5,total:8.5},
 };
 export function demoQuotes(sport:Sport):Quote[]{
  const ts=new Date().toISOString();
- const board=DEMO_BOARD[sport];
+ const board=DEMO_BOARD[sport];if(!board)return [];
  const books=[["Sample Book A",-7],["Sample Book B",7]] as const;
  return board.games.flatMap(([away,home],i)=>{
-  const homeSpread=board.spread+i;
-  const total=board.total+i*(sport==="NFL"?1.5:2);
+  const small=sport==="NHL"||sport==="MLB";
+  const homeSpread=small?board.spread:board.spread+i;
+  const total=board.total+i*(small?0.5:sport==="NFL"||sport==="NCAAF"?1.5:2);
   const choices:Record<MarketName,{selection:string;line?:number;base:number}[]>={
    moneyline:[{selection:home,base:-128},{selection:away,base:113}],
    spread:[{selection:home,line:homeSpread,base:-110},{selection:away,line:-homeSpread,base:-110}],

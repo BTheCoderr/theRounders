@@ -11,14 +11,21 @@
     },
     "preview": {
       "distribution": "internal",
-      "environment": "preview"
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_ROUNDERS_API_URL": "https://therounders.netlify.app",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ykvsjnvpgdxsekqdhivz.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_94TrhZFlrls3ONBuOUGNfQ_TrCnD0J7"
+      }
     },
     "production": {
       "autoIncrement": true,
       "environment": "production",
       "distribution": "store",
       "env": {
-        "EXPO_PUBLIC_ROUNDERS_API_URL": "https://therounders.netlify.app"
+        "EXPO_PUBLIC_ROUNDERS_API_URL": "https://therounders.netlify.app",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://ykvsjnvpgdxsekqdhivz.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_94TrhZFlrls3ONBuOUGNfQ_TrCnD0J7"
       }
     }
   },
