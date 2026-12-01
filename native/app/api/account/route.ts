@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {planForRequest,subscriptionsFor} from "../../../lib/billing/server";
 import {PLANS} from "../../../lib/billing/plans";
+import {billingMode} from "../../../lib/billing/stripe";
 import {userFromRequest} from "../../../lib/billing/server";
 import {deleteAccount} from "../../../lib/billing/deleteAccount";
 
@@ -11,7 +12,7 @@ export async function GET(req:Request){
  const subs=await subscriptionsFor(user.id).catch(()=>[]);
  return NextResponse.json({signedIn:true,email:user.email,plan,planName:PLANS[plan].name,
   subscriptions:subs.map(s=>({plan:s.plan,status:s.status,currentPeriodEnd:s.current_period_end,cancelAtPeriodEnd:s.cancel_at_period_end})),
-  testMode:true},{headers:{"Cache-Control":"no-store"}});
+  testMode:billingMode()!=="live"},{headers:{"Cache-Control":"no-store"}});
 }
 
 /** Permanently delete the signed-in account. Body must be {"confirm":"DELETE"}. */
