@@ -6,6 +6,7 @@ import {useSport} from "./useSport";
 import SportBar from "./SportBar";
 import EdgePicks from "./EdgePicks";
 import Scorecard from "./Scorecard";
+import PlayerProps from "./PlayerProps";
 
 type Pick={eventId:string;startsAt:string;predictedAt:string;home:string;away:string;winner:string;probability:number;
  projectedSpreadHome:number;projectedTotal:number;final:{home:number|null;away:number|null};correct:boolean|null;marginError:number|null};
@@ -47,6 +48,7 @@ export default function TrackRecord(){
   <SportBar sport={sport} onChange={setSport}/>
   <EdgePicks sport={sport}/>
   <Scorecard sport={sport}/>
+  {sport==="NBA"?<PlayerProps showRecord/>:null}
   <section className="block">
    <div className="blockHead"><h2>{sport} ledger</h2><span className="chip free">FREE</span></div>
    {error?<p className="empty">{error}</p>:!d||!s?<div className="statStrip skeleton"/>:!d.picks.length?
