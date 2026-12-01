@@ -1,5 +1,7 @@
 import {rest,archiveConfigured} from "../persistence/history";
 import {entitledPlan,type PlanId,type SubscriptionState} from "./plans";
+import {billingMode} from "./stripe";
+const live=()=>billingMode()==="live";
 
 export type SessionUser={id:string;email:string|null};
 /** Verify the Supabase access token sent as "Authorization: Bearer <token>". */
@@ -16,7 +18,7 @@ export async function userFromRequest(req:Request):Promise<SessionUser|null>{
  }catch{return null}
 }
 export async function subscriptionsFor(userId:string):Promise<Array<SubscriptionState&{stripe_subscription_id:string;price_id:string|null}>>{
- const r=await rest("rounders_subscriptions?select=stripe_subscription_id,plan,status,price_id,current_period_end,cancel_at_period_end&user_id=eq."+encodeURIComponent(userId));
+ const r=await rest("rounders_subscriptions?select=stripe_subscription_id,plan,status,price_id,current_period_end,cancel_at_period_end&user_id=eq."+encodeURIComponent(userId)+"&livemode=eq."+live());
  return await r.json();
 }
 /** Plan for this request. Any failure (no token, storage down) resolves to Free, never to a paid plan. */
@@ -27,7 +29,7 @@ export async function planForRequest(req:Request):Promise<{plan:PlanId;user:Sess
  catch{return {plan:"free",user}}
 }
 export async function customerFor(userId:string):Promise<string|null>{
- const r=await rest("rounders_customers?select=stripe_customer_id&user_id=eq."+encodeURIComponent(userId)+"&limit=1");
+ const r=await rest("rounders_customers?select=stripe_customer_id&user_id=eq."+encodeURIComponent(userId)+"&livemode=eq."+live()+"&limit=1");
  const rows=await r.json() as Array<{stripe_customer_id:string}>;
  return rows[0]?.stripe_customer_id??null;
 }
@@ -37,15 +39,15 @@ export async function userForCustomer(customerId:string):Promise<string|null>{
  return rows[0]?.user_id??null;
 }
 export async function saveCustomer(userId:string,customerId:string,email:string|null){
- await rest("rounders_customers?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},
-  body:JSON.stringify({user_id:userId,stripe_customer_id:customerId,email})});
+ await rest("rounders_customers?on_conflict=user_id,livemode",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},
+  body:JSON.stringify({user_id:userId,stripe_customer_id:customerId,email,livemode:live()})});
 }
 export async function saveSubscription(row:Record<string,unknown>){
  await rest("rounders_subscriptions?on_conflict=stripe_subscription_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(row)});
 }
 /** Returns false when the event was already processed. */
 export async function recordStripeEvent(id:string,type:string):Promise<boolean>{
- const r=await rest("rounders_stripe_events?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({id,type,livemode:false})});
+ const r=await rest("rounders_stripe_events?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=representation"},body:JSON.stringify({id,type,livemode:live()})});
  const rows=await r.json() as unknown[];
  return Array.isArray(rows)&&rows.length>0;
 }

@@ -1,4 +1,4 @@
-/** Plans, prices and features. Prices are proposals and are charged only in Stripe TEST mode. */
+/** Plans, prices and features. Charged through Stripe (test or live per STRIPE_MODE). */
 export type PlanId="free"|"pro"|"edge";
 export type Feature=
  |"predictions.winner"        // projected winner + win probability (free)

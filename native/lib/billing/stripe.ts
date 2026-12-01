@@ -2,13 +2,19 @@ import {createHmac,timingSafeEqual} from "node:crypto";
 import {planForPrice} from "./plans.ts";
 
 /**
- * Minimal Stripe REST client (no SDK). TEST MODE ONLY: any key that is not
- * sk_test_/rk_test_ is refused, so no live charge can be made from this code.
+ * Minimal Stripe REST client (no SDK). Two locks guard live charges: STRIPE_MODE must be "live"
+ * AND the key must be a live key. Any mismatch (live key in test mode, test key in live mode)
+ * is refused, so a misconfiguration can never charge real cards by accident.
  */
+export type BillingMode="test"|"live";
+/** Billing mode from STRIPE_MODE; anything but "live" is test. */
+export const billingMode=(env:Record<string,string|undefined>=process.env):BillingMode=>env.STRIPE_MODE==="live"?"live":"test";
 export function stripeKey(env:Record<string,string|undefined>=process.env):string{
  const key=env.STRIPE_SECRET_KEY||"";
  if(!key)throw new Error("Billing is not configured");
- if(!/^(sk|rk)_test_[A-Za-z0-9]+$/.test(key))throw new Error("Refusing non-test Stripe key: live billing is not enabled");
+ const mode=billingMode(env);
+ if(mode==="live"&&!/^(sk|rk)_live_[A-Za-z0-9]+$/.test(key))throw new Error("STRIPE_MODE=live needs a live Stripe key");
+ if(mode==="test"&&!/^(sk|rk)_test_[A-Za-z0-9]+$/.test(key))throw new Error("Refusing non-test Stripe key: set STRIPE_MODE=live to enable live billing");
  return key;
 }
 /** Stripe form encoding, including nested objects and arrays (a[b][0][c]=v). */

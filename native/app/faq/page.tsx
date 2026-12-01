@@ -8,7 +8,7 @@ const questions=[
 ["How are picks graded?","After a verified final score, we compare the stored winner, probability, margin and total with the result. Pending games remain pending until resolved; unresolved games may be voided. Ties do not count toward binary winner accuracy. Market comparisons require a captured pregame line."],
 ["What is included in Free?","Projected winners, win probabilities, Power Index ratings and public performance records."],
 ["What is included in Pro and Edge?","Pro is proposed at $19.99 per month and adds projected spreads, totals, scores, CSV history and generative matchup analysis when enabled. Edge is proposed at $39.99 per month and adds challenger-model comparisons and captured market-line comparisons where available."],
-["Can I cancel anytime?","Yes. Manage or cancel a test subscription through your account and billing portal. Access normally continues through the current subscription period. Billing is currently in test mode; these are proposed prices, not live charges."],
+["Can I cancel anytime?","Yes. Cancel or switch plans anytime under Account, Manage billing. You keep access until the end of the period you already paid for, and you will not be charged again."],
 ["Where does the data come from?","Completed results and schedules are obtained from ESPN public scoreboards, an unofficial feed. Coverage and freshness may vary. The Rounders is independent and is not endorsed by ESPN or any league. Market lines, when available, come from a separate provider."],
 ["Can I place a bet here?","No. The Rounders is a research-only analytics service. It does not accept wagers, hold betting funds or promise profitable outcomes. Paper tracking is for research without real money."]
 ];
