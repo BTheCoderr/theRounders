@@ -118,3 +118,15 @@ export async function runScheduledSharp():Promise<Response>{
   try{return await runOddsPapi();}catch(e){return {error:e instanceof Error?e.message:"failed"};}
  });
 }
+
+/** Hourly: NBA player box scores, lock props for the next day's games, grade finished props. */
+export async function runScheduledProps():Promise<Response>{
+ const {backfillBox,lockProps,gradeProps}=await import("./props");
+ return receipt("rounders props",{},async()=>{
+  const out:Record<string,unknown>={};
+  for(const [k,f] of [["box",()=>backfillBox()],["lock",()=>lockProps()],["grade",()=>gradeProps()]] as Array<[string,()=>Promise<unknown>]>){
+   try{out[k]=await f();}catch(e){out[k]={error:e instanceof Error?e.message:"failed"};}
+  }
+  return out;
+ });
+}

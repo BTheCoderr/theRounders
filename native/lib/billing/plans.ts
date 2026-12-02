@@ -1,4 +1,4 @@
-/** Plans, prices and features. Prices are proposals and are charged only in Stripe TEST mode. */
+/** Plans, prices and features. Charged through Stripe (test or live per STRIPE_MODE). */
 export type PlanId="free"|"pro"|"edge";
 export type Feature=
  |"predictions.winner"        // projected winner + win probability (free)
@@ -6,13 +6,14 @@ export type Feature=
  |"predictions.market"        // stored live market line + model-vs-market difference
  |"predictions.challengers"   // every candidate model's prediction for each game
  |"ai.generative"             // LLM matchup commentary (when enabled server-side)
- |"export.history";           // CSV of graded prediction history
+ |"export.history"            // CSV of graded prediction history
+ |"predictions.props";        // NBA player prop projections and over/under probabilities
 export const PLANS:Record<PlanId,{name:string;monthlyUsd:number;priceEnv?:string;features:Feature[];pitch:string[]}>={
  free:{name:"Free",monthlyUsd:0,features:["predictions.winner"],
   pitch:["Projected winners with win probabilities: NBA, NFL, college basketball and football, NHL and MLB","Power Index rankings","The full public track record: accuracy, Brier score and calibration","Model explanations for every game","Line shop and paper bankroll"]},
- pro:{name:"Rounders Pro",monthlyUsd:19.99,priceEnv:"STRIPE_PRICE_PRO",features:["predictions.winner","predictions.lines","ai.generative","export.history"],
-  pitch:["Everything in Free","Projected spreads, totals and final scores for every game we cover","Generative matchup analysis grounded in the stored prediction (when enabled)","CSV export of every graded prediction"]},
- edge:{name:"Rounders Edge",monthlyUsd:39.99,priceEnv:"STRIPE_PRICE_EDGE",features:["predictions.winner","predictions.lines","predictions.market","predictions.challengers","ai.generative","export.history"],
+ pro:{name:"Rounders Pro",monthlyUsd:19.99,priceEnv:"STRIPE_PRICE_PRO",features:["predictions.winner","predictions.lines","predictions.props","ai.generative","export.history"],
+  pitch:["Everything in Free","Projected spreads, totals and final scores for every game we cover","NBA player props: points, rebounds, assists, threes and PRA projections","Generative matchup analysis grounded in the stored prediction (when enabled)","CSV export of every graded prediction"]},
+ edge:{name:"Rounders Edge",monthlyUsd:39.99,priceEnv:"STRIPE_PRICE_EDGE",features:["predictions.winner","predictions.lines","predictions.props","predictions.market","predictions.challengers","ai.generative","export.history"],
   pitch:["Everything in Pro","Model versus live market line on every prediction where a line was captured","Side-by-side predictions from every candidate model, including challengers not yet promoted","Exports include every model"]}
 };
 export const hasFeature=(plan:PlanId,f:Feature)=>PLANS[plan].features.includes(f);

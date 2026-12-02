@@ -5,7 +5,7 @@ import {customerFor,saveCustomer,siteOrigin,subscriptionsFor,userFromRequest} fr
 
 export const dynamic="force-dynamic";
 const json=(d:unknown,status=200)=>NextResponse.json(d,{status,headers:{"Cache-Control":"no-store"}});
-/** Start a Stripe Checkout (test mode) subscription for the signed-in user. */
+/** Start a Stripe Checkout subscription for the signed-in user (test or live per STRIPE_MODE). */
 export async function POST(req:Request){
  const user=await userFromRequest(req);
  if(!user)return json({error:"Sign in with your email link first."},401);
@@ -37,6 +37,6 @@ export async function POST(req:Request){
   return json({url:session.url});
  }catch(e){
   const msg=e instanceof Error?e.message:"";
-  return json({error:/non-test/.test(msg)?"Live billing is disabled.":"Checkout could not be started."},/non-test|not configured/.test(msg)?503:502);
+  return json({error:/non-test|live Stripe key/.test(msg)?"Billing is not configured correctly yet.":"Checkout could not be started."},/non-test|live Stripe key|not configured/.test(msg)?503:502);
  }
 }
