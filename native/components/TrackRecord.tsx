@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import PlaysLedger from "./PlaysLedger";
 import {num,pct,type Summary} from "../lib/clientTypes";
 import {nickname} from "../lib/teams";
 import {useSport} from "./useSport";
@@ -45,6 +46,7 @@ export default function TrackRecord(){
     {all.bySport.filter(x=>x.wins+x.losses>0).map(x=><div key={x.sport}><small>{x.sport}</small><strong>{x.wins}-{x.losses}</strong><span>{pct(x.winRate,1)}</span></div>)}
    </div>
   </section>:null}
+  <PlaysLedger/>
   <SportBar sport={sport} onChange={setSport}/>
   <EdgePicks sport={sport}/>
   <Scorecard sport={sport}/>

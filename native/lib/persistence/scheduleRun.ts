@@ -62,7 +62,9 @@ export async function runScheduledGrading():Promise<Response>{
   const picks=await gradePendingPredictions();
   // v4 tables may not exist before migration 012; the locked picks still grade.
   const adjusted=await gradeAdjustedForecasts().catch(e=>({error:e instanceof Error?e.message:"failed"}));
-  return {...picks,adjusted};
+  const {gradePlays}=await import("./plays");
+  const plays=await gradePlays().catch(e=>({error:e instanceof Error?e.message:"failed"}));
+  return {...picks,adjusted,plays};
  });
 }
 /** Odds capture for every sport, within the polling policy and spend budget. */

@@ -1,13 +1,10 @@
 name: Rounders Walters comparison (research)
 # Runs the walk-forward comparison on the feature branch only. Read-only: public scores via a
 # temporary RPC and the public (publishable) key. Prints results in the job log; writes nothing.
-# Runs on pushes to the research branch while the temporary export RPCs exist; switch back to
-# manual-only (workflow_dispatch) before merging, once the RPCs are dropped.
+# Manual only: it needs the temporary export RPCs (migration "rounders_temp_export_for_walters_compare"),
+# which are dropped after research runs.
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/walters-chapter22]
-    paths: ["native/lib/engine/**","native/scripts/walters-compare.mjs",".github/workflows/rounders-walters-compare.yml"]
 permissions:
   contents: read
 jobs:
