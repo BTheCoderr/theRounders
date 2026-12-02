@@ -8,6 +8,8 @@ import {fitWeights,weightedMargin,type Forecast} from "../research/weightedEnsem
 import {SPORT_CONFIG,seasonFor} from "../sports.ts";
 import {summarizeForecasts,winProbability,type ForecastSummary,type GradedForecast} from "./metrics.ts";
 import {learnTotalWeight,learnWeight,type BlendTraining,type TotalTraining} from "./blend.ts";
+import {fitWalters,type WaltersFit} from "./walters/model.ts";
+import {WALTERS_CONFIG} from "./walters/config.ts";
 
 /**
  * Weekly walk-forward backtest.
@@ -54,7 +56,9 @@ export const weekStart=(t:number)=>{const d=new Date(t);return Date.UTC(d.getUTC
 export const seasonOf=(date:string,sport?:EngineSport)=>seasonFor(sport,date);
 
 export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{maxWeeks?:number;minTrainGames?:number;models?:readonly ModelId[];budgetMs?:number;
- lines?:Map<string,{spreadHome:number|null;total:number|null}>}={}):BacktestReport{
+ lines?:Map<string,{spreadHome:number|null;total:number|null}>;
+ /** Called for every evaluated game with each model's out-of-sample margin and probability (for ROI/CLV joins). */
+ onForecast?:(f:{date:string;home:string;away:string;neutral:boolean;actualMargin:number;margins:Record<string,number>;probabilities:Record<string,number>})=>void}={}):BacktestReport{
  const t0=Date.now();let truncated=false;
  const models=opts.models??ALL_MODELS;
  const maxWeeks=opts.maxWeeks??104,minTrain=opts.minTrainGames??SPORT_CONFIG[sport].minTrainGames;
@@ -97,7 +101,12 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
   const weights=fitWeights(memberRows,ENSEMBLE_MEMBERS,originDate,100).weights;
   if(models.includes("ensemble-w"))lastWeights=weights;
   const memberMargins=(h:string,a:string,n:boolean,d?:string)=>Object.fromEntries(ENSEMBLE_MEMBERS.map(x=>[x,fitOnce(x)(h,a,n,d)])) as Record<string,number|null>;
-  const predictors=new Map<ModelId,MarginPredictor>(models.map(m=>[m,m==="ensemble"
+  // Walters fit once per week, shared by the Walters model and the hybrid (which uses its base only).
+  let wFit:WaltersFit|null=null;const walters=()=>wFit??=fitWalters(train,sport,originDate,schedule);
+  const hk=WALTERS_CONFIG[sport].hybridWeight;
+  const predictors=new Map<ModelId,MarginPredictor>(models.map(m=>[m,m==="walters-v1"?((h:string,a:string,n:boolean,d?:string)=>walters().predict(h,a,n,d))
+   :m==="hybrid-mw-v1"?((h:string,a:string,n:boolean,d?:string)=>{const x=fitOnce("power-v2")(h,a,n,d),y=walters().base(h,a,n);return x===null||y===null?null:hk*x+(1-hk)*y;})
+   :m==="ensemble"
    ?((h:string,a:string,n:boolean,d?:string)=>{const parts=Object.values(memberMargins(h,a,n,d));return parts.some(v=>v===null)?null:(parts as number[]).reduce((s,v)=>s+v,0)/parts.length;})
    :m==="ensemble-w"?((h:string,a:string,n:boolean,d?:string)=>{const mm=memberMargins(h,a,n,d);return Object.values(mm).some(v=>v===null)?null:weightedMargin(mm as Record<string,number>,weights);})
    :fitOnce(m)]));
@@ -131,6 +140,8 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
     if(line.total!==null){grade(ou[TOTALS_MODEL],total.total-line.total,actualTotal-line.total);grade(ou[TOTALS_V2_MODEL],t2-line.total,actualTotal-line.total);
      totalRows.push({modelTotal:total.total,marketTotal:line.total,finalTotal:actualTotal});}
    }
+   if(opts.onForecast)opts.onForecast({date:g.date,home:g.home,away:g.away,neutral:g.neutral,actualMargin,
+    margins:Object.fromEntries(models.map((m,i)=>[m,margins[i]!])),probabilities:Object.fromEntries(models.map((m,i)=>[m,winProbability(margins[i]!,sigmas.get(m)!)]))});
    if(leagueTotal!==null){baseN++;baseAbs+=Math.abs(leagueTotal-actualTotal);baseBias+=leagueTotal-actualTotal;}
    models.forEach((m,i)=>{
     const margin=margins[i]!,p=winProbability(margin,sigmas.get(m)!);

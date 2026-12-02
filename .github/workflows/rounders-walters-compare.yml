@@ -1,0 +1,26 @@
+name: Rounders Walters comparison (research)
+# Runs the walk-forward comparison on the feature branch only. Read-only: public scores via a
+# temporary RPC and the public (publishable) key. Prints results in the job log; writes nothing.
+on:
+  push:
+    branches: [feat/walters-engine]
+    paths: ["native/lib/engine/**","native/scripts/walters-compare.mjs",".github/workflows/rounders-walters-compare.yml"]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Walk-forward comparison (NFL, NBA)
+        env:
+          SUPABASE_URL: https://ykvsjnvpgdxsekqdhivz.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_94TrhZFlrls3ONBuOUGNfQ_TrCnD0J7
+        run: node --experimental-strip-types scripts/walters-compare.mjs
