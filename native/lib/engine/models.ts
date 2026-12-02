@@ -6,6 +6,9 @@ import {fitElo,fitMasseyRidge} from "../walkForward.ts";
 import {fitV3,type Schedule} from "./v3.ts";
 import {fitPowerV3} from "./powerV3.ts";
 import {fitPowerV4} from "./powerV4.ts";
+import {fitWalters} from "./walters/model.ts";
+import {WALTERS_CONFIG} from "./walters/config.ts";
+import {waltersEnabled} from "./walters/flag.ts";
 
 /** NBA, NFL, college basketball and football, NHL and MLB (settings in lib/sports.ts). */
 import {ALL_SPORTS,SPORT_CONFIG,isSport,type Sport} from "../sports.ts";
@@ -16,7 +19,7 @@ export const isEngineSport=isSport;
 /** Bump when the shared engine pipeline (totals, probability mapping, inputs) changes. */
 export const ENGINE_REVISION="engine-2";   // engine-2: win probability σ calibrated from out-of-sample errors
 
-export type ModelId="home-baseline"|"elo-margin"|"massey-ridge"|"rounders-v1"|"power-v2"|"rpi-v2.1"|"rounders-v3"|"ensemble"|"ensemble-w"|"power-v3"|"blend-v1"|"gametime-v1"|"power-v4";
+export type ModelId="home-baseline"|"elo-margin"|"massey-ridge"|"rounders-v1"|"power-v2"|"rpi-v2.1"|"rounders-v3"|"ensemble"|"ensemble-w"|"power-v3"|"blend-v1"|"gametime-v1"|"power-v4"|"walters-v2"|"hybrid-mw-v2"|"walters-v2-fitted";
 /** Candidates that can be champion. Baselines are benchmarks only. */
 export const CANDIDATE_MODELS:readonly ModelId[]=["rounders-v1","power-v2","rpi-v2.1","rounders-v3","ensemble","power-v3","power-v4"];
 export const BENCHMARK_MODELS:readonly ModelId[]=["home-baseline","elo-margin","massey-ridge"];
@@ -25,6 +28,12 @@ export const BENCHMARK_MODELS:readonly ModelId[]=["home-baseline","elo-margin","
  * snapshotted live until wired in (their weights come from earlier out-of-sample errors).
  */
 export const BACKTEST_CHALLENGERS:readonly ModelId[]=["ensemble-w"];
+/**
+ * Shadow models (experimental, Walters-inspired): evaluated in backtests and the internal
+ * comparison only. Not champion candidates and never shown on public pages until approved.
+ */
+export const SHADOW_MODELS:readonly ModelId[]=["walters-v2","hybrid-mw-v2","walters-v2-fitted"];
+/** Models in the production weekly backtest. Shadow models run in their own job, so they never slow or truncate it. */
 export const ALL_MODELS:readonly ModelId[]=[...BENCHMARK_MODELS,...CANDIDATE_MODELS,...BACKTEST_CHALLENGERS];
 /**
  * Market models need a sportsbook line, so they cannot be fitted on history alone and are not
@@ -48,10 +57,14 @@ export const MODEL_LABELS:Record<ModelId,string>={
  "ensemble-w":"Weighted Ensemble (challenger)",
  "power-v3":"Rounders Power Index v3",
  "power-v4":"Rounders Power Index v4 (challenger)",
+ "walters-v2":"Walters-inspired engine (experimental)",
+ "hybrid-mw-v2":"Hybrid Rounders + Walters (experimental)",
+ "walters-v2-fitted":"Walters engine, Rounders-fitted factors (diagnostic)",
  "blend-v1":"Rounders Market Blend v1 (challenger)",
  "gametime-v1":"Rounders Game-Time Pick (challenger)"
 };
-export const isModelId=(s:string):s is ModelId=>(ALL_MODELS as readonly string[]).includes(s);
+/** Shadow models are recognised only while the experimental flag is on (see walters/flag.ts). */
+export const isModelId=(s:string):s is ModelId=>(ALL_MODELS as readonly string[]).includes(s)||((SHADOW_MODELS as readonly string[]).includes(s)&&waltersEnabled());
 
 /** Fixed, documented sport settings. Not tuned on the evaluation window. */
 export const SPORT_SETTINGS=Object.fromEntries(Object.entries(SPORT_CONFIG).map(([s,c])=>[s,{homeAdvantage:c.homeAdvantage,eloPointScale:c.eloPointScale,v1Baseline:c.v1Baseline,marginSigma:c.marginSigma}])) as Record<EngineSport,{homeAdvantage:number;eloPointScale:number;v1Baseline:number;marginSigma:number}>;
@@ -118,6 +131,17 @@ export function fitMarginModel(model:ModelId,history:CompletedGame[],sport:Engin
   case "power-v3":{
    const f=fitPowerV3(games,sport,asOf,schedule);
    return (home,away,neutral,date)=>f.predict(home,away,neutral,date);
+  }
+  case "walters-v2":
+  case "walters-v2-fitted":{
+   const f=fitWalters(games,sport,asOf,schedule,WALTERS_CONFIG[sport],model==="walters-v2-fitted"?{factorMode:"fitted"}:{});
+   return (home,away,neutral,date)=>f.predict(home,away,neutral,date);
+  }
+  case "hybrid-mw-v2":{
+   // Massey-style power index blended with the Walters BASE, then the Walters situational points
+   // added once (power-v2 has no situational terms, so nothing is counted twice).
+   const m=fitMarginModel("power-v2",games,sport,asOf,schedule),w=fitWalters(games,sport,asOf,schedule),k=WALTERS_CONFIG[sport].hybridWeight;
+   return (home,away,neutral,date)=>{const a=m(home,away,neutral,date),b=w.base(home,away,neutral);return a===null||b===null?null:k*a+(1-k)*b+w.situational(home,away,neutral,date);};
   }
   case "power-v4":{
    const f=fitPowerV4(games,sport,asOf,schedule);

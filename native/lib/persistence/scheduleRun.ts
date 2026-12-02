@@ -62,7 +62,9 @@ export async function runScheduledGrading():Promise<Response>{
   const picks=await gradePendingPredictions();
   // v4 tables may not exist before migration 012; the locked picks still grade.
   const adjusted=await gradeAdjustedForecasts().catch(e=>({error:e instanceof Error?e.message:"failed"}));
-  return {...picks,adjusted};
+  const {gradePlays}=await import("./plays");
+  const plays=await gradePlays().catch(e=>({error:e instanceof Error?e.message:"failed"}));
+  return {...picks,adjusted,plays};
  });
 }
 /** Odds capture for every sport, within the polling policy and spend budget. */
@@ -128,5 +130,15 @@ export async function runScheduledProps():Promise<Response>{
    try{out[k]=await f();}catch(e){out[k]={error:e instanceof Error?e.message:"failed"};}
   }
   return out;
+ });
+}
+
+/** Weekly shadow comparison (NFL, NBA): champion vs Walters-inspired vs hybrid. Internal only. */
+export async function runScheduledWaltersShadow(sport:"NFL"|"NBA"):Promise<Response>{
+ const {runWaltersShadow}=await import("./waltersShadow");
+ const {waltersEnabled}=await import("../engine/walters/flag");
+ return receipt("rounders walters shadow "+sport,{},async()=>{
+  if(!waltersEnabled())return {skipped:"experimental flag ROUNDERS_EXPERIMENTAL_WALTERS is off"};
+  try{return await runWaltersShadow(sport);}catch(e){return {error:e instanceof Error?e.message:"failed"};}
  });
 }
