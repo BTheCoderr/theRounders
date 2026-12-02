@@ -2,7 +2,6 @@ import type {CompletedGame} from "../../powerRatings.ts";
 import type {EngineSport} from "../models.ts";
 import {restDays,type Schedule} from "../v3.ts";
 import {features as v4Features,ridgeSolve,type VenueSchedule} from "../powerV4.ts";
-import {statusWeight} from "../injuries.ts";
 import type {WaltersConfig} from "./config.ts";
 
 /**
@@ -55,15 +54,7 @@ export function strengthOfSchedule(ratings:Map<string,number>,games:readonly Com
  const opp=games.filter(g=>g.home===team||g.away===team).map(g=>ratings.get(g.home===team?g.away:g.home)??0);
  return opp.length?opp.reduce((a,b)=>a+b,0)/opp.length:0;}
 
-/**
- * Individual player injury value, status-weighted (out 1, doubtful 0.8, questionable 0.35, ...).
- * Position values are EXPERIMENTAL config and default to empty (= 0): Walters' player values are
- * proprietary and we do not have starters or depth charts to tell a starting QB from a backup.
- */
-export function injuryDeduction(players:ReadonlyArray<{position:string|null;status:string}>,cfg:WaltersConfig){
- if(!cfg.injury.enabled)return 0;
- return players.reduce((a,p)=>a+(cfg.injury.positionValue[(p.position||"").toUpperCase()]??0)*statusWeight(p.status),0);
-}
+/** Player injuries: see players.ts (point-in-time player values and injury reports). */
 
 /** Feature vector for the enabled adjustments, home-minus-away, for one game. */
 export type FeatureContext={schedule:Schedule;venues:VenueSchedule;last:LastGames;sport:EngineSport;restCap:number};

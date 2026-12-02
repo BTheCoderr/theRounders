@@ -134,7 +134,9 @@ export async function runScheduledProps():Promise<Response>{
 /** Weekly shadow comparison (NFL, NBA): champion vs Walters-inspired vs hybrid. Internal only. */
 export async function runScheduledWaltersShadow(sport:"NFL"|"NBA"):Promise<Response>{
  const {runWaltersShadow}=await import("./waltersShadow");
+ const {waltersEnabled}=await import("../engine/walters/flag");
  return receipt("rounders walters shadow "+sport,{},async()=>{
+  if(!waltersEnabled())return {skipped:"experimental flag ROUNDERS_EXPERIMENTAL_WALTERS is off"};
   try{return await runWaltersShadow(sport);}catch(e){return {error:e instanceof Error?e.message:"failed"};}
  });
 }

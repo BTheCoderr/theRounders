@@ -103,9 +103,11 @@ export function runBacktest(rows:TeamGame[],sport:EngineSport,asOf:Date,opts:{ma
   const memberMargins=(h:string,a:string,n:boolean,d?:string)=>Object.fromEntries(ENSEMBLE_MEMBERS.map(x=>[x,fitOnce(x)(h,a,n,d)])) as Record<string,number|null>;
   // Walters fit once per week, shared by the Walters model and the hybrid (which uses its base only).
   let wFit:WaltersFit|null=null;const walters=()=>wFit??=fitWalters(train,sport,originDate,schedule);
+  let wFitted:WaltersFit|null=null;const waltersFitted=()=>wFitted??=fitWalters(train,sport,originDate,schedule,WALTERS_CONFIG[sport],{factorMode:"fitted"});
   const hk=WALTERS_CONFIG[sport].hybridWeight;
-  const predictors=new Map<ModelId,MarginPredictor>(models.map(m=>[m,m==="walters-v1"?((h:string,a:string,n:boolean,d?:string)=>walters().predict(h,a,n,d))
-   :m==="hybrid-mw-v1"?((h:string,a:string,n:boolean,d?:string)=>{const x=fitOnce("power-v2")(h,a,n,d),y=walters().base(h,a,n);return x===null||y===null?null:hk*x+(1-hk)*y;})
+  const predictors=new Map<ModelId,MarginPredictor>(models.map(m=>[m,m==="walters-v2"?((h:string,a:string,n:boolean,d?:string)=>walters().predict(h,a,n,d))
+   :m==="walters-v2-fitted"?((h:string,a:string,n:boolean,d?:string)=>waltersFitted().predict(h,a,n,d))
+   :m==="hybrid-mw-v2"?((h:string,a:string,n:boolean,d?:string)=>{const x=fitOnce("power-v2")(h,a,n,d),y=walters().base(h,a,n);return x===null||y===null?null:hk*x+(1-hk)*y+walters().situational(h,a,n,d);})
    :m==="ensemble"
    ?((h:string,a:string,n:boolean,d?:string)=>{const parts=Object.values(memberMargins(h,a,n,d));return parts.some(v=>v===null)?null:(parts as number[]).reduce((s,v)=>s+v,0)/parts.length;})
    :m==="ensemble-w"?((h:string,a:string,n:boolean,d?:string)=>{const mm=memberMargins(h,a,n,d);return Object.values(mm).some(v=>v===null)?null:weightedMargin(mm as Record<string,number>,weights);})

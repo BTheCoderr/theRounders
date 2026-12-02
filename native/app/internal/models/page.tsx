@@ -1,4 +1,6 @@
 import type {Metadata} from "next";
+import {notFound} from "next/navigation";
+import {waltersEnabled} from "../../../lib/engine/walters/flag";
 import {latestComparisons} from "../../../lib/persistence/waltersShadow";
 import {archiveConfigured} from "../../../lib/persistence/history";
 import type {ComparisonReport} from "../../../lib/engine/walters/compare";
@@ -9,6 +11,7 @@ const pct=(x:number|null)=>x===null?"—":(x*100).toFixed(1)+"%";
 const n=(x:number|null,d=2)=>x===null?"—":x.toFixed(d);
 /** Internal shadow dashboard: champion vs Walters-inspired vs hybrid, walk-forward. Not linked publicly. */
 export default async function InternalModels(){
+ if(!waltersEnabled())notFound();
  const rows=archiveConfigured()?await latestComparisons().catch(()=>[]):[];
  const latest=new Map<string,(typeof rows)[number]>();for(const r of rows)if(!latest.has(r.sport))latest.set(r.sport,r);
  return <main className="home">
