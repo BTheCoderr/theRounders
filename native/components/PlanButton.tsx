@@ -2,7 +2,7 @@
 import {useState} from "react";
 import {authHeaders} from "../lib/clientAuth";
 
-/** Starts Stripe Checkout (test mode) or opens the billing portal. */
+/** Starts Stripe Checkout or opens the billing portal. */
 export default function PlanButton({plan,label,portal=false}:{plan?:"pro"|"edge";label:string;portal?:boolean}){
  const [busy,setBusy]=useState(false),[msg,setMsg]=useState("");
  async function go(){

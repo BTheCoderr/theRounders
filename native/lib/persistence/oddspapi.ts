@@ -7,7 +7,7 @@ import {decideSpend,spendPolicy} from "../providers/spend";
  * The free plan is 250 requests a month (one call = one request). This job:
  *  1. once: the sports list, the tournaments of basketball, American football and ice hockey,
  *     and the market list (about 6 requests in total), stored raw so ids can be verified;
- *  2. once a day after 20:00 UTC: Pinnacle odds for the NBA, NFL, NHL and NCAA tournaments in
+ *  2. once every 16 hours (the first run after that): Pinnacle odds for the NBA, NFL, NHL and NCAA tournaments in
  *     ONE call (about 30 requests a month), stored raw.
  * Parsing into lines comes after the stored responses have been checked, so wrong market or
  * tournament ids can never reach a pick.
@@ -47,7 +47,8 @@ export async function runOddsPapi(now=new Date()){
   calls++;
   const sep=path.includes("?")?"&":"?";
   const res=await fetch(`${API}${path}${sep}apiKey=${encodeURIComponent(key)}`,{cache:"no-store",signal:AbortSignal.timeout(15000)});
-  await recordUsage("oddspapi",1,null);
+  // A rate-limited call (429) is refused by OddsPapi before it counts; don't charge our budget for it.
+  if(res.status!==429)await recordUsage("oddspapi",1,null);
   let body:unknown=null;try{body=await res.json();}catch{/* non-JSON */}
   await rest("rounders_provider_raw",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({provider:"oddspapi",kind,status:res.status,body})});
   log[kind]=res.status;
@@ -66,12 +67,13 @@ export async function runOddsPapi(now=new Date()){
   if(!t&&calls<2&&!(await recentlyTried("tournaments:"+sid)))t=await get("tournaments:"+sid,"/tournaments?sportId="+sid);
   for(const x of arr(t)){const tid=id(x,"tournamentId","id");if(tid!==null)tournaments.push({sport:name,id:tid,name:str(x,"tournamentName","name"),category:str(x,"categoryName","category"),upcoming:id(x,"upcomingFixtures")??0});}
  }
- // 3) Market list (once a month).
- if(!(await latest("markets",MONTH))&&calls<3&&!(await recentlyTried("markets")))await get("markets","/markets");
  // 4) Daily Pinnacle odds for the leagues found, one call for all of them.
  const ids=[...new Set(LEAGUES.flatMap(l=>tournaments.filter(t=>t.sport===l.sport&&l.test(t.name,t.category)).sort((a,b)=>b.upcoming-a.upcoming).slice(0,1).map(t=>t.id)))].slice(0,5);
  log.tournaments=ids;
- if(ids.length&&now.getUTCHours()>=20&&calls<3&&!(await latest("odds",16*3600000,false)))
+ // The odds call comes first in priority: one per 16 hours, whatever else is pending.
+ if(ids.length&&calls<3&&!(await latest("odds",16*3600000,false)))
   await get("odds",`/odds-by-tournaments?tournamentIds=${ids.join(",")}&bookmaker=pinnacle`);
+ // 5) Market list (once a month), only after the day's odds are in; cooldowns are long on this endpoint.
+ if(await latest("odds",16*3600000)&&!(await latest("markets",MONTH))&&calls<2&&!(await recentlyTried("markets")))await get("markets","/markets");
  return {calls,...log};
 }

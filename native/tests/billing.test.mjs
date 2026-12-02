@@ -99,3 +99,14 @@ test("webhook finds the subscription on every handled event shape",()=>{
  assert.equal(subscriptionIdFromEvent("invoice.payment_failed",{subscription:"sub_4"}),"sub_4","older API versions");
  assert.equal(subscriptionIdFromEvent("invoice.paid",{parent:null}),null);
 });
+
+test("live billing needs both STRIPE_MODE=live and a live key; mismatches are refused",async()=>{
+ const {stripeKey,billingMode}=await import("../lib/billing/stripe.ts");
+ assert.equal(billingMode({}),"test");assert.equal(billingMode({STRIPE_MODE:"live"}),"live");assert.equal(billingMode({STRIPE_MODE:"LIVE"}),"test");
+ assert.equal(stripeKey({STRIPE_SECRET_KEY:"sk_test_abc"}),"sk_test_abc");
+ assert.throws(()=>stripeKey({STRIPE_SECRET_KEY:"sk_live_abc"}),/non-test/);
+ assert.equal(stripeKey({STRIPE_MODE:"live",STRIPE_SECRET_KEY:"sk_live_abc"}),"sk_live_abc");
+ assert.equal(stripeKey({STRIPE_MODE:"live",STRIPE_SECRET_KEY:"rk_live_abc"}),"rk_live_abc");
+ assert.throws(()=>stripeKey({STRIPE_MODE:"live",STRIPE_SECRET_KEY:"sk_test_abc"}),/live Stripe key/);
+ assert.throws(()=>stripeKey({STRIPE_MODE:"live"}),/not configured/);
+});

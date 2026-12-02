@@ -5,6 +5,7 @@ import {SPORT_LABEL,kickoff,pct,signed,type ProductSport} from "../lib/clientTyp
 import {authHeaders} from "../lib/clientAuth";
 import {nickname,team} from "../lib/teams";
 import {Badge,outcome,sideLine,type BoardGame} from "./Board";
+import PlayerProps from "./PlayerProps";
 
 type Detail=BoardGame&{
  models:Array<{model:string;label:string;spreadHome:number;total:number;homeProb:number;pick:string}>;
@@ -80,6 +81,8 @@ export default function GameDetail({sport,eventId}:{sport:ProductSport;eventId:s
     return list.length?<div key={side}><b>{nickname(name,sport)}</b><span>{list.join(", ")}</span></div>:null;})}</div>
    <p className="fine">From the latest league injury report. The game-time pick (made 10-75 minutes before start) is locked after this news; the market line already reflects it.</p>
   </section>:null}
+
+  {sport==="NBA"?<PlayerProps eventId={eventId}/>:null}
 
   {g.models.length?<section className="block">
    <div className="blockHead"><h2>What each model says</h2><span className="chip">{g.models.filter(m=>m.pick===(ml?.side==="home"?g.home:g.away)).length} OF {g.models.length} AGREE</span></div>
