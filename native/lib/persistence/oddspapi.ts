@@ -1,6 +1,7 @@
 import {rest} from "./history";
 import {recordUsage,spendState} from "./odds";
 import {decideSpend,spendPolicy} from "../providers/spend";
+import {compactMarkets,marketIdsIn} from "../providers/oddspapiMarkets";
 
 /**
  * OddsPapi (Pinnacle), discovery stage. Internal only: nothing here is shown on the site.
@@ -40,7 +41,8 @@ export async function runOddsPapi(now=new Date()){
  const key=process.env.ODDSPAPI_API_KEY;
  if(!key)return {skipped:"no key"};
  let calls=0;const log:Record<string,unknown>={};
- const get=async(kind:string,path:string)=>{
+ const started=Date.now();
+ const get=async(kind:string,path:string,shrink?:(body:unknown)=>unknown)=>{
   const budget=decideSpend(spendPolicy("oddspapi"),await spendState("oddspapi",now),1);
   if(!budget.allow){log[kind]=budget.reason;return null;}
   if(calls)await sleep(2200);   // endpoint cooldowns are 1-5 seconds
@@ -50,7 +52,10 @@ export async function runOddsPapi(now=new Date()){
   // A rate-limited call (429) is refused by OddsPapi before it counts; don't charge our budget for it.
   if(res.status!==429)await recordUsage("oddspapi",1,null);
   let body:unknown=null;try{body=await res.json();}catch{/* non-JSON */}
-  await rest("rounders_provider_raw",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({provider:"oddspapi",kind,status:res.status,body})});
+  const stored=res.ok&&shrink?shrink(body):body;
+  // A shrunk response that kept nothing is stored as 299 so it isn't mistaken for a usable list.
+  const status=res.ok&&shrink&&(stored as {kept?:number})?.kept===0?299:res.status;
+  await rest("rounders_provider_raw",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({provider:"oddspapi",kind,status,body:stored})});
   log[kind]=res.status;
   return res.ok?body:null;
  };
@@ -73,7 +78,15 @@ export async function runOddsPapi(now=new Date()){
  // The odds call comes first in priority: one per 16 hours, whatever else is pending.
  if(ids.length&&calls<3&&!(await latest("odds",16*3600000,false)))
   await get("odds",`/odds-by-tournaments?tournamentIds=${ids.join(",")}&bookmaker=pinnacle`);
- // 5) Market list (once a month), only after the day's odds are in; cooldowns are long on this endpoint.
- if(await latest("odds",16*3600000)&&!(await latest("markets",MONTH))&&calls<2&&!(await recentlyTried("markets")))await get("markets","/markets");
+ // 5) Market list (once a month), only after the day's odds are in. The full list is too large to store
+ //    within the function's time limit (a timed-out run was retried and re-charged), so: record the
+ //    attempt BEFORE calling, then keep only the markets that appear in our stored odds.
+ const odds=await latest("odds",16*3600000);
+ if(odds&&!(await latest("markets",MONTH))&&calls<2&&!(await recentlyTried("markets"))&&Date.now()-started<5000){
+  await rest("rounders_provider_raw",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({provider:"oddspapi",kind:"markets",status:0,body:{attempt:true}})});
+  const seen=marketIdsIn(odds.body);
+  log.marketsSeen=seen.size;
+  await get("markets","/markets",b=>compactMarkets(b,seen));
+ }
  return {calls,...log};
 }
