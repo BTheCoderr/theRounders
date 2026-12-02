@@ -21,10 +21,13 @@ export default async function InternalModels(){
    return <section className="block" key={r.sport}>
     <div className="blockHead"><h2>{r.sport}</h2><span className="chip">{new Date(r.run_at).toLocaleDateString()}</span></div>
     <p className="fine">{rep.evaluatedGames} games, {rep.evaluatedWeeks} weeks ({rep.from?.slice(0,10)} to {rep.through?.slice(0,10)}){rep.truncated?" · time budget reached":""}. Lines on {rep.oddsGames.spreads} games, open and close on {rep.oddsGames.openAndClose}. {r.engine_version}</p>
-    <div className="tableWrap"><table className="scoreTable"><thead><tr><th>Model</th><th>Straight up</th><th>MAE</th><th>RMSE</th><th>Brier</th><th>ATS (close)</th><th>CLV pts</th><th>ROI</th></tr></thead>
+    <div className="tableWrap"><table className="scoreTable"><thead><tr><th>Model</th><th>Straight up</th><th>MAE</th><th>RMSE</th><th>Brier</th><th>ATS (close)</th><th>Star plays</th><th>CLV pts</th><th>ROI</th></tr></thead>
      <tbody>{rep.models.map(m=><tr key={m.model}><td>{m.model}{m.model===r.champion?" (champion)":""}</td><td>{pct(m.straightUp)}</td><td>{n(m.mae)}</td><td>{n(m.rmse)}</td><td>{n(m.brier,4)}</td>
-      <td>{m.ats.games?`${m.ats.wins}-${m.ats.losses} ${pct(m.ats.winRate)}`:"no lines"}</td><td>{m.clv.games?n(m.clv.avgPoints,2):"—"}</td><td>{m.roi.bets?pct(m.roi.roi):"no prices"}</td></tr>)}</tbody></table></div>
-    <p className="fine">Paired vs champion (negative = better): {Object.entries(rep.pairedVsChampion).map(([k,v])=>`${k}: MAE ${n(v.maeDifference,3)}, Brier ${n(v.brierDifference,4)} on ${v.games}`).join(" · ")}</p>
+      <td>{m.ats.games?`${m.ats.wins}-${m.ats.losses}-${m.ats.pushes} ${pct(m.ats.winRate)}`:"no lines"}</td>
+      <td>{m.stars?(m.stars.plays?`${m.stars.wins}-${m.stars.losses}-${m.stars.pushes}, ${n(m.stars.units)}u`:"none"):"—"}</td><td>{m.clv.games?n(m.clv.avgPoints,2):"—"}</td><td>{m.roi.bets?pct(m.roi.roi):"no prices"}</td></tr>)}</tbody></table></div>
+    {rep.waltersFit?<p className="fine">Walters fit: update weight {rep.waltersFit.alpha}, home edge {n(rep.waltersFit.homeEdge)}, factors {rep.waltersFit.factorMode}
+     {rep.waltersFit.fittedCoefficients?` · fitted factor scales (1 = book): ${Object.entries(rep.waltersFit.fittedCoefficients).map(([k,v])=>`${k.replace("factor:","")} ${n(v)}`).join(", ")}`:""}</p>:null}
+    <p className="fine">Paired vs champion (negative = better): {Object.entries(rep.pairedVsChampion).map(([k,v])=>`${k}: MAE ${n(v.maeDifference,3)} ± ${n(v.maeStdError??null,3)}, Brier ${n(v.brierDifference,4)} ± ${n(v.brierStdError??null,4)} on ${v.games}`).join(" · ")}</p>
    </section>;})}
  </main>;
 }
