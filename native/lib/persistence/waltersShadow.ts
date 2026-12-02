@@ -26,11 +26,11 @@ export async function runWaltersShadow(sport:EngineSport,now=new Date()){
  const champion=championFor(sport);
  const odds=await capturedLines(sport).catch(()=>[]);
  const rep=compareModels(games,sport,now,champion,{maxWeeks:weeks,odds,diagnostic:sport==="NFL",budgetMs:Math.max(5000,22000-(Date.now()-started))});
- await rest("rounders_model_comparisons",{method:"POST",headers:{Prefer:"return=minimal"},
+ await rest("rounders_shadow_comparisons",{method:"POST",headers:{Prefer:"return=minimal"},
   body:JSON.stringify({sport,engine_version:WALTERS_VERSION,champion,evaluated_games:rep.evaluatedGames,report:rep})});
  return {sport,evaluated:rep.evaluatedGames,truncated:rep.truncated};
 }
 export async function latestComparisons(){
- const r=await rest("rounders_model_comparisons?select=sport,run_at,engine_version,champion,evaluated_games,report&order=run_at.desc&limit=12");
+ const r=await rest("rounders_shadow_comparisons?select=sport,run_at,engine_version,champion,evaluated_games,report&order=run_at.desc&limit=12");
  return await r.json() as Array<{sport:string;run_at:string;engine_version:string;champion:string;evaluated_games:number;report:unknown}>;
 }
