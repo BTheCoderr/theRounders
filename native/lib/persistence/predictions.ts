@@ -109,7 +109,10 @@ export async function snapshotPredictions(sport:EngineSport,now=new Date()){
    method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify(withMarket.slice(i,i+200))
   });
  }
- return {games:upcoming.length,totalsModel,predictions:withMarket.length,withMarket:withMarket.filter(r=>r.market_source).length,espnLines,multiBook,injuries,blend,gametime};
+ // Plays ledger: official picks starting soon are decided once against the freshest line.
+ let plays:unknown=null;
+ try{const {decidePlays}=await import("./plays");plays=await decidePlays(sport,now);}catch(e){plays={error:e instanceof Error?e.message:"failed"};}
+ return {games:upcoming.length,totalsModel,predictions:withMarket.length,withMarket:withMarket.filter(r=>r.market_source).length,espnLines,multiBook,injuries,blend,gametime,plays};
 }
 
 type PendingRow={id:number;sport:EngineSport;provider_event_id:string;starts_at:string;home_team_id:string;away_team_id:string;
