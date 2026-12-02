@@ -32,7 +32,8 @@ export const BACKTEST_CHALLENGERS:readonly ModelId[]=["ensemble-w"];
  * comparison only. Not champion candidates and never shown on public pages until approved.
  */
 export const SHADOW_MODELS:readonly ModelId[]=["walters-v1","hybrid-mw-v1"];
-export const ALL_MODELS:readonly ModelId[]=[...BENCHMARK_MODELS,...CANDIDATE_MODELS,...BACKTEST_CHALLENGERS,...SHADOW_MODELS];
+/** Models in the production weekly backtest. Shadow models run in their own job, so they never slow or truncate it. */
+export const ALL_MODELS:readonly ModelId[]=[...BENCHMARK_MODELS,...CANDIDATE_MODELS,...BACKTEST_CHALLENGERS];
 /**
  * Market models need a sportsbook line, so they cannot be fitted on history alone and are not
  * part of the historical backtest (no historical lines are stored). They lock live picks and are
@@ -60,7 +61,7 @@ export const MODEL_LABELS:Record<ModelId,string>={
  "blend-v1":"Rounders Market Blend v1 (challenger)",
  "gametime-v1":"Rounders Game-Time Pick (challenger)"
 };
-export const isModelId=(s:string):s is ModelId=>(ALL_MODELS as readonly string[]).includes(s);
+export const isModelId=(s:string):s is ModelId=>(ALL_MODELS as readonly string[]).includes(s)||(SHADOW_MODELS as readonly string[]).includes(s);
 
 /** Fixed, documented sport settings. Not tuned on the evaluation window. */
 export const SPORT_SETTINGS=Object.fromEntries(Object.entries(SPORT_CONFIG).map(([s,c])=>[s,{homeAdvantage:c.homeAdvantage,eloPointScale:c.eloPointScale,v1Baseline:c.v1Baseline,marginSigma:c.marginSigma}])) as Record<EngineSport,{homeAdvantage:number;eloPointScale:number;v1Baseline:number;marginSigma:number}>;
