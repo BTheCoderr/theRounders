@@ -24,7 +24,7 @@ export type ModelComparison={model:string;games:number;straightUp:number|null;ma
  stars:{plays:number;stake:number;wins:number;losses:number;pushes:number;units:number;roi:number|null;note:string}|null};
 export type ComparisonReport={sport:EngineSport;asOf:string;from:string|null;through:string|null;evaluatedGames:number;evaluatedWeeks:number;truncated:boolean;
  oddsGames:{spreads:number;moneylines:number;openAndClose:number};models:ModelComparison[];
- pairedVsChampion:Record<string,{games:number;maeDifference:number|null;brierDifference:number|null}>;
+ pairedVsChampion:Record<string,{games:number;maeDifference:number|null;brierDifference:number|null;maeStdError:number|null;brierStdError:number|null}>;
  waltersSettings:string;
  waltersFit:{alpha:number;homeEdge:number;factorMode:string;coefficients:Record<string,number>;diagnostics:unknown;fittedCoefficients:Record<string,number>|null}};
 const key=(d:string,h:string,a:string)=>`${new Date(d).toISOString().slice(0,10)}|${h}|${a}`;
@@ -66,6 +66,9 @@ export function compareModels(rows:TeamGame[],sport:EngineSport,asOf:Date,champi
   }});
  const champ=report.paired[champion]||[],champB=report.pairedBrier[champion]||[];
  const mean=(xs:number[])=>{const v=xs.filter(Number.isFinite);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
+ // Standard error of a paired mean difference (games treated as independent; a guide, not a test).
+ const se=(xs:number[])=>{const v=xs.filter(Number.isFinite);if(v.length<2)return null;const m=v.reduce((a,b)=>a+b,0)/v.length;
+  return Math.sqrt(v.reduce((a,x)=>a+(x-m)**2,0)/(v.length-1)/v.length);};
  return {sport,asOf:asOf.toISOString(),from:report.from,through:report.through,evaluatedGames:report.evaluatedGames,evaluatedWeeks:report.evaluatedWeeks,
   truncated:Boolean(report.truncated),oddsGames:{spreads,moneylines:mls,openAndClose:oc},
   models:report.models.map(mb=>{const s=per[mb.model],sm=mb.summary;return {model:mb.model,games:sm.games,straightUp:sm.winnerAccuracy,mae:sm.marginMAE,rmse:sm.marginRMSE,
@@ -78,7 +81,9 @@ export function compareModels(rows:TeamGame[],sport:EngineSport,asOf:Date,champi
   pairedVsChampion:Object.fromEntries(models.filter(m=>m!==champion).map(m=>{
    const a=report.paired[m]||[],b=report.pairedBrier[m]||[];
    const d=a.map((x,i)=>x-champ[i]),db=b.map((x,i)=>x-champB[i]);
-   return [m,{games:a.length,maeDifference:mean(d)===null?null:r(mean(d)!),brierDifference:mean(db)===null?null:r(mean(db)!)}];})),
+   const sm=se(d),sb=se(db);
+   return [m,{games:a.length,maeDifference:mean(d)===null?null:r(mean(d)!),brierDifference:mean(db)===null?null:r(mean(db)!),
+    maeStdError:sm===null?null:r(sm),brierStdError:sb===null?null:r(sb)}];})),
   waltersSettings:WALTERS_CONFIG[sport].calibrateUpdateWeight?"update weight fitted on training games (no book value for this sport); situational terms fitted":"book update weight 0.10; Chapter 22 S/W/E factors at book values",
   waltersFit:(()=>{const hist=uniqueCompletedGames(rows,asOf);
    const f=fitWalters(hist,sport,asOf);const ff=WALTERS_CONFIG[sport].factorMode!=="off"?fitWalters(hist,sport,asOf,undefined,WALTERS_CONFIG[sport],{factorMode:"fitted"}):null;
