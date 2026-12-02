@@ -130,3 +130,11 @@ export async function runScheduledProps():Promise<Response>{
   return out;
  });
 }
+
+/** Weekly shadow comparison (NFL, NBA): champion vs Walters-inspired vs hybrid. Internal only. */
+export async function runScheduledWaltersShadow(sport:"NFL"|"NBA"):Promise<Response>{
+ const {runWaltersShadow}=await import("./waltersShadow");
+ return receipt("rounders walters shadow "+sport,{},async()=>{
+  try{return await runWaltersShadow(sport);}catch(e){return {error:e instanceof Error?e.message:"failed"};}
+ });
+}
