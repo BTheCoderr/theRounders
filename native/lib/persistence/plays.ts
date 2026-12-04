@@ -1,7 +1,7 @@
 import {rest} from "./history";
 import {PROVIDER_RANK} from "./odds";
 import {championFor} from "../engine/promotion";
-import {ASSUMED_PRICE,PLAYS_RULE,decidePlay,gradePlay} from "../engine/plays";
+import {ASSUMED_PRICE,PLAYS_RULE,decidePlay,gradePlay,isClosingCapture} from "../engine/plays";
 import {ENGINE_SPORTS,type EngineSport} from "../engine/models";
 
 const MIN=60000,HOUR=60*MIN;
@@ -63,12 +63,15 @@ export async function gradePlays(now=new Date(),limit=300){
   const x=await (await rest(`rounders_predictions?select=id,final_home,final_away&grade_status=eq.graded&id=in.(${pids.slice(i,i+100).join(",")})`)).json() as Array<{id:number;final_home:number;final_away:number}>;
   for(const p of x)preds.set(p.id,p);
  }
- const closes=new Map<string,Map<string,{spreadHome:number}>>();
+ const closes=new Map<string,Map<string,{spreadHome:number;capturedAt:string}>>();
  for(const s of new Set(pending.map(p=>p.sport)))closes.set(s,await freshestLines(s,pending.filter(p=>p.sport===s).map(p=>p.event_id),st=>Date.parse(st)));
+ const startOf=new Map(pending.map(p=>[p.sport+"|"+p.event_id,p.starts_at]));
  let graded=0;
  for(const p of pending){
   const f=preds.get(p.prediction_id);if(!f)continue;
-  const close=closes.get(p.sport)?.get(p.event_id)?.spreadHome??null;
+  // A "close" captured long before the start is not a closing line: leave CLV empty rather than report a false 0.
+  const c=closes.get(p.sport)?.get(p.event_id);
+  const close=c&&isClosingCapture(c.capturedAt,startOf.get(p.sport+"|"+p.event_id)!)?c.spreadHome:null;
   const g=gradePlay({side:p.side,units:Number(p.units),spreadHome:Number(p.line_spread_home)},f.final_home,f.final_away,close);
   await rest(`rounders_plays?id=eq.${p.id}&graded_at=is.null`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({
    final_home:f.final_home,final_away:f.final_away,close_spread_home:close,clv_points:g.clvPoints,ats_result:g.atsResult,units_won:g.unitsWon,graded_at:now.toISOString()})});

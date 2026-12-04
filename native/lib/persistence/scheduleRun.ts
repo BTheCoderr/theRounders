@@ -77,6 +77,9 @@ export async function runScheduledOdds():Promise<Response>{
    if(Date.now()-started>20000){out[s]="deferred";continue;}
    try{out[s]=await captureOdds(s);}catch(e){out[s]={error:e instanceof Error?e.message:"failed"};}
   }
+  // Closing lines (free ESPN) for games about to start, so plays get a real close for CLV.
+  try{const {captureAllClosingLines}=await import("./closingLines");out.closing=await captureAllClosingLines(new Date(),Math.max(3000,24000-(Date.now()-started)));}
+  catch(e){out.closing={error:e instanceof Error?e.message:"failed"};}
   return out;
  });
 }
