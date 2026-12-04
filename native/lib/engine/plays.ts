@@ -54,3 +54,8 @@ export function gradePlay(d:{side:"home"|"away";units:number;spreadHome:number},
  const clv=closeSpreadHome===null?null:d.side==="home"?d.spreadHome-closeSpreadHome:closeSpreadHome-d.spreadHome;
  return {atsResult,unitsWon:Number(unitsWon.toFixed(3)),clvPoints:clv===null?null:Number(clv.toFixed(2))};
 }
+/** A line counts as the close only if it was captured within `windowMin` minutes before the start. */
+export function isClosingCapture(capturedAt:string,startsAt:string,windowMin=30):boolean{
+ const c=Date.parse(capturedAt),s=Date.parse(startsAt);
+ return Number.isFinite(c)&&Number.isFinite(s)&&c<s&&s-c<=windowMin*60000;
+}

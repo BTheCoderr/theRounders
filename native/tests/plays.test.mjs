@@ -28,3 +28,10 @@ test("grading against the decision line, pushes and closing line value",()=>{
  // Away +3, home wins by 10: loss of the full stake; no close captured.
  assert.deepEqual(gradePlay({side:"away",units:1.5,spreadHome:-3},30,20,null),{atsResult:"loss",unitsWon:-1.5,clvPoints:null});
 });
+test("only a line captured within 30 minutes of the start counts as the close",async()=>{
+ const {isClosingCapture}=await import("../lib/engine/plays.ts");
+ const start="2026-12-05T00:00:00Z";
+ assert.equal(isClosingCapture("2026-12-04T23:50:00Z",start),true);
+ assert.equal(isClosingCapture("2026-12-04T23:00:00Z",start),false,"an hour early is not a close");
+ assert.equal(isClosingCapture("2026-12-05T00:05:00Z",start),false,"after the start is not a pregame line");
+});
