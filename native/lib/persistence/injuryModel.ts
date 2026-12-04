@@ -42,7 +42,9 @@ export async function latestInjuryModel():Promise<InjuryModel|null>{
  * ESPN report (last 6 hours) and values as of now. Empty when the model has not proven itself.
  */
 export async function liveNbaAdjustments(games:ReadonlyArray<{eventId:string;homeTeamId:string;awayTeamId:string}>,now=new Date()){
- const model=await latestInjuryModel();
+ let model=await latestInjuryModel();
+ // First run (or a stale fit): fit now so injuries count without waiting for the daily job.
+ if(!model||Date.now()-Date.parse(model.fittedAt)>36*HOUR){try{await refreshInjuryModel(now);model=await latestInjuryModel();}catch{/* decide without */}}
  const out=new Map<string,ReturnType<typeof liveInjuryAdjustment>&{model:string}>();
  if(!model||!model.improves||!games.length)return {model,adjustments:out};
  const [lines,listedRaw]=await Promise.all([seasonBox(now),
