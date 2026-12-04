@@ -145,3 +145,8 @@ export async function runScheduledWaltersShadow(sport:"NFL"|"NBA"):Promise<Respo
   try{return await runWaltersShadow(sport);}catch(e){return {error:e instanceof Error?e.message:"failed"};}
  });
 }
+/** Hourly: score by period for finished games, plus a bounded backfill of past seasons. */
+export async function runScheduledPeriodScores():Promise<Response>{
+ const {refreshPeriodScores}=await import("./periodScores");
+ return receipt("rounders period scores",{},async()=>await refreshPeriodScores());
+}
