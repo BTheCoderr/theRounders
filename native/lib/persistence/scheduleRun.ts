@@ -77,6 +77,9 @@ export async function runScheduledOdds():Promise<Response>{
    if(Date.now()-started>20000){out[s]="deferred";continue;}
    try{out[s]=await captureOdds(s);}catch(e){out[s]={error:e instanceof Error?e.message:"failed"};}
   }
+  // Closing lines (free ESPN) for games about to start, so plays get a real close for CLV.
+  try{const {captureAllClosingLines}=await import("./closingLines");out.closing=await captureAllClosingLines(new Date(),Math.max(3000,24000-(Date.now()-started)));}
+  catch(e){out.closing={error:e instanceof Error?e.message:"failed"};}
   return out;
  });
 }
@@ -98,6 +101,8 @@ export async function runScheduledImpacts():Promise<Response>{
  return receipt("rounders impacts",{},async()=>{
   const out:Record<string,unknown>={};
   for(const s of ["NBA","NFL"] as const){try{out[s]=await refreshImpacts(s,new Date(),s==="NBA"?18000:8000);}catch(e){out[s]={error:e instanceof Error?e.message:"failed"};}}
+  // Free ESPN-based NBA injury model (walk-forward fit), used by the plays decisions.
+  try{const {refreshInjuryModel}=await import("./injuryModel");out.injuryModel=await refreshInjuryModel();}catch(e){out.injuryModel={error:e instanceof Error?e.message:"failed"};}
   return out;
  });
 }
@@ -141,4 +146,9 @@ export async function runScheduledWaltersShadow(sport:"NFL"|"NBA"):Promise<Respo
   if(!waltersEnabled())return {skipped:"experimental flag ROUNDERS_EXPERIMENTAL_WALTERS is off"};
   try{return await runWaltersShadow(sport);}catch(e){return {error:e instanceof Error?e.message:"failed"};}
  });
+}
+/** Hourly: score by period for finished games, plus a bounded backfill of past seasons. */
+export async function runScheduledPeriodScores():Promise<Response>{
+ const {refreshPeriodScores}=await import("./periodScores");
+ return receipt("rounders period scores",{},async()=>await refreshPeriodScores());
 }
