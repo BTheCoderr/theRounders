@@ -18,7 +18,7 @@ test("other spread sports use the documented gap threshold; NHL/MLB are recorded
  assert.equal(decidePlay("NCAAM",6,-4).isPlay,false);                   // gap 2
  const h=decidePlay("NHL",1.2,-1.5);assert.equal(h.isPlay,false);assert.match(h.method,/recorded only/);
  assert.equal(decidePlay("NBA",3,null),null);
- assert.equal(PLAYS_RULE,"plays-v1");
+ assert.equal(PLAYS_RULE,"plays-v2");
 });
 test("grading against the decision line, pushes and closing line value",()=>{
  // Home -3 taken; home wins by 7: win at -110 (+0.909 per unit); close moved to -4 (+1 CLV).
@@ -27,4 +27,11 @@ test("grading against the decision line, pushes and closing line value",()=>{
  assert.deepEqual(gradePlay({side:"away",units:1,spreadHome:-3},20,17,-2.5),{atsResult:"push",unitsWon:0,clvPoints:0.5});
  // Away +3, home wins by 10: loss of the full stake; no close captured.
  assert.deepEqual(gradePlay({side:"away",units:1.5,spreadHome:-3},30,20,null),{atsResult:"loss",unitsWon:-1.5,clvPoints:null});
+});
+test("only a line captured within 30 minutes of the start counts as the close",async()=>{
+ const {isClosingCapture}=await import("../lib/engine/plays.ts");
+ const start="2026-12-05T00:00:00Z";
+ assert.equal(isClosingCapture("2026-12-04T23:50:00Z",start),true);
+ assert.equal(isClosingCapture("2026-12-04T23:00:00Z",start),false,"an hour early is not a close");
+ assert.equal(isClosingCapture("2026-12-05T00:05:00Z",start),false,"after the start is not a pregame line");
 });

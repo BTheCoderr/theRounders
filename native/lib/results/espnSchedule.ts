@@ -120,3 +120,32 @@ export async function fetchLive(sport:Sport,now=new Date()):Promise<LiveGame[]>{
  const DAYMS=86400000;
  return parseLive(await scoreboardEvents(sport,new Date(now.getTime()-DAYMS),new Date(now.getTime()+DAYMS)));
 }
+
+export type PeriodScore={eventId:string;startsAt:string;home:string;away:string;homeId:string;awayId:string;
+ homePeriods:number[];awayPeriods:number[];homeScore:number;awayScore:number;seasonType:number};
+type LineScore={value?:number|string;displayValue?:string;period?:number};
+/**
+ * Score by period (quarters, halves, periods, innings; overtime periods appended) for finished
+ * games. Kept only when the periods add up to the final score, so a partial feed is never stored.
+ */
+export function parsePeriodScores(events:Event[]):PeriodScore[]{
+ const out:PeriodScore[]=[];
+ for(const e of events){
+  if(!e?.status?.type?.completed||e.status.type.state!=="post")continue;
+  const c=e.competitions?.[0];
+  type C=Competitor&{score?:string;linescores?:LineScore[]};
+  const home=c?.competitors?.find(x=>x.homeAway==="home") as C|undefined,away=c?.competitors?.find(x=>x.homeAway==="away") as C|undefined;
+  const id=String(e.id||"").trim(),hs=Number(home?.score),as=Number(away?.score);
+  if(!id||!home?.team?.id||!away?.team?.id||!Number.isInteger(hs)||!Number.isInteger(as))continue;
+  const per=(l?:LineScore[])=>(l||[]).slice().sort((a,b)=>(a.period??0)-(b.period??0)).map(x=>Number(x.value??x.displayValue));
+  const hp=per(home.linescores),ap=per(away.linescores);
+  if(!hp.length||hp.length!==ap.length||[...hp,...ap].some(v=>!Number.isInteger(v)||v<0))continue;
+  if(hp.reduce((a,b)=>a+b,0)!==hs||ap.reduce((a,b)=>a+b,0)!==as)continue;
+  out.push({eventId:id,startsAt:new Date(Date.parse(e.date||"")).toISOString(),home:(home.team.displayName||"").trim(),away:(away.team.displayName||"").trim(),
+   homeId:String(home.team.id),awayId:String(away.team.id),homePeriods:hp,awayPeriods:ap,homeScore:hs,awayScore:as,seasonType:Number(e.season?.type)||0});
+ }
+ return out;
+}
+export async function fetchPeriodScores(sport:Sport,from:Date,to:Date):Promise<PeriodScore[]>{
+ return parsePeriodScores(await scoreboardEvents(sport,from,to));
+}
