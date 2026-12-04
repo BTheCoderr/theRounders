@@ -18,7 +18,7 @@ test("other spread sports use the documented gap threshold; NHL/MLB are recorded
  assert.equal(decidePlay("NCAAM",6,-4).isPlay,false);                   // gap 2
  const h=decidePlay("NHL",1.2,-1.5);assert.equal(h.isPlay,false);assert.match(h.method,/recorded only/);
  assert.equal(decidePlay("NBA",3,null),null);
- assert.equal(PLAYS_RULE,"plays-v1");
+ assert.equal(PLAYS_RULE,"plays-v2");
 });
 test("grading against the decision line, pushes and closing line value",()=>{
  // Home -3 taken; home wins by 7: win at -110 (+0.909 per unit); close moved to -4 (+1 CLV).

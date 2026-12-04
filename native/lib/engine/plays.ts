@@ -16,7 +16,10 @@ import {differentialPercent,pointValues,stars} from "./walters/keyNumbers.ts";
  *  - NHL, MLB: lines are puck/run lines (+-1.5), not point spreads; recorded, never a play.
  * Price: an assumed -110 on every play (the snapshots used here carry no spread price); labelled.
  */
-export const PLAYS_RULE="plays-v1";
+/** v2: NBA decisions use the locked number adjusted for players listed out (when the injury model has proven itself). */
+export const PLAYS_RULE="plays-v2";
+/** Every rule whose decisions count in the public record. */
+export const PLAYS_RULES=["plays-v1","plays-v2"] as const;
 export const ASSUMED_PRICE=-110;
 /** Modern NFL favorite-margin shares (%) for numbers missing from the recorded book table (research run, 2015-2026). */
 export const NFL_POINT_FALLBACK:Readonly<Record<number,number>>={1:2.26,2:2.45,3:8.14,4:2.78,5:2.48,6:3.79,7:5,8:2.91,9:1.04,10:3.17,11:1.37,12:1.11,13:1.11,

@@ -1,7 +1,7 @@
 import {rest} from "./history";
 import {PROVIDER_RANK} from "./odds";
 import {championFor} from "../engine/promotion";
-import {ASSUMED_PRICE,PLAYS_RULE,decidePlay,gradePlay,isClosingCapture} from "../engine/plays";
+import {ASSUMED_PRICE,PLAYS_RULE,PLAYS_RULES,decidePlay,gradePlay,isClosingCapture} from "../engine/plays";
 import {ENGINE_SPORTS,type EngineSport} from "../engine/models";
 
 const MIN=60000,HOUR=60*MIN;
@@ -33,19 +33,25 @@ async function freshestLines(sport:EngineSport,ids:string[],before:(startsAt:str
 export async function decidePlays(sport:EngineSport,now=new Date()){
  const champ=championFor(sport);
  const from=new Date(now.getTime()+10*MIN).toISOString(),to=new Date(now.getTime()+75*MIN).toISOString();
- const r=await rest(`rounders_predictions?select=id,provider_event_id,starts_at,home,away,model_id,projected_margin&sport=eq.${sport}&model_id=eq.${champ}&starts_at=gt.${encodeURIComponent(from)}&starts_at=lt.${encodeURIComponent(to)}&order=starts_at.asc&limit=200`);
- const picks=await r.json() as Array<{id:number;provider_event_id:string;starts_at:string;home:string;away:string;model_id:string;projected_margin:number|string}>;
+ const r=await rest(`rounders_predictions?select=id,provider_event_id,starts_at,home,away,home_team_id,away_team_id,model_id,projected_margin&sport=eq.${sport}&model_id=eq.${champ}&starts_at=gt.${encodeURIComponent(from)}&starts_at=lt.${encodeURIComponent(to)}&order=starts_at.asc&limit=200`);
+ const picks=await r.json() as Array<{id:number;provider_event_id:string;starts_at:string;home:string;away:string;home_team_id:string|null;away_team_id:string|null;model_id:string;projected_margin:number|string}>;
  if(!picks.length)return {due:0,decided:0};
  const ids=[...new Set(picks.map(p=>p.provider_event_id))].filter(x=>/^\d+$/.test(x));
- const done=new Set((await (await rest(`rounders_plays?select=event_id&sport=eq.${sport}&rule_version=eq.${PLAYS_RULE}&event_id=in.(${ids.join(",")})`)).json() as Array<{event_id:string}>).map(x=>x.event_id));
+ const done=new Set((await (await rest(`rounders_plays?select=event_id&sport=eq.${sport}&rule_version=in.(${PLAYS_RULES.join(",")})&event_id=in.(${ids.join(",")})`)).json() as Array<{event_id:string}>).map(x=>x.event_id));
  const lines=await freshestLines(sport,ids,()=>now.getTime());
+ // NBA: players listed out right now, valued from box scores; used only once the model has beaten the unadjusted number.
+ let inj=new Map<string,{net:number;players:unknown[];model:string}>();
+ if(sport==="NBA"){try{const {liveNbaAdjustments}=await import("./injuryModel");
+  inj=(await liveNbaAdjustments(picks.filter(p=>p.home_team_id&&p.away_team_id).map(p=>({eventId:p.provider_event_id,homeTeamId:p.home_team_id!,awayTeamId:p.away_team_id!})),now)).adjustments;}catch{/* decide without */}}
  const rows:Record<string,unknown>[]=[];let noLine=0;
  for(const p of picks){
   if(done.has(p.provider_event_id))continue;
   const l=lines.get(p.provider_event_id);if(!l){noLine++;continue;}
-  const d=decidePlay(sport,Number(p.projected_margin),l.spreadHome);if(!d)continue;
+  const a=inj.get(p.provider_event_id),base=Number(p.projected_margin),margin=base+(a?.net??0);
+  const d=decidePlay(sport,margin,l.spreadHome);if(!d)continue;
   rows.push({sport,event_id:p.provider_event_id,starts_at:p.starts_at,home:p.home,away:p.away,prediction_id:p.id,model_id:p.model_id,
-   rule_version:PLAYS_RULE,method:d.method,decided_at:now.toISOString(),projected_margin:Number(p.projected_margin),
+   rule_version:PLAYS_RULE,method:d.method,decided_at:now.toISOString(),projected_margin:Number(margin.toFixed(2)),
+   base_margin:base,injury_adjustment:a?a.net:null,injury_detail:a?{model:a.model,players:a.players}:null,
    line_spread_home:l.spreadHome,line_source:l.source,line_captured_at:l.capturedAt,price:ASSUMED_PRICE,
    side:d.side,edge:d.edge,differential_percent:d.differentialPercent,stars:d.stars,units:d.units,is_play:d.isPlay});
  }
@@ -93,7 +99,7 @@ const summarize=(rows:Row[],plays:boolean)=>{
 export async function playsRecord(){
  const rows:Row[]=[];
  for(let o=0;o<50000;o+=1000){
-  const b=await (await rest(`rounders_plays?select=sport,is_play,units,ats_result,units_won,clv_points,stars&rule_version=eq.${PLAYS_RULE}&order=id.asc&limit=1000&offset=${o}`)).json() as Row[];
+  const b=await (await rest(`rounders_plays?select=sport,is_play,units,ats_result,units_won,clv_points,stars&rule_version=in.(${PLAYS_RULES.join(",")})&order=id.asc&limit=1000&offset=${o}`)).json() as Row[];
   rows.push(...b);if(b.length<1000)break;
  }
  return {rule:PLAYS_RULE,price:`assumed ${ASSUMED_PRICE}`,
@@ -101,6 +107,6 @@ export async function playsRecord(){
   bySport:Object.fromEntries(ENGINE_SPORTS.map(s=>{const x=rows.filter(r=>r.sport===s);return [s,{allPicks:summarize(x,false),plays:summarize(x,true)}];}).filter(([,v])=>(v as {allPicks:{graded:number}}).allPicks.graded>0))};
 }
 export async function recentPlays(limit=60){
- const r=await rest(`rounders_plays?select=sport,event_id,starts_at,home,away,method,projected_margin,line_spread_home,line_source,side,edge,differential_percent,stars,units,is_play,close_spread_home,clv_points,final_home,final_away,ats_result,units_won&rule_version=eq.${PLAYS_RULE}&is_play=eq.true&order=starts_at.desc&limit=${limit}`);
+ const r=await rest(`rounders_plays?select=sport,event_id,starts_at,home,away,method,projected_margin,line_spread_home,line_source,side,edge,differential_percent,stars,units,is_play,close_spread_home,clv_points,final_home,final_away,ats_result,units_won&rule_version=in.(${PLAYS_RULES.join(",")})&is_play=eq.true&order=starts_at.desc&limit=${limit}`);
  return await r.json();
 }
