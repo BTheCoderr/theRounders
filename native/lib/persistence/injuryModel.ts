@@ -46,11 +46,13 @@ export async function liveNbaAdjustments(games:ReadonlyArray<{eventId:string;hom
  // First run (or a stale fit): fit now so injuries count without waiting for the daily job.
  if(!model||Date.now()-Date.parse(model.fittedAt)>36*HOUR){try{await refreshInjuryModel(now);model=await latestInjuryModel();}catch{/* decide without */}}
  const out=new Map<string,ReturnType<typeof liveInjuryAdjustment>&{model:string}>();
- if(!model||!model.improves||!games.length)return {model,adjustments:out};
+ // On by the owner's decision: applied whenever the fit gives a positive conversion, even before it has
+ // beaten the unadjusted number. Each play records whether the model was proven at the time.
+ if(!model||!(model.k>0)||!games.length)return {model,adjustments:out};
  const [lines,listedRaw]=await Promise.all([seasonBox(now),
   rest(`rounders_injury_reports?select=player_name,team,status&sport=eq.NBA&provider=eq.espn&last_seen_at=gte.${encodeURIComponent(new Date(now.getTime()-6*HOUR).toISOString())}&limit=3000`).then(r=>r.json() as Promise<Array<{player_name:string;team:string|null;status:string}>>)]);
  const values=playerValuesAt(lines,now.getTime());
  const listed:ListedPlayer[]=listedRaw.map(x=>({name:x.player_name,team:x.team||"",status:x.status}));
- for(const g of games)out.set(g.eventId,{...liveInjuryAdjustment(values,g.homeTeamId,g.awayTeamId,listed,model.k),model:`${model.method} k=${model.k}`});
+ for(const g of games)out.set(g.eventId,{...liveInjuryAdjustment(values,g.homeTeamId,g.awayTeamId,listed,model.k),model:`${model.method} k=${model.k} ${model.improves?"proven":"on by owner, not yet proven"} (adj ${model.maeAdjusted} vs base ${model.maeBase} on ${model.testGames})`});
  return {model,adjustments:out};
 }
