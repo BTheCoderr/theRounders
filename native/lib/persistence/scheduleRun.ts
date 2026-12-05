@@ -103,6 +103,7 @@ export async function runScheduledImpacts():Promise<Response>{
   for(const s of ["NBA","NFL"] as const){try{out[s]=await refreshImpacts(s,new Date(),s==="NBA"?18000:8000);}catch(e){out[s]={error:e instanceof Error?e.message:"failed"};}}
   // Free ESPN-based NBA injury model (walk-forward fit), used by the plays decisions.
   try{const {refreshInjuryModel}=await import("./injuryModel");out.injuryModel=await refreshInjuryModel();}catch(e){out.injuryModel={error:e instanceof Error?e.message:"failed"};}
+  try{const {refreshHandicapModels}=await import("./handicap");out.handicapModels=await refreshHandicapModels();}catch(e){out.handicapModels={error:e instanceof Error?e.message:"failed"};}
   return out;
  });
 }
@@ -151,4 +152,20 @@ export async function runScheduledWaltersShadow(sport:"NFL"|"NBA"):Promise<Respo
 export async function runScheduledPeriodScores():Promise<Response>{
  const {refreshPeriodScores}=await import("./periodScores");
  return receipt("rounders period scores",{},async()=>await refreshPeriodScores());
+}
+/**
+ * Handicapping engine (shadow), in its own job so it can never slow the prediction runs:
+ * live decisions for games starting in 10-75 minutes, then grading, then a bounded backfill.
+ */
+export async function runScheduledHandicap():Promise<Response>{
+ const {decideHandicap,gradeHandicap,backfillHandicap}=await import("./handicap");
+ const {ENGINE_SPORTS}=await import("../engine/models");
+ return receipt("rounders handicap",{},async()=>{
+  const started=Date.now(),live:Record<string,unknown>={};
+  for(const s of ENGINE_SPORTS){if(Date.now()-started>9000){live[s]="deferred";continue;}try{live[s]=await decideHandicap(s);}catch(e){live[s]={error:e instanceof Error?e.message:"failed"};}}
+  const graded=Date.now()-started<11000?await gradeHandicap().catch(e=>({error:e instanceof Error?e.message:"failed"})):"deferred";
+  const left=13000-(Date.now()-started);
+  const backfill=left>3000?await backfillHandicap(new Date(),"2026-11-24T00:00:00Z",60,left).catch(e=>({error:e instanceof Error?e.message:"failed"})):"deferred";
+  return {live,graded,backfill};
+ });
 }
