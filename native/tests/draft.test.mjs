@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {positions,players,offer,simulate,grade} from "../app/draft/engine.ts";
-test("45 unique players and complete position coverage",()=>{
- assert.equal(players.length,45);assert.equal(new Set(players.map(p=>p.id)).size,45);
+import {positions,players,offer,simulate,grade,draftRound,franchiseNames,franchiseMatches} from "../app/draft/engine.ts";
+test("90 unique players and complete position coverage",()=>{
+ assert.equal(players.length,90);assert.equal(new Set(players.map(p=>p.id)).size,90);
  for(let seed=0;seed<100;seed++)for(let i=0;i<5;i++){
   const normal=offer(seed,i),rerolled=offer(seed,i,true);
   assert.equal(normal.length,3);assert.equal(rerolled.length,3);
@@ -24,4 +24,26 @@ test("season is deterministic, balanced and exactly 82 games",()=>{
 test("reject incomplete and duplicate-position teams",()=>{
  assert.throws(()=>grade([]));assert.throws(()=>grade(Array(5).fill(players[0])));
  assert.deepEqual(offer(1,5),[]);
+});
+
+test("franchise draws are seeded, valid, distinct, and have a featured player",()=>{
+ for(let seed=0;seed<200;seed++)for(let i=0;i<5;i++)for(const rerolled of [false,true]){
+  const d=draftRound(seed,i,rerolled);
+  assert.ok(franchiseNames[d.franchise]);
+  assert.ok(d.choices.some(p=>p.team===d.franchise));
+  assert.equal(new Set(d.choices.map(p=>p.id)).size,3);
+  assert.ok(d.choices.every(p=>p.era===d.era&&p.position===positions[i]));
+  assert.deepEqual(d,draftRound(seed,i,rerolled));
+ }
+});
+test("featured picks reward chemistry and respect rerolls and cap",()=>{
+ for(let seed=0;seed<100;seed++){
+  const reroll=seed%5;
+  const roster=positions.map((_,i)=>{const d=draftRound(seed,i,i===reroll);return d.choices.find(p=>p.team===d.franchise)});
+  assert.equal(franchiseMatches(roster,seed,reroll),5);
+  const r=simulate(roster,seed,reroll);
+  assert.equal(r.matches,5);
+  assert.equal(r.chemistry,Math.min(100,grade(roster).chemistry+15));
+  assert.equal(r.wins+r.losses,82);
+ }
 });
