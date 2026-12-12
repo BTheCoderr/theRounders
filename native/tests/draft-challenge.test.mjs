@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {positions,offer,simulate} from "../app/draft/engine.ts";
+import {positions,offer,simulate,draftRulesVersion} from "../app/draft/engine.ts";
 import {encodeChallenge,decodeChallenge,compareScores} from "../app/draft/challenge.ts";
 test("challenge links reconstruct eligible rosters and reproducible scores",()=>{
  for(let seed=0;seed<200;seed++){
@@ -13,8 +13,9 @@ test("challenge links reconstruct eligible rosters and reproducible scores",()=>
   const parts=code.split(".");parts[3]="not-a-player";
   assert.equal(decodeChallenge(parts.join(".")),null);
   parts[0]="0";assert.equal(decodeChallenge(parts.join(".")),null);
+  assert.equal(decodeChallenge(code.replace(/^\d+\./,(draftRulesVersion-1)+".")),null);
  }
- for(const bad of ["","abc","x".repeat(513),"3.4294967296.-1.a.b.c.d.e","3.1.5.a.b.c.d.e"])assert.equal(decodeChallenge(bad),null);
+ for(const bad of ["","abc","x".repeat(513),draftRulesVersion+".4294967296.-1.a.b.c.d.e",draftRulesVersion+".1.5.a.b.c.d.e"])assert.equal(decodeChallenge(bad),null);
 });
 test("challenge scoring prioritizes titles, wins, then overall",()=>{
  const score=(champion,wins,overall)=>({postseason:{champion},wins,overall});

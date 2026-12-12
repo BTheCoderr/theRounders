@@ -943,7 +943,7 @@ const expansion:Record<Era,Record<Position,Entry[]>> = {
     ]
   }
 };
-export const draftRulesVersion=3;
+export const draftRulesVersion=4;
 export const players:Player[] = eras.flatMap(era=>positions.flatMap(position=>[...pool[era][position],...additional[era][position],...expansion[era][position]].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
@@ -979,6 +979,12 @@ export function grade(roster:Player[]){
  const overall=Math.round(.32*offense+.30*defense+.15*spacing+.13*creation+.10*chemistry);
  return {offense,defense,spacing,creation,chemistry,overall};
 }
+// Elite lineups gain a nonlinear regular-season advantage; playoffs and Dynasty
+// intentionally retain their own harder simulation curves.
+export function regularSeasonWinChance(overall:number,opponent:number,home:boolean){
+ const eliteBonus=2*Math.max(0,overall-84);
+ return 1/(1+Math.exp(-(overall-opponent+(home?2:-2)+eliteBonus)/5));
+}
 export function simulate(roster:Player[],seed:number,rerollRound:number|null=null){
  const base=grade(roster),matches=franchiseMatches(roster,seed,rerollRound);
  const chemistry=clamp(base.chemistry+matches*3,0,100);
@@ -987,7 +993,7 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
  const results=Array.from({length:82},(_,i)=>{
  const opponent=70+random()*24;
  const home=i%2===0;
- const probability=1/(1+Math.exp(-(ratings.overall-opponent+(home?2:-2))/7));
+ const probability=regularSeasonWinChance(ratings.overall,opponent,home);
  return random()<probability;
  });
  const wins=results.filter(Boolean).length;
