@@ -1,4 +1,5 @@
 import {players,positions,rng,grade,playoffs,playerRating,teamAwards,type Player,type Position} from "./engine.ts";
+import {migratePlayerId} from "./migration.ts";
 export const dynastyKey="rounders.dynasty.v1";
 export const seasons=10;
 export const salaryCap=120;
@@ -115,7 +116,7 @@ export function parseDynasty(raw:string|null):Dynasty|null{
   let d=createDynasty(x.seed);
   for(const a of x.actions){
    if(!a||typeof a!=="object")return null;
-   const next=a.type==="season"&&(a.strategy===undefined||strategies.includes(a.strategy))?playYear(d,a.strategy):a.type==="sign"&&positions.includes(a.position)&&typeof a.playerId==="string"?sign(d,a.position,a.playerId):d;
+   const next=a.type==="season"&&(a.strategy===undefined||strategies.includes(a.strategy))?playYear(d,a.strategy):a.type==="sign"&&positions.includes(a.position)&&typeof a.playerId==="string"?sign(d,a.position,migratePlayerId(a.playerId)):d;
    if(next===d)return null;
    d=next;
   }
