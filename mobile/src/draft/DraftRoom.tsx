@@ -1,3 +1,4 @@
+import {useDraftAudio} from "./audio";
 import React,{useEffect,useRef,useState} from "react";
 import {AccessibilityInfo,Alert,Vibration,Pressable,ScrollView,Share,StyleSheet,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
@@ -30,6 +31,8 @@ export default function DraftRoom(){
  const [played,setPlayed]=useState(82),[speed,setSpeed]=useState(2),[reduceMotion,setReduceMotion]=useState(false);
  useEffect(()=>{let active=true;void AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setReduceMotion(v)});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{active=false;sub.remove()}},[]);
  useEffect(()=>{if(tab!=="result"||played>=82||speed===0)return;const timer=setInterval(()=>setPlayed(n=>Math.min(82,n+(reduceMotion?82:1))),speed===1?600:speed===2?180:65);return()=>clearInterval(timer)},[tab,played,speed,reduceMotion]);
+ const audio=useDraftAudio(tab==="result"&&played<82&&speed!==0);
+ const audioFrame=useRef(82);
  const [friend,setFriend]=useState(""),[position,setPosition]=useState<(typeof positions)[number]>("PG");
  const [difficulty,setDifficulty]=useState<Difficulty|null>(null),[quizDay,setQuizDay]=useState(""),[answers,setAnswers]=useState<number[]>([]),[choice,setChoice]=useState<number|null>(null),[clutch,setClutch]=useState<Clutch|null>(null);
  useEffect(()=>{let live=true;AsyncStorage.getItem(storageKey).then(raw=>{if(live){const next=decodeSave(raw);ref.current=next;setSave(next);setReady(true)}}).catch(()=>{if(live){setStatus("Local storage unavailable.");setReady(true)}});const timer=setInterval(()=>setDay(utcDay()),15000);return()=>{live=false;clearInterval(timer)}},[]);
@@ -42,6 +45,7 @@ export default function DraftRoom(){
  function pick(p:Player){
   const old=ref.current.run;if(!old||old.roster.length>=5)return;
   const available=draftRound(old.seed,old.roster.length,old.rerollRound===old.roster.length)?.choices.find(c=>c.id===p.id);if(!available)return;
+  audio.cue("pick");
   if(vibrate)Vibration.vibrate(35);
   const next={...old,roster:[...old.roster,available]};
   if(next.roster.length<5){commit(s=>({...s,run:next}));return}
@@ -55,6 +59,7 @@ export default function DraftRoom(){
  function advanceQuiz(){if(!difficulty||choice===null||!q)return;const next=[...answers,choice];setAnswers(next);setChoice(null);if(next.length===qs.length){const score=scoreQuiz(qs,next);if(score!==null)commit(s=>({...s,progress:quizReward(s.progress,quizDay,difficulty,score)}))}}
  function updateDynasty(next:NonNullable<Save["dynasty"]>){commit(s=>({...s,dynasty:next,progress:dynastyRewards(s.progress,next),careers:rankDynasties([...s.careers,next])}))}
  useEffect(()=>{const previous=vibrationFrame.current;vibrationFrame.current=played;if(!vibrate||tab!=='result'||!result||played<=previous)return;if(played===82&&result.postseason.champion)Vibration.vibrate(100);else if(played-previous===1&&speed!==3&&result.games[played-1]?.close)Vibration.vibrate(35)},[played,tab,vibrate,result,speed]);
+ useEffect(()=>{const previous=audioFrame.current;audioFrame.current=played;if(tab!=="result"||!result||played<=previous)return;if(played===82&&result.postseason.champion){audio.cue("champion");return}if(played-previous!==1||speed===3)return;const g=result.games[played-1];if(g)audio.cue(g.close?"close":g.won?"win":"loss")},[played,tab,result,speed,audio]);
  const scout=result&&run?scoutReport(result,run.seed):null;
  return <SafeAreaView style={s.screen} edges={["top"]}><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
  <Label>ROUNDERS DRAFT / BASKETBALL</Label><Text style={s.title}>{tab==="dynasty"?"Build a dynasty":tab==="draft"?"Your starting five":tab==="result"?"Season results":"Game room"}</Text>
@@ -62,6 +67,7 @@ export default function DraftRoom(){
  <View style={s.nav}>{(["play","quiz","rewards","profile"] as const).map(t=><Pressable key={t} accessibilityRole="button" accessibilityState={{selected:t===tab}} onPress={()=>setTab(t)} style={[s.navItem,t===tab&&s.navSelected]}><Text style={[s.navText,t===tab&&{color:palette.dark}]}>{t==="quiz"?"Hoop IQ":t==="play"?"Play":t==="rewards"?"Rewards":"Profile"}</Text></Pressable>)}</View>
  {!ready?<Text style={s.muted}>Loading saved game…</Text>:<>
  {tab==="play"&&<>
+ <Button secondary label={audio.enabled?"Sound on":"Sound off"} onPress={audio.toggle}/>
  <Button secondary label={vibrate?'Vibration on':'Vibration off'} onPress={toggleVibration}/>
  {run&&<Panel><Label>{done?"LAST RESULT":"SAVED DRAFT"}</Label><Text style={s.h2}>{modeName(run.mode)} · {round}/5 picks</Text><Button label={done?"View results":"Resume draft"} onPress={()=>setTab(done?"result":"draft")}/></Panel>}
  <View style={s.hero}><Label>QUICK PLAY / FIVE PICKS</Label><Text style={s.heroTitle}>Can you go 82–0?</Text><Text style={s.muted}>Draft five basketball legends and simulate an 82-game season.</Text><Button label="Start draft" onPress={()=>start("classic")}/></View>

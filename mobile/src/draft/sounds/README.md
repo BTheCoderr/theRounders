@@ -1,0 +1,1 @@
+Original procedural PCM WAV cues generated for Rounders Draft. No samples or third-party recordings. Crowd is a synthesized noise texture, not a real arena recording. All assets are bundled locally.\n
