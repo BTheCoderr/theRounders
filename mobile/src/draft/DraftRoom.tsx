@@ -1,3 +1,4 @@
+import {draftBoard,boardSorts,statLabel,type BoardSort} from "./draftBoard";
 import {restrictedOffer,restrictedPick,restrictedResult,finishRestricted,type RestrictedRun,type Restriction} from "./restricted";
 import {eras,franchiseNames,players} from "./engine";
 import {mergeCollection,catalogPlayers,catalogFilters,discoveredPlayers,emptyFilter,rarity,signature} from "./catalog";
@@ -44,6 +45,7 @@ export default function DraftRoom(){
  const [restricted,setRestricted]=useState<RestrictedRun|null>(null),[kind,setKind]=useState<Restriction["kind"]>("era"),[poolIndex,setPoolIndex]=useState(0);
  const [catalogFilter,setCatalogFilter]=useState(emptyFilter),[catalogLimit,setCatalogLimit]=useState(20);
  const [strategy,setStrategy]=useState<Strategy>("balanced");
+ const [draftQuery,setDraftQuery]=useState(""),[draftPosition,setDraftPosition]=useState<(typeof positions)[number]|"all">("all"),[draftSort,setDraftSort]=useState<BoardSort>("points"),[expandedAthlete,setExpandedAthlete]=useState<string|null>(null);
  const [dynEra,setDynEra]=useState<string>(eras[4]),[dynTeam,setDynTeam]=useState("Chicago Bulls"),[dynYear,setDynYear]=useState(1996),[teamQuery,setTeamQuery]=useState("");
  const setups=useMemo(()=>tab==="dynasty"?dynastySetups():[],[tab]);
  const teams=[...new Set(setups.filter(x=>x.era===dynEra).map(x=>x.team))];
@@ -62,6 +64,8 @@ export default function DraftRoom(){
  const foundPlayers=useMemo(()=>new Set([...discoveredPlayers([...save.history,...save.hall]),...save.collection]),[save.history,save.hall,save.collection]);
  const catalogRows=useMemo(()=>tab==="profile"?catalogPlayers(catalogFilter,foundPlayers):[],[tab,catalogFilter,foundPlayers]);
  const run=save.run,round=run?.roster.length??0,done=round===5,draw=run&&!done?draftRound(run.seed,round,run.rerollRound===round,run.roster):null,result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound):null,[run,done]);
+ const draftRows=useMemo(()=>draftBoard(draw?.choices??[],draftQuery,draftPosition,draftSort),[draw,draftQuery,draftPosition,draftSort]);
+ useEffect(()=>{setDraftQuery("");setDraftPosition("all");setExpandedAthlete(null)},[round,run?.rerollRound,run?.seed]);
  function pick(p:Player){
   const old=ref.current.run;if(!old||old.roster.length>=5)return;
   const available=draftRound(old.seed,old.roster.length,old.rerollRound===old.roster.length,old.roster)?.choices.find(c=>c.id===p.id);if(!available)return;
@@ -97,7 +101,7 @@ export default function DraftRoom(){
  </>}
  {tab==="draft"&&run&&!done&&draw&&<>
  <Label>{modeName(run.mode)} · PICK {round+1}/5</Label><Panel>{positions.map(p=><Text key={p} style={s.text}>{p}  {run.roster.find(q=>q.position===p)?.name??"OPEN"}</Text>)}</Panel><Panel><Label>HISTORICAL TEAM / ERA</Label><Text style={s.h2}>{historicalLocation(draw.franchise)} · {draw.era}</Text><Button label={run.rerollRound===null?"Reroll draw":"Reroll used"} disabled={run.rerollRound!==null} secondary onPress={()=>commit(old=>old.run?({...old,run:{...old.run,rerollRound:round}}):old)}/></Panel>
- {draw.choices.map((p,i)=><Reveal key={round+':'+run.rerollRound+':'+p.id} reduceMotion={reduceMotion} delay={i*85}><Pressable accessibilityRole="button" onPress={()=>pick(p)} style={s.player}><View style={s.rating}><Text style={s.ratingNum}>{playerRating(p)}</Text><Text style={s.ratingLabel}>{p.position}</Text></View><View style={{flex:1,gap:4}}><Label>{p.position+" · "+(p.season??p.era)}</Label><Text style={s.h2}>{p.name}</Text><Text style={s.muted}>{historicalLocation(p.team)} · {rarity(p)}</Text><Text style={s.text}>OFF {p.offense}  DEF {p.defense}  SPC {p.spacing}  CRE {p.creation}</Text></View></Pressable></Reveal>)}
+ <Panel><Label>FULL HISTORICAL PLAYER POOL</Label><TextInput accessibilityLabel="Search eligible players" placeholder="Search player or season" placeholderTextColor={palette.muted} value={draftQuery} onChangeText={setDraftQuery} style={{color:palette.ink,borderColor:palette.line,borderWidth:1,padding:12,borderRadius:8}}/><View style={s.nav}>{(["all",...positions] as const).map(p=><Pressable key={p} disabled={p!=="all"&&run.roster.some(q=>q.position===p)} onPress={()=>setDraftPosition(p)} style={[s.navItem,p===draftPosition&&s.navSelected,{opacity:p!=="all"&&run.roster.some(q=>q.position===p)?0.4:1}]}><Text style={[s.navText,p===draftPosition&&{color:palette.dark}]}>{p==="all"?"ALL":p}</Text></Pressable>)}</View><Button secondary label={"Sort: "+draftSort.toUpperCase()} onPress={()=>setDraftSort(boardSorts[(boardSorts.indexOf(draftSort)+1)%boardSorts.length])}/><Text style={s.muted}>{draftRows.length} eligible athletes · PPG / RPG / APG / SPG / BPG</Text>{draftRows.map(row=><View key={row.id} style={s.history}><Pressable accessibilityRole="button" accessibilityState={{expanded:expandedAthlete===row.id}} onPress={()=>setExpandedAthlete(expandedAthlete===row.id?null:row.id)}><Text style={s.h2}>{row.player.name}</Text><Text style={s.muted}>{row.player.position} · {row.player.season??row.player.era} · {row.versions.length} options</Text><Text style={s.text}>{(["points","rebounds","assists","steals","blocks"] as const).map(k=>statLabel(row.player,k)).join("    ")}</Text></Pressable>{expandedAthlete===row.id&&row.versions.map(p=><Button key={p.id} label={`Draft ${p.season?p.season-1+"–"+String(p.season).slice(-2):p.era} · ${p.position} · ${playerRating(p)} OVR`} onPress={()=>pick(p)}/>)}</View>)}</Panel>
  <Button label="Save and exit" onPress={()=>setTab("play")} secondary/>
  </>}
  {tab==="result"&&run&&result&&scout&&<>
