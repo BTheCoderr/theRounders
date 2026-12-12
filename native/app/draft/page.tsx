@@ -6,8 +6,9 @@ import PlayerCard from "./PlayerCard";
 import DraftRoulette from "./DraftRoulette";
 import ProgressionPanel from "./ProgressionPanel";
 import LobbyNav from "./LobbyNav";
+import {dynastyKey,parseDynasty} from "./dynasty";
 import {launchModes,type LobbyTab} from "./launch";
-import {freshProgress,parseProgress,progressionKey,draftReward,quizReward,buyBooster,levelInfo,type Progress} from "./progression";
+import {freshProgress,parseProgress,progressionKey,draftReward,quizReward,buyBooster,levelInfo,dynastyRewards,dynastyAchievements,type Progress} from "./progression";
 import type {Difficulty} from "./quiz";
 import {career,mergeRecord,parseRecords,recordKey,streaks,achievements,type DraftRecord} from "./records";
 import {positions, offer, draftRound, draftRulesVersion, franchiseMatches, randomSeed, simulate, type Player} from "./engine";
@@ -37,7 +38,7 @@ export default function Draft(){
   setToday(day);
   const code=new URL(window.location.href).searchParams.get("challenge");
   if(code!==null){const decoded=decodeChallenge(code);setChallenge(decoded);if(!decoded)setLinkError("Invalid challenge or older game version. Start a new draft instead.");}
-  try{historyRef.current=parseRecords(window.localStorage.getItem(recordKey));setHistory(historyRef.current);progressRef.current=parseProgress(window.localStorage.getItem(progressionKey));setProgress(progressRef.current)}
+  try{historyRef.current=parseRecords(window.localStorage.getItem(recordKey));setHistory(historyRef.current);progressRef.current=parseProgress(window.localStorage.getItem(progressionKey));const savedDynasty=parseDynasty(window.localStorage.getItem(dynastyKey));if(savedDynasty){const reconciled=dynastyRewards(progressRef.current,savedDynasty);if(reconciled!==progressRef.current){window.localStorage.setItem(progressionKey,JSON.stringify(reconciled));progressRef.current=reconciled}}setProgress(progressRef.current)}
   catch{setStorageStatus("Browser storage unavailable; records last for this session only.")}
  },[]);
  const updateProgress=useCallback((change:(p:Progress)=>Progress)=>{
@@ -51,7 +52,7 @@ export default function Draft(){
  const level=levelInfo(progress.xp);
  const stats=career(history,today);
  const dailyStreak=streaks(history,today);
- const badges=achievements(history,today);
+ const badges=[...achievements(history,today),...dynastyAchievements(progress)];
  const opponent=useMemo(()=>challenge?simulate(challenge.roster,challenge.seed,challenge.reroll):null,[challenge]);
  const round=run?.roster.length??0;
  const done=!!run&&round===5;
@@ -122,7 +123,7 @@ export default function Draft(){
     <details className={styles.howTo}><summary>How to play</summary><p>Choose a player for each of the five positions. Each draw has three choices and a featured franchise. Featured picks boost chemistry. You can reroll one draw per game. After your fifth pick, watch the season and playoffs unfold.</p></details>
    </div>
    <div hidden={tab!=="quiz"} className={styles.lobbyContent}><ProgressionPanel view="quiz" progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/></div>
-   <div hidden={tab!=="rewards"} className={styles.lobbyContent}><ProgressionPanel view="rewards" progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/><section className={styles.career}><div className={styles.panelHead}><h2>Achievements</h2><span>{badges.filter(b=>b.earned).length}/{badges.length} EARNED</span></div><p className={styles.streakLine}>Daily streak: <b>{dailyStreak.current}</b> · Best: <b>{dailyStreak.best}</b> days (UTC)</p><div className={styles.badgeGrid}>{badges.map(b=><div key={b.id} className={styles.achievement+" "+(b.earned?styles.earned:"")}><span aria-hidden="true">{b.earned?"★":"◇"}</span><div><strong>{b.title}</strong><small>{b.description}</small></div><small>{b.earned?"Earned":"Locked"}</small></div>)}</div><p className={styles.hint}>Milestones use your most recent 200 distinct lineups in this browser.</p></section></div>
+   <div hidden={tab!=="rewards"} className={styles.lobbyContent}><ProgressionPanel view="rewards" progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/><section className={styles.career}><div className={styles.panelHead}><h2>Achievements</h2><span>{badges.filter(b=>b.earned).length}/{badges.length} EARNED</span></div><p className={styles.streakLine}>Daily streak: <b>{dailyStreak.current}</b> · Best: <b>{dailyStreak.best}</b> days (UTC)</p><div className={styles.badgeGrid}>{badges.map(b=><div key={b.id} className={styles.achievement+" "+(b.earned?styles.earned:"")}><span aria-hidden="true">{b.earned?"★":"◇"}</span><div><strong>{b.title}</strong><small>{b.description}</small></div><small>{b.earned?"Earned":"Locked"}</small></div>)}</div><p className={styles.hint}>Draft milestones use your most recent 200 lineups. Dynasty milestones use your saved reward history.</p></section></div>
    <div hidden={tab!=="profile"} className={styles.lobbyContent}><section className={styles.career}><div className={styles.panelHead}><h2>Your profile</h2><span>THIS BROWSER</span></div><div className={styles.profileBand}><div><small>LEVEL {level.level}</small><strong>{level.rank}</strong></div><div><small>XP</small><strong>{progress.xp}</strong></div><div><small>COINS</small><strong>{progress.coins}</strong></div></div><p className={styles.hint}>Your career and rewards stay in this browser. No account needed.</p></section><section className={styles.career}><div className={styles.panelHead}><h2>Your career</h2><span>THIS BROWSER</span></div><div className={styles.careerGrid}><div><small>LINEUPS</small><strong>{stats.played}</strong></div><div><small>BEST WINS</small><strong>{stats.best??"—"}</strong></div><div><small>TITLES</small><strong>{stats.championships}</strong></div><div><small>DAILY BEST</small><strong>{stats.dailyBest??"—"}</strong></div></div><p className={styles.hint}>{storageStatus||"Saved on this browser, not synced. Up to 200 distinct completed lineups."}</p>{history.slice(0,5).map(r=><div className={styles.historyRow} key={r.id}><span>{r.mode==="daily"?"Daily":r.mode==="challenge"?"Challenge":"Classic"} · {r.day}</span><strong>{r.wins}–{82-r.wins}{r.champion?" · Champion":""}</strong></div>)}</section></div>
   </div>:<>
   <header className={styles.inGameHeader}><div><p className={styles.kicker}>BASKETBALL DRAFT</p><h1>{done?"Your season":"Build your starting five"}</h1></div><button className={styles.back} onClick={()=>{if(done||window.confirm("Leave this unfinished draft?")){setRun(null);setCopied("");setTab("play")}}}>Exit draft</button></header>
