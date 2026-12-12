@@ -1,0 +1,95 @@
+import {players,positions,rng,grade,playoffs,playerRating,type Player,type Position} from "./engine.ts";
+export const dynastyKey="rounders.dynasty.v1";
+export const seasons=10;
+export const salaryCap=120;
+export const maxMoves=2;
+export type Contract={playerId:string;age:number;tenure:number;salary:number};
+export type Year={year:number;wins:number;losses:number;overall:number;champion:boolean;playoffRounds:number;missed:{playerId:string;games:number}[]};
+export type Action={type:"season"}|{type:"sign";position:Position;playerId:string};
+export type Dynasty={seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
+const byId=new Map(players.map(p=>[p.id,p]));
+const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
+export function salary(p:Player){return Math.round(8+Math.max(0,playerRating(p)-65)*.65)}
+export function payroll(d:Dynasty){return d.roster.reduce((sum,p)=>sum+p.salary,0)}
+function contract(p:Player,random:()=>number):Contract{return {playerId:p.id,age:22+Math.floor(random()*7),tenure:0,salary:salary(p)}}
+export function createDynasty(seed:number):Dynasty{
+ const random=rng(seed^0xD1A57);
+ const roster=positions.map(pos=>{
+  const pool=players.filter(p=>p.position===pos&&salary(p)<=salaryCap/5);
+  return contract(pool[Math.floor(random()*pool.length)],random);
+ });
+ return {seed:seed>>>0,year:1,roster,history:[],moves:0,actions:[]};
+}
+export function activePlayer(c:Contract):Player{
+ const p=byId.get(c.playerId)!;
+ const change=Math.min(3,Math.max(0,c.age-22),c.tenure)-Math.max(0,c.age-30)*2;
+ return {...p,offense:clamp(p.offense+change,20,99),defense:clamp(p.defense+change,20,99),spacing:clamp(p.spacing+Math.round(change/2),20,99),creation:clamp(p.creation+change,20,99)};
+}
+export function market(d:Dynasty,position:Position):Player[]{
+ if(d.year>seasons)return [];
+ const current=d.roster[positions.indexOf(position)]?.playerId;
+ const available=players.filter(p=>p.position===position&&p.id!==current);
+ const random=rng((d.seed+Math.imul(d.year,0x9E3779B1)+positions.indexOf(position)*271)>>>0);
+ for(let i=available.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[available[i],available[j]]=[available[j],available[i]]}
+ const cheap=[...available].sort((a,b)=>salary(a)-salary(b))[0];
+ return [...available.slice(0,4),cheap].filter((p,i,a)=>a.findIndex(q=>q.id===p.id)===i);
+}
+export function sign(d:Dynasty,position:Position,playerId:string):Dynasty{
+ const slot=positions.indexOf(position);
+ if(d.year>seasons||d.moves>=maxMoves||slot<0)return d;
+ const p=market(d,position).find(p=>p.id===playerId);
+ if(!p||payroll(d)-d.roster[slot].salary+salary(p)>salaryCap)return d;
+ const random=rng(d.seed^Math.imul(d.year*13+slot*7+d.moves+1,0x9E3779B1));
+ const roster=d.roster.map((c,i)=>i===slot?contract(p,random):c);
+ return {...d,roster,moves:d.moves+1,actions:[...d.actions,{type:"sign",position,playerId}]};
+}
+export function playYear(d:Dynasty):Dynasty{
+ if(d.year>seasons)return d;
+ const seed=(d.seed+Math.imul(d.year,0x85EBCA6B))>>>0;
+ const random=rng(seed);
+ const ratings=grade(d.roster.map(activePlayer));
+ const missed=d.roster.map(c=>{
+  const risk=Math.min(.65,.14+Math.max(0,c.age-28)*.045);
+  return {playerId:c.playerId,games:random()<risk?4+Math.floor(random()*23):0};
+ });
+ const absences=Array<number>(82).fill(0);
+ for(const m of missed){
+  const games=Array.from({length:82},(_,i)=>i);
+  for(let j=0;j<m.games;j++){
+   const k=j+Math.floor(random()*(82-j));[games[j],games[k]]=[games[k],games[j]];
+   absences[games[j]]++;
+  }
+ }
+ let wins=0;
+ for(let i=0;i<82;i++){
+  const opponent=70+random()*24;
+  const chance=1/(1+Math.exp(-(ratings.overall-absences[i]*4-opponent+(i%2===0?2:-2))/7));
+  if(random()<chance)wins++;
+ }
+ const injuryPenalty=missed.reduce((sum,m)=>sum+m.games,0)/82*3;
+ const post=playoffs(wins,ratings.overall-injuryPenalty,seed);
+ const year:Year={year:d.year,wins,losses:82-wins,overall:ratings.overall,champion:post.champion,playoffRounds:post.series.filter(s=>s.wins===4).length,missed};
+ return {...d,year:d.year+1,moves:0,roster:d.roster.map(c=>({...c,age:c.age+1,tenure:c.tenure+1})),history:[...d.history,year],actions:[...d.actions,{type:"season"}]};
+}
+export function legacy(d:Dynasty){
+ const wins=d.history.reduce((sum,y)=>sum+y.wins,0);
+ const titles=d.history.filter(y=>y.champion).length;
+ let consecutive=0,bestStreak=0;
+ for(const y of d.history){consecutive=y.champion?consecutive+1:0;bestStreak=Math.max(bestStreak,consecutive)}
+ return {wins,titles,bestStreak,score:wins+titles*100+bestStreak*25};
+}
+export function serializeDynasty(d:Dynasty){return JSON.stringify({version:1,seed:d.seed,actions:d.actions})}
+export function parseDynasty(raw:string|null):Dynasty|null{
+ try{
+  const x=JSON.parse(raw??"null");
+  if(!x||x.version!==1||!Number.isInteger(x.seed)||x.seed<0||x.seed>4294967295||!Array.isArray(x.actions)||x.actions.length>seasons*(maxMoves+1))return null;
+  let d=createDynasty(x.seed);
+  for(const a of x.actions){
+   if(!a||typeof a!=="object")return null;
+   const next=a.type==="season"?playYear(d):a.type==="sign"&&positions.includes(a.position)&&typeof a.playerId==="string"?sign(d,a.position,a.playerId):d;
+   if(next===d)return null;
+   d=next;
+  }
+  return d;
+ }catch{return null}
+}
