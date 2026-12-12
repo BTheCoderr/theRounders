@@ -1,4 +1,4 @@
-import {positions,eras,rng,grade,type Player,type Era,type Position} from "../engine.ts";
+import {positions,legacyEras as eras,rng,grade,type Player,type LegacyEra as Era,type Position} from "../engine.ts";
 type Row=[string,string,number,number,number,number];
 const pool:Record<Era,Record<Position,Row[]>>={
   "1980s–90s": {
