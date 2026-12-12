@@ -18,7 +18,7 @@ function award(p:Progress,id:string,xp:number,coins:number,rp=0):Progress{
  if(p.events.includes(id)||p.events.length>=maxEvents)return p;
  return {...p,rp:Math.min(100000000,(p.rp??0)+rp),xp:Math.min(100000000,p.xp+xp),coins:Math.min(100000000,p.coins+coins),events:[...p.events,id]};
 }
-export const rpRanks=[{name:"Rookie",min:0},{name:"Starter",min:2500},{name:"All-Star",min:10000},{name:"Superstar",min:25000},{name:"MVP",min:50000},{name:"Hall of Famer",min:100000},{name:"GOAT",min:250000}] as const;
+export const rpRanks=[{name:"Rookie",min:0},{name:"Starter",min:5000},{name:"All-Star",min:20000},{name:"Superstar",min:60000},{name:"MVP",min:150000},{name:"Hall of Famer",min:350000},{name:"GOAT",min:750000}] as const;
 export function rankInfo(rp:number){
  const index=rpRanks.reduce((i,r,j)=>rp>=r.min?j:i,0),rank=rpRanks[index],next=rpRanks[index+1];
  return {rank:rank.name,next:next?.name??null,remaining:next?Math.max(0,next.min-rp):0,percent:next?Math.min(100,Math.max(0,(rp-rank.min)/(next.min-rank.min)*100)):100};
@@ -44,13 +44,19 @@ function mission(p:Progress,day:string,id:string){
  const m=missions(day).find(m=>m.id===id);
  return m?award(p,"mission:"+day+":"+id,m.xp,m.coins):p;
 }
+// A daily seed is a competitive opportunity once per UTC date. Replays remain available for practice.
+export function dailyRankEligible(p:Progress,day:string,recordId:string){
+ const missionIndex=p.events.indexOf("mission:"+day+":daily");
+ const recordIndex=p.events.indexOf("draft:"+recordId);
+ return missionIndex<0||(recordIndex>=0&&recordIndex<missionIndex);
+}
 export function draftReward(p:Progress,r:DraftRecord){
  const id="draft:"+r.id;
  if(p.events.includes(id)||p.events.length>=maxEvents)return p;
  const boosted=p.boost&&r.mode==="classic";
  const xp=(50+r.wins+(r.champion?100:0))*(boosted?2:1);
  const dailyBonus=r.mode==="daily"&&!p.events.includes("mission:"+r.day+":daily");
- let next=award(p,id,xp,20+Math.floor(r.wins/5)+(r.champion?50:0),pointBreakdown(r,dailyBonus).total);
+ let next=award(p,id,xp,20+Math.floor(r.wins/5)+(r.champion?50:0),r.mode==="daily"&&!dailyBonus?0:pointBreakdown(r,dailyBonus).total);
  if(boosted)next={...next,boost:false};
  if(r.mode==="daily")next=mission(next,r.day,"daily");
  const target=45+(Number(r.day.replaceAll("-",""))%3||0)*5;
