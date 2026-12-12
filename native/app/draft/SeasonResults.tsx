@@ -1,6 +1,7 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useState,useRef} from "react";
 import {type simulate,type Player} from "./engine";
+import {playCue} from "./audio";
 import ScoutReport from "./ScoutReport";
 import ClutchChallenge from "./ClutchChallenge";
 import LineupPoster from "./LineupPoster";
@@ -12,6 +13,8 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  const [played,setPlayed]=useState(0);
  const [speed,setSpeed]=useState(2);
  const complete=played===82;
+ const lastPlayed=useRef(0);
+ useEffect(()=>{const previous=lastPlayed.current;lastPlayed.current=played;if(played<=previous)return;if(played===82&&result.postseason.champion){playCue("champion");return}if(played-previous!==1||speed===3)return;const g=result.games[played-1];if(g)playCue(g.close?"close":g.won?"win":"loss")},[played,result,speed]);
  const game=played>0?result.games[played-1]:null;
  useEffect(()=>{
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
