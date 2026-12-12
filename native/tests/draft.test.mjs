@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {positions,players,offer,simulate,grade,draftRound,franchiseNames,franchiseMatches} from "../app/draft/engine.ts";
+import {positions,players,offer,simulate,grade,draftRound,franchiseNames,franchiseMatches,playoffs} from "../app/draft/engine.ts";
 test("90 unique players and complete position coverage",()=>{
  assert.equal(players.length,90);assert.equal(new Set(players.map(p=>p.id)).size,90);
  for(let seed=0;seed<100;seed++)for(let i=0;i<5;i++){
@@ -45,5 +45,23 @@ test("featured picks reward chemistry and respect rerolls and cap",()=>{
   assert.equal(r.matches,5);
   assert.equal(r.chemistry,Math.min(100,grade(roster).chemistry+15));
   assert.equal(r.wins+r.losses,82);
+ }
+});
+
+test("playoffs qualify at 42 wins and stop at elimination",()=>{
+ assert.deepEqual(playoffs(41,99,1),{qualified:false,champion:false,series:[]});
+ for(let seed=0;seed<300;seed++){
+  const p=playoffs(55,87,seed);
+  assert.deepEqual(p,playoffs(55,87,seed));assert.equal(p.qualified,true);
+  assert.ok(p.series.length>=1&&p.series.length<=4);
+  for(let i=0;i<p.series.length;i++){
+   const s=p.series[i];assert.ok(s.games.length>=4&&s.games.length<=7);
+   assert.equal(s.games.filter(Boolean).length,s.wins);
+   assert.equal(s.games.length,s.wins+s.losses);
+   assert.equal(Math.max(s.wins,s.losses),4);
+   assert.ok(Math.min(s.wins,s.losses)<4);
+   if(i<p.series.length-1)assert.equal(s.wins,4);
+  }
+  assert.equal(p.champion,p.series.length===4&&p.series[3].wins===4);
  }
 });

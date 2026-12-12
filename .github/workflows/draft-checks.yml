@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'native/app/draft/**'
-      - 'native/tests/draft.test.mjs'
+      - 'native/tests/draft*.test.mjs'
       - '.github/workflows/draft-checks.yml'
   push:
     branches:
@@ -18,4 +18,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-strip-types --test native/tests/draft.test.mjs
+      - run: node --experimental-strip-types --test native/tests/draft*.test.mjs
