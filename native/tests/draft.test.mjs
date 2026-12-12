@@ -83,3 +83,16 @@ test("roulette animation always ends at the actual deterministic draw",()=>{
   assert.deepEqual(frames,reelSequence("B",values,seed));
  }
 });
+
+test("live scoreboard preserves seeded outcomes and tracks scores and streaks",()=>{
+ for(let seed=0;seed<200;seed++){
+  const roster=positions.map((_,i)=>offer(seed,i)[0]);
+  const r=simulate(roster,seed);let streak=0;
+  assert.equal(r.games.length,82);
+  for(const [i,g] of r.games.entries()){
+   assert.equal(g.number,i+1);assert.equal(g.home,i%2===0);assert.equal(g.won,r.results[i]);
+   assert.equal(g.points>g.opponentPoints,g.won);assert.equal(Math.abs(g.points-g.opponentPoints),g.margin);
+   assert.equal(g.close,g.margin<=3);streak=g.won?Math.max(0,streak)+1:Math.min(0,streak)-1;assert.equal(g.streak,streak);
+  }
+ }
+});
