@@ -1,12 +1,14 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import {dynastyHallKey,parseDynastyHall,serializeDynastyHall} from "../hall";
 import {historicalLocation,independentNotice} from "../identity";
 import {dynastyRewards,dynastySeasonReward,parseProgress,progressionKey} from "../progression";
 import {positions,randomSeed,playerRating,grade,type Position} from "../engine";
 import {createDynasty,playYear,sign,market,payroll,legacy,activePlayer,salary,salaryCap,seasons,maxMoves,dynastyKey,parseDynasty,serializeDynasty,type Dynasty} from "../dynasty";
 import styles from "../draft.module.css";
 import dStyles from "./dynasty.module.css";
+function archiveCareer(d:Dynasty){if(d.history.length===10){const old=parseDynastyHall(window.localStorage.getItem(dynastyHallKey));window.localStorage.setItem(dynastyHallKey,serializeDynastyHall([...old,d]))}}
 function syncRewards(d:Dynasty){const old=parseProgress(window.localStorage.getItem(progressionKey));const next=dynastyRewards(old,d);if(next!==old)window.localStorage.setItem(progressionKey,JSON.stringify(next));return next}
 export default function DynastyPage(){
  const [game,setGame]=useState<Dynasty|null>(null);
@@ -15,11 +17,11 @@ export default function DynastyPage(){
  const [message,setMessage]=useState("");
  const [confirm,setConfirm]=useState(false);
  useEffect(()=>{
-  try{const raw=window.localStorage.getItem(dynastyKey);const saved=parseDynasty(raw);setGame(saved);if(saved)syncRewards(saved);if(raw&&!saved)setMessage("Saved career could not be loaded. Start a new one.")}
+  try{const raw=window.localStorage.getItem(dynastyKey);const saved=parseDynasty(raw);setGame(saved);if(saved){syncRewards(saved);archiveCareer(saved)}if(raw&&!saved)setMessage("Saved career could not be loaded. Start a new one.")}
   catch{setMessage("Browser storage unavailable; progress will last for this session only.")}
   setReady(true);
  },[]);
- function commit(next:Dynasty){setGame(next);setConfirm(false);try{window.localStorage.setItem(dynastyKey,serializeDynasty(next));try{syncRewards(next);setMessage("Career and rewards saved.")}catch{setMessage("Career saved. Rewards could not be saved; they will be retried when you reopen the career or lobby.")}}catch{setMessage("Save unavailable; progress lasts for this session only.")}}
+ function commit(next:Dynasty){setGame(next);setConfirm(false);try{window.localStorage.setItem(dynastyKey,serializeDynasty(next));try{syncRewards(next);archiveCareer(next);setMessage("Career and rewards saved.")}catch{setMessage("Career saved. Rewards could not be saved; they will be retried when you reopen the career or lobby.")}}catch{setMessage("Save unavailable; progress lasts for this session only.")}}
  const stats=game?legacy(game):null;
  const latest=game?.history.at(-1);
  const reward=latest?dynastySeasonReward(latest.wins,latest.champion):null;

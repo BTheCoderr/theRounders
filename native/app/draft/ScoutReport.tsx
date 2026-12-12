@@ -15,6 +15,6 @@ export default function ScoutReport({result,seed}:{result:ScoutResult;seed:numbe
   <div className={styles.scoutFinding}><small>STRONGEST ATTRIBUTE</small><strong>{r.strongest.label} · {r.strongest.value}</strong><p>Your highest rated team attribute in this simulation.</p></div>
   <div className={styles.scoutFinding}><small>LOWEST ATTRIBUTE</small><strong>{r.weakest.label} · {r.weakest.value}</strong><p>{r.weakest.tip}</p></div>
   {r.improve.increase>0&&<div className={styles.scoutWhatIf}><small>FRONT OFFICE / WHAT IF</small><strong>+{r.improve.increase} {r.improve.label.toLowerCase()} points</strong><p>With other ratings unchanged, team grade {result.overall} → {r.improve.grade}; expected wins {fmt(r.expected)} → {fmt(r.improve.expected)}.</p></div>}
-  <p className={styles.hint}>Expected wins sum the model's win probabilities for this exact generated schedule. The what-if is a model estimate, not an actual roster change, a guaranteed result or a real-world forecast.</p>
+  <p className={styles.hint}>Expected wins sum the model&apos;s win probabilities for this exact generated schedule. The what-if is a model estimate, not an actual roster change, a guaranteed result or a real-world forecast.</p>
  </section>
 }
