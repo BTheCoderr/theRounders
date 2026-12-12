@@ -10,6 +10,8 @@ import type {PosterMode} from "./poster";
 import {pointBreakdown,rankInfo,dailyRankEligible,type Progress} from "./progression";
 import {compareScores} from "./challenge";
 import styles from "./draft.module.css";
+import ballArt from "./arena-ball";
+import trophyArt from "./arena-trophy";
 type Result=ReturnType<typeof simulate>;
 export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent,roster,seed,mode,progress,day,recordId}:{roster:Player[];seed:number;mode:PosterMode;result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null;progress:Progress;day:string;recordId:string}){
  const [played,setPlayed]=useState(82);
@@ -50,7 +52,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  </section>;
  return <section className={styles.selection} aria-label="Season results">
   <div className={styles.panelHead}><h2>{complete?"Season complete":"Simulating season"}</h2><span>{played}/82 GAMES</span></div>
-  <div className={styles.record}><small>{complete?"FINAL RECORD":"LIVE RECORD"}</small><strong>{wins}<em>–</em>{losses}</strong><span>{complete?(wins===82?"Perfect season · 82–0":wins>=70?"Historic season":wins>=55?"Title contender":wins>=42?"Playoff season":"Missed playoffs"):"Your team is on the court"}</span></div>
+  <div className={styles.record+" "+styles.artResult} style={{backgroundImage:`linear-gradient(90deg,#060d19eb,#060d1977),url("${complete&&result.postseason.champion?trophyArt:ballArt}")`}}><small>{complete?"FINAL RECORD":"LIVE RECORD"}</small><strong>{wins}<em>–</em>{losses}</strong><span>{complete?(wins===82?"Perfect season · 82–0":wins>=70?"Historic season":wins>=55?"Title contender":wins>=42?"Playoff season":"Missed playoffs"):"Your team is on the court"}</span></div>
   {game&&<div className={styles.liveBroadcast} aria-label={"Game "+game.number+" final score"}>
    <div className={styles.broadcastHead}><span>ROUNDERS / GAME {game.number} · {game.home?"HOME":"AWAY"}</span><span className={styles.broadcastEvent}>FINAL</span></div>
    <div className={styles.broadcastScore}><div><small>YOUR FIVE</small><strong>{game.points}</strong></div><b>VS</b><div><small>{game.opponent}</small><strong>{game.opponentPoints}</strong></div></div>
@@ -69,7 +71,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
    {opponent&&<div className={styles.challengePanel}><div className={styles.panelHead}><h2>Head-to-head</h2><span>{compareScores(result,opponent)==="win"?"YOU WIN":compareScores(result,opponent)==="loss"?"FRIEND WINS":"TIE"}</span></div><div className={styles.versus}><div><small>YOU</small><strong>{result.wins}–{result.losses}</strong><small>{result.postseason.champion?"Champion":"No title"} · {result.overall} OVR</small></div><b>VS</b><div><small>FRIEND</small><strong>{opponent.wins}–{opponent.losses}</strong><small>{opponent.postseason.champion?"Champion":"No title"} · {opponent.overall} OVR</small></div></div><p className={styles.hint}>Titles rank first, then wins, then overall. This is an unranked asynchronous challenge.</p></div>}
    <div className={styles.postseason} aria-live="polite">
     <div className={styles.panelHead}><h2>Playoff run</h2><span>{result.postseason.champion?"CHAMPIONS":result.postseason.qualified?"ELIMINATED":"NOT QUALIFIED"}</span></div>
-    {result.postseason.champion&&<div className={styles.trophy+" "+styles.championshipReveal} role="status"><span aria-hidden="true">★</span><strong>LEAGUE CHAMPIONS</strong><small>Four series. One legacy.</small></div>}
+    {result.postseason.champion&&<div className={styles.trophy+" "+styles.championshipReveal+" "+styles.artResult} style={{backgroundImage:`linear-gradient(90deg,#060d19cc,#060d1966),url("${trophyArt}")`}} role="status"><span aria-hidden="true">★</span><strong>LEAGUE CHAMPIONS</strong><small>Four series. One legacy.</small></div>}
     {!result.postseason.qualified?<p className={styles.hint}>The fantasy playoff cutoff is 42 wins. Try another lineup.</p>:result.postseason.series.map(s=><div key={s.round} className={styles.series}><div><strong>{s.round}</strong><small>{s.wins===4?"ADVANCED":"ELIMINATED"}</small></div><div className={styles.seriesGames} aria-label={s.wins+" wins, "+s.losses+" losses"}>{s.games.map((w,i)=><i key={i} className={w?styles.win:styles.loss}>{w?"W":"L"}</i>)}</div><b>{s.wins}–{s.losses}</b></div>)}
    </div>
    <p className={styles.hint}>Lineup chemistry: {result.chemistry}/100 · Actual simulated regular-season scores.</p>

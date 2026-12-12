@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {dynastyHallKey,parseDynastyHall,serializeDynastyHall} from "../hall";
 import {historicalLocation,independentNotice} from "../identity";
+import jerseyArt from "../arena-jersey";
 import {dynastyRewards,dynastySeasonReward,pointBreakdown,parseProgress,progressionKey} from "../progression";
 import {positions,eras,randomSeed,playerRating,grade,type Position} from "../engine";
 import {createHistoricalDynasty,dynastySetups,dynastyCap,playYear,sign,market,payroll,legacy,careerLeaders,strategies,strategyInfo,strategyFit,type Strategy,activePlayer,salary,seasons,maxMoves,dynastyKey,parseDynasty,serializeDynasty,type Dynasty} from "../dynasty";
@@ -46,7 +47,7 @@ export default function DynastyPage(){
   <Link href="/draft" className={styles.back}>← Game room</Link>
   <header className={styles.hero}><div><p className={styles.kicker}>ROUNDERS DRAFT / FRANCHISE MODE</p><h1>BUILD A<br/><em>DYNASTY.</em></h1><p>Ten seasons. Five roster slots. Earn XP and coins each season.</p></div><div className={styles.heroNumber} aria-hidden="true">10<span>SEASONS</span></div></header>
   {!ready?<p>Loading career…</p>:!game?setupPanel:<>
-   {game.setup&&<div className={dStyles.franchiseBanner}><div><p className={dStyles.eyebrow}>{game.setup.era} · ALTERNATE HISTORY</p><h2>{game.setup.team}</h2><span>Origin: {game.setup.season-1}–{String(game.setup.season).slice(-2)}</span></div><strong>{Math.min(game.year,10)}<small> / 10</small></strong></div>}
+   {game.setup&&<div className={dStyles.franchiseBanner} style={{backgroundImage:`linear-gradient(90deg,#060d19ef,#060d1977),url("${jerseyArt}")`,backgroundSize:"cover",backgroundPosition:"center right"}}><div><p className={dStyles.eyebrow}>{game.setup.era} · ALTERNATE HISTORY</p><h2>{game.setup.team}</h2><span>Origin: {game.setup.season-1}–{String(game.setup.season).slice(-2)}</span></div><strong>{Math.min(game.year,10)}<small> / 10</small></strong></div>}
    <div className={dStyles.summary}>
     <div><small>SEASON</small><strong>{complete?"10 / 10":game.year+" / 10"}</strong></div><div><small>TITLES</small><strong>{stats?.titles}</strong></div><div><small>LEGACY</small><strong>{stats?.score}</strong></div><div><small>TEAM OVR</small><strong>{rating}</strong></div>
    </div>
