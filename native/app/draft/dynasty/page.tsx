@@ -1,10 +1,12 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import {dynastyRewards,dynastySeasonReward,parseProgress,progressionKey} from "../progression";
 import {positions,randomSeed,playerRating,grade,type Position} from "../engine";
 import {createDynasty,playYear,sign,market,payroll,legacy,activePlayer,salary,salaryCap,seasons,maxMoves,dynastyKey,parseDynasty,serializeDynasty,type Dynasty} from "../dynasty";
 import styles from "../draft.module.css";
 import dStyles from "./dynasty.module.css";
+function syncRewards(d:Dynasty){const old=parseProgress(window.localStorage.getItem(progressionKey));const next=dynastyRewards(old,d);if(next!==old)window.localStorage.setItem(progressionKey,JSON.stringify(next));return next}
 export default function DynastyPage(){
  const [game,setGame]=useState<Dynasty|null>(null);
  const [ready,setReady]=useState(false);
@@ -12,13 +14,14 @@ export default function DynastyPage(){
  const [message,setMessage]=useState("");
  const [confirm,setConfirm]=useState(false);
  useEffect(()=>{
-  try{const raw=window.localStorage.getItem(dynastyKey);const saved=parseDynasty(raw);setGame(saved);if(raw&&!saved)setMessage("Saved career could not be loaded. Start a new one.")}
+  try{const raw=window.localStorage.getItem(dynastyKey);const saved=parseDynasty(raw);setGame(saved);if(saved)syncRewards(saved);if(raw&&!saved)setMessage("Saved career could not be loaded. Start a new one.")}
   catch{setMessage("Browser storage unavailable; progress will last for this session only.")}
   setReady(true);
  },[]);
- function commit(next:Dynasty){setGame(next);setConfirm(false);try{window.localStorage.setItem(dynastyKey,serializeDynasty(next));setMessage("Career saved.")}catch{setMessage("Save unavailable; progress lasts for this session only.")}}
+ function commit(next:Dynasty){setGame(next);setConfirm(false);try{window.localStorage.setItem(dynastyKey,serializeDynasty(next));try{syncRewards(next);setMessage("Career and rewards saved.")}catch{setMessage("Career saved. Rewards could not be saved; they will be retried when you reopen the career or lobby.")}}catch{setMessage("Save unavailable; progress lasts for this session only.")}}
  const stats=game?legacy(game):null;
  const latest=game?.history.at(-1);
+ const reward=latest?dynastySeasonReward(latest.wins,latest.champion):null;
  const complete=!!game&&game.year>seasons;
  const total=game?payroll(game):0;
  const lineup=game?.roster.map(activePlayer)??[];
@@ -26,7 +29,7 @@ export default function DynastyPage(){
  const rating=game?grade(lineup).overall:0;
  return <main className={styles.shell}>
   <Link href="/draft" className={styles.back}>← Game room</Link>
-  <header className={styles.hero}><div><p className={styles.kicker}>THE ROUNDERS / FRANCHISE MODE</p><h1>BUILD A<br/><em>DYNASTY.</em></h1><p>Ten seasons. Five roster slots. Every offseason decision matters.</p></div><div className={styles.heroNumber} aria-hidden="true">10<span>SEASONS</span></div></header>
+  <header className={styles.hero}><div><p className={styles.kicker}>THE ROUNDERS / FRANCHISE MODE</p><h1>BUILD A<br/><em>DYNASTY.</em></h1><p>Ten seasons. Five roster slots. Earn XP and coins each season.</p></div><div className={styles.heroNumber} aria-hidden="true">10<span>SEASONS</span></div></header>
   {!ready?<p>Loading career…</p>:!game?<section className={styles.mode}><h2>Take the front office</h2><p>Start with five historical players at fictional ages, manage a $120M fantasy cap and chase a decade of championships.</p><button className={styles.primary} onClick={()=>commit(createDynasty(randomSeed()))}>Start dynasty <span>→</span></button></section>:<>
    <div className={dStyles.summary}>
     <div><small>SEASON</small><strong>{complete?"10 / 10":game.year+" / 10"}</strong></div><div><small>TITLES</small><strong>{stats?.titles}</strong></div><div><small>LEGACY</small><strong>{stats?.score}</strong></div><div><small>TEAM OVR</small><strong>{rating}</strong></div>
@@ -41,7 +44,7 @@ export default function DynastyPage(){
      <button className={styles.primary} onClick={()=>commit(playYear(game))}>Simulate season {game.year} <span>→</span></button>
     </>}
    </section>
-   {latest&&<section className={styles.career} aria-live="polite"><div className={styles.panelHead}><h2>Season {latest.year} recap</h2><span>{latest.champion?"CHAMPIONS":latest.wins>=42?"PLAYOFFS":"MISSED PLAYOFFS"}</span></div><div className={dStyles.score}>{latest.wins}–{latest.losses}</div><p>Playoff series won: {latest.playoffRounds}/4 · Team OVR: {latest.overall}</p><h3>Injury report</h3>{latest.missed.every(m=>m.games===0)?<p className={styles.hint}>No injuries this season.</p>:latest.missed.filter(m=>m.games>0).map(m=><p className={styles.hint} key={m.playerId}>{m.playerId.replaceAll("-"," ")} — {m.games} games missed</p>)}</section>}
+   {latest&&<section className={styles.career} aria-live="polite"><div className={styles.panelHead}><h2>Season {latest.year} recap</h2><span>{latest.champion?"CHAMPIONS":latest.wins>=42?"PLAYOFFS":"MISSED PLAYOFFS"}</span></div><div className={dStyles.score}>{latest.wins}–{latest.losses}</div><p>Playoff series won: {latest.playoffRounds}/4 · Team OVR: {latest.overall}</p>{reward&&<p className={styles.hint}>Season reward: {reward.xp} XP · {reward.coins} coins (once per career seed and season). {complete?"Career completion: +150 XP and 75 coins.":""}</p>}<h3>Injury report</h3>{latest.missed.every(m=>m.games===0)?<p className={styles.hint}>No injuries this season.</p>:latest.missed.filter(m=>m.games>0).map(m=><p className={styles.hint} key={m.playerId}>{m.playerId.replaceAll("-"," ")} — {m.games} games missed</p>)}</section>}
    <section className={styles.career}><div className={styles.panelHead}><h2>Franchise history</h2><span>{stats?.wins} WINS</span></div><p className={styles.hint}>Longest title streak: {stats?.bestStreak} · Legacy = wins + 100 per title + 25 per longest title streak season.</p>{game.history.length===0?<p className={styles.hint}>Your first season is ahead of you.</p>:[...game.history].reverse().map(y=><div key={y.year} className={styles.historyRow}><span>Season {y.year}</span><b>{y.wins}–{y.losses} {y.champion?"· Champion":""}</b></div>)}</section>
    <section className={styles.career}>{confirm?<><p>Replace your saved career? This cannot be undone.</p><button className={styles.primary} onClick={()=>commit(createDynasty(randomSeed()))}>Confirm new dynasty</button><button className={styles.secondary} onClick={()=>setConfirm(false)}>Cancel</button></>:<button className={styles.secondary} onClick={()=>setConfirm(true)}>Start a new dynasty</button>}</section>
   </>}
