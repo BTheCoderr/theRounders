@@ -1,14 +1,14 @@
 "use client";
 import {useState} from "react";
 import {difficulties,quizFor,scoreQuiz,questionCount,questionsPerDifficulty,type Difficulty} from "./quiz";
-import {boosterCost,levelInfo,missions,type Progress} from "./progression";
+import {boosterCost,levelInfo,rankInfo,rpRanks,missions,type Progress} from "./progression";
 import styles from "./draft.module.css";
 type Attempt={day:string;difficulty:Difficulty;answers:number[]};
 export default function ProgressionPanel({progress,day,onQuiz,onBuy,view}:{progress:Progress;day:string;onQuiz:(day:string,difficulty:Difficulty,score:number)=>void;onBuy:()=>void;view:"quiz"|"rewards"}){
  const [attempt,setAttempt]=useState<Attempt|null>(null);
  const [choice,setChoice]=useState<number|null>(null);
  const [submitted,setSubmitted]=useState(false);
- const info=levelInfo(progress.xp);
+ const info=levelInfo(progress.xp),rank=rankInfo(progress.rp);
  const questions=attempt?quizFor(attempt.day,attempt.difficulty):[];
  const index=attempt?.answers.length??0;
  const complete=!!attempt&&index===questions.length;
@@ -21,7 +21,8 @@ export default function ProgressionPanel({progress,day,onQuiz,onBuy,view}:{progr
  }
  return <section className={styles.career}>
   {view==="rewards"&&<><div className={styles.panelHead}><h2>Player progression</h2><span>LOCAL PROFILE</span></div>
-  <div className={styles.profileBand}><div><small>LEVEL {info.level}</small><strong>{info.rank}</strong></div><div><small>XP</small><strong>{progress.xp}</strong></div><div><small>COINS</small><strong>{progress.coins}</strong></div></div>
+  <div className={styles.profileBand}><div><small>LEVEL {info.level}</small><strong>{rank.rank}</strong></div><div><small>XP</small><strong>{progress.xp}</strong></div><div><small>COINS</small><strong>{progress.coins}</strong></div></div>
+  <section className={styles.rpReward}><p className={styles.kicker}>PERFORMANCE RANK</p><strong className={styles.rpTotal}>{progress.rp.toLocaleString()} RP</strong><div className={styles.rpLine}><b>{rank.rank}</b><span>{rank.next?rank.remaining.toLocaleString()+" RP until "+rank.next:"Maximum rank"}</span></div><div className={styles.rpTrack}><i style={{width:rank.percent+"%"}}/></div><details><summary>Rank ladder</summary>{rpRanks.map(r=><div className={styles.rpLine} key={r.name}><span>{r.name}</span><b>{r.min.toLocaleString()} RP</b></div>)}</details></section>
   <div className={styles.xpTrack} role="progressbar" aria-label="XP toward next level" aria-valuemin={0} aria-valuemax={250} aria-valuenow={info.into}><i style={{width:info.into/250*100+"%"}}/></div><p className={styles.hint}>{250-info.into} XP to next level. Earn coins by playing; no real-money purchases.</p>
   <div className={styles.panelHead}><h2>Daily missions</h2><span>UTC · {day||"—"}</span></div>
   {missions(day).map(m=>{const earned=progress.events.includes("mission:"+day+":"+m.id);return <div className={styles.missionRow} key={m.id}><div><strong>{m.title}</strong><small>{m.description}</small></div><span>{earned?"CLAIMED":"+"+m.xp+" XP / "+m.coins+" C"}</span></div>})}

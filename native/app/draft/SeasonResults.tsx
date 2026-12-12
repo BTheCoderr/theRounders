@@ -7,16 +7,20 @@ import GameBroadcast from "./GameBroadcast";
 import ClutchChallenge from "./ClutchChallenge";
 import LineupPoster from "./LineupPoster";
 import type {PosterMode} from "./poster";
+import {pointBreakdown,rankInfo,type Progress} from "./progression";
 import {compareScores} from "./challenge";
 import styles from "./draft.module.css";
 type Result=ReturnType<typeof simulate>;
-export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent,roster,seed,mode}:{roster:Player[];seed:number;mode:PosterMode;result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null}){
+export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent,roster,seed,mode,progress,day,recordId}:{roster:Player[];seed:number;mode:PosterMode;result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null;progress:Progress;day:string;recordId:string}){
  const [played,setPlayed]=useState(82);
  const [replay,setReplay]=useState<number|null>(null);
  const [coaching,setCoaching]=useState(false);
  const [speed,setSpeed]=useState(0);
  const [started,setStarted]=useState(true);
  const complete=played===82;
+ const [dailyBonus]=useState(()=>mode==="daily"&&!progress.events.includes("mission:"+day+":daily")&&!progress.events.includes("draft:"+recordId));
+ const points=pointBreakdown({wins:result.wins,champion:result.postseason.champion,qualified:result.postseason.qualified,playoffRounds:result.postseason.series.filter(s=>s.wins===4).length},dailyBonus);
+ const rank=rankInfo(progress.rp);
  const lastPlayed=useRef(0);
  useEffect(()=>{const previous=lastPlayed.current;lastPlayed.current=played;if(played<=previous)return;if(played===82&&result.postseason.champion){playCue("champion");return}if(played-previous!==1||speed===3)return;const g=result.games[played-1];if(g)playCue(g.close?"close":g.won?"win":"loss")},[played,result,speed]);
  const game=played>0?result.games[played-1]:null;
@@ -68,6 +72,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
     {!result.postseason.qualified?<p className={styles.hint}>The fantasy playoff cutoff is 42 wins. Try another lineup.</p>:result.postseason.series.map(s=><div key={s.round} className={styles.series}><div><strong>{s.round}</strong><small>{s.wins===4?"ADVANCED":"ELIMINATED"}</small></div><div className={styles.seriesGames} aria-label={s.wins+" wins, "+s.losses+" losses"}>{s.games.map((w,i)=><i key={i} className={w?styles.win:styles.loss}>{w?"W":"L"}</i>)}</div><b>{s.wins}–{s.losses}</b></div>)}
    </div>
    <p className={styles.hint}>Lineup chemistry: {result.chemistry}/100 · Actual simulated regular-season scores.</p>
+   <section className={styles.rpReward}><p className={styles.kicker}>ROUNDERS POINTS · RUN SCORE</p><strong className={styles.rpTotal}>{points.total.toLocaleString()} RP</strong>{points.items.map(i=><div key={i.label} className={styles.rpLine}><span>{i.label}</span><b>+{i.points.toLocaleString()}</b></div>)}<div className={styles.rpLine}><strong>{rank.rank}</strong><span>{progress.rp.toLocaleString()} lifetime RP</span></div><div className={styles.rpTrack}><i style={{width:rank.percent+"%"}}/></div><p className={styles.hint}>{rank.next?rank.remaining.toLocaleString()+" RP until "+rank.next:"Maximum rank reached"} · Rewards credited once per completed lineup.</p></section>
    <ClutchChallenge result={result} seed={seed}/>
    <div className={styles.statPanel}><h3>Team season awards</h3>{([["Team MVP",result.awards.mvp],["Best defender",result.awards.defender],["Scoring leader",result.awards.scorer],["Playmaker",result.awards.playmaker]] as const).map(([label,p])=><p key={label}><strong>{label}</strong> · {p.name}</p>)}<h3>Season averages</h3><table className={styles.statTable}><thead><tr>{["Player","PTS","REB","AST","MVP"].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead><tbody>{result.seasonStats.map(p=><tr key={p.id}><th scope="row">{p.name}</th><td>{p.points}</td><td>{p.rebounds}</td><td>{p.assists}</td><td>{p.mvpGames}</td></tr>)}</tbody></table></div>
    <ScoutReport result={result} seed={seed}/>
