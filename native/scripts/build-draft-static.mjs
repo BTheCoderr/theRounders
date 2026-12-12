@@ -9,6 +9,7 @@ const output=resolve(process.argv[2]||"rounders-draft-dist");
 const basePath=process.env.DRAFT_BASE_PATH||"";
 if(basePath&&!/^\/[A-Za-z0-9_-]+$/.test(basePath))throw Error("Invalid Pages base path");
 if(existsSync(output))throw Error("Output already exists; choose an empty destination");
+execFileSync("python3",[resolve(native,"../scripts/import_historical_draft.py")],{stdio:"inherit"});
 const work=mkdtempSync(join(tmpdir(),"rounders-draft-"));
 try{
  for(const name of ["package.json","package-lock.json","tsconfig.json"])cpSync(join(native,name),join(work,name));

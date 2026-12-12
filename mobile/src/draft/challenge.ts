@@ -11,7 +11,7 @@ export function decodeChallenge(code:string):Challenge|null{
  const reroll=parts[2]==="-1"?null:Number(parts[2]);
  const roster:Player[]=[];
  for(let i=0;i<5;i++){
-  const player=offer(seed,i,reroll===i).find(p=>p.id===parts[i+3]);
+  const player=offer(seed,i,reroll===i,roster).find(p=>p.id===parts[i+3]);
   if(!player)return null;
   roster.push(player);
  }

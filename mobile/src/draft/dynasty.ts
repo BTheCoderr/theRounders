@@ -1,4 +1,4 @@
-import {players,legacyPlayers,positions,rng,grade,playoffs,playerRating,teamAwards,type Player,type Position} from "./engine.ts";
+import {players,positions,rng,grade,playoffs,playerRating,teamAwards,type Player,type Position} from "./engine.ts";
 import {migratePlayerId} from "./migration.ts";
 export const dynastyKey="rounders.dynasty.v1";
 export const seasons=10;
@@ -8,17 +8,18 @@ export type Contract={playerId:string;age:number;tenure:number;salary:number};
 export type CareerLine={id:string;name:string;position:Position;games:number;points:number;rebounds:number;assists:number;steals:number;blocks:number};
 export type Year={strategy?:Strategy;stats:CareerLine[];year:number;wins:number;losses:number;overall:number;champion:boolean;playoffRounds:number;missed:{playerId:string;games:number}[]};
 export type Action={type:"season";strategy?:Strategy}|{type:"sign";position:Position;playerId:string};
-export type Dynasty={rosterVersion?:1|2;seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
-const byId=new Map([...legacyPlayers,...players].map(p=>[p.id,p]));
+export type Dynasty={rosterVersion?:1|2|3;seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
+const byId=new Map(players.map(p=>[p.id,p]));
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export function salary(p:Player){return Math.round(8+Math.max(0,playerRating(p)-65)*.65)}
 export function payroll(d:Dynasty){return d.roster.reduce((sum,p)=>sum+p.salary,0)}
 function contract(p:Player,random:()=>number):Contract{return {playerId:p.id,age:22+Math.floor(random()*7),tenure:0,salary:salary(p)}}
-export function createDynasty(seed:number,rosterVersion:1|2=2):Dynasty{
+export function createDynasty(seed:number,rosterVersion:1|2|3=3):Dynasty{
  const random=rng(seed^0xD1A57);
+ const used=new Set<string>();
  const roster=positions.map(pos=>{
-  const pool=(rosterVersion===1?legacyPlayers:players).filter(p=>p.position===pos&&salary(p)<=salaryCap/5);
-  return contract(pool[Math.floor(random()*pool.length)],random);
+  const pool=players.filter(p=>p.position===pos&&salary(p)<=salaryCap/5&&!used.has(p.athleteId??p.id));
+  const p=pool[Math.floor(random()*pool.length)];used.add(p.athleteId??p.id);return contract(p,random);
  });
  return {...(rosterVersion===1?{}:{rosterVersion}),seed:seed>>>0,year:1,roster,history:[],moves:0,actions:[]};
 }
@@ -30,7 +31,7 @@ export function activePlayer(c:Contract):Player{
 export function market(d:Dynasty,position:Position):Player[]{
  if(d.year>seasons)return [];
  const current=d.roster[positions.indexOf(position)]?.playerId;
- const available=(d.rosterVersion===2?players:legacyPlayers).filter(p=>p.position===position&&p.id!==current);
+ const available=players.filter(p=>p.position===position&&p.id!==current&&!d.roster.some(c=>byId.get(c.playerId)?.athleteId===p.athleteId));
  const random=rng((d.seed+Math.imul(d.year,0x9E3779B1)+positions.indexOf(position)*271)>>>0);
  for(let i=available.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[available[i],available[j]]=[available[j],available[i]]}
  const cheap=[...available].sort((a,b)=>salary(a)-salary(b))[0];
@@ -112,7 +113,7 @@ export function serializeDynasty(d:Dynasty){return JSON.stringify({version:d.ros
 export function parseDynasty(raw:string|null):Dynasty|null{
  try{
   const x=JSON.parse(raw??"null");
-  if(!x||(x.version!==1&&x.version!==2)||!Number.isInteger(x.seed)||x.seed<0||x.seed>4294967295||!Array.isArray(x.actions)||x.actions.length>seasons*(maxMoves+1))return null;
+  if(!x||x.version!==3||!Number.isInteger(x.seed)||x.seed<0||x.seed>4294967295||!Array.isArray(x.actions)||x.actions.length>seasons*(maxMoves+1))return null;
   let d=createDynasty(x.seed,x.version);
   for(const a of x.actions){
    if(!a||typeof a!=="object")return null;

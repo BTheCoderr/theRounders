@@ -22,6 +22,9 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+      - name: Generate historical catalog
+        working-directory: ${{ github.workspace }}
+        run: python3 scripts/import_historical_draft.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

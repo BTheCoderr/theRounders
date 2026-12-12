@@ -16,7 +16,7 @@ export function parseDraft(raw:string|null):SavedDraft|null{
   const opponent=typeof x.opponent==="string"?decodeChallenge(x.opponent):null;
   if(x.mode==="challenge"?(!opponent||opponent.seed!==x.seed):x.opponent!==null)return null;
   const roster:Player[]=[];
-  for(let i=0;i<x.ids.length;i++){const p=offer(x.seed,i,x.rerollRound===i).find(p=>p.id===x.ids[i]);if(!p)return null;roster.push(p)}
+  for(let i=0;i<x.ids.length;i++){const p=offer(x.seed,i,x.rerollRound===i,roster).find(p=>p.id===x.ids[i]);if(!p)return null;roster.push(p)}
   return {seed:x.seed,roster,rerollRound:x.rerollRound,day:x.day,mode:x.mode,opponent};
  }catch{return null}
 }
