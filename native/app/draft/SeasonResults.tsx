@@ -2,6 +2,7 @@
 import {useEffect,useState} from "react";
 import {type simulate,type Player} from "./engine";
 import ScoutReport from "./ScoutReport";
+import ClutchChallenge from "./ClutchChallenge";
 import LineupPoster from "./LineupPoster";
 import type {PosterMode} from "./poster";
 import {compareScores} from "./challenge";
@@ -31,6 +32,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
     {!result.postseason.qualified?<p className={styles.hint}>The fantasy playoff cutoff is 42 wins. Try another lineup.</p>:result.postseason.series.map(s=><div key={s.round} className={styles.series}><div><strong>{s.round}</strong><small>{s.wins===4?"ADVANCED":"ELIMINATED"}</small></div><div className={styles.seriesGames} aria-label={s.wins+" wins, "+s.losses+" losses"}>{s.games.map((w,i)=><i key={i} className={w?styles.win:styles.loss}>{w?"W":"L"}</i>)}</div><b>{s.wins}–{s.losses}</b></div>)}
    </div>
    <p className={styles.hint}>Featured franchise picks: {result.matches}/5. Chemistry bonus: up to {result.matches*3} points before the cap.</p>
+   <ClutchChallenge result={result} seed={seed}/>
    <ScoutReport result={result} seed={seed}/>
    <LineupPoster roster={roster} result={result} mode={mode}/>
    <button className={styles.primary} onClick={onChallenge}>Challenge a friend <span>↗</span></button><button className={styles.secondary} onClick={onShare}>Share my lineup <span>↗</span></button><div role="status" className={styles.hint}>{copied}</div><button className={styles.secondary} onClick={onReplay}>Draft again <span>↻</span></button>
