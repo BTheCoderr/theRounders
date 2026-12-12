@@ -1,6 +1,7 @@
 "use client";
 import {useState,useEffect,useRef,useMemo,useCallback} from "react";
 import Link from "next/link";
+import {setSoundEnabled,soundEnabled,playCue,unlockSound} from "./audio";
 import SeasonResults from "./SeasonResults";
 import PlayerCard from "./PlayerCard";
 import DraftRoulette from "./DraftRoulette";
@@ -25,6 +26,8 @@ type Run=SavedDraft&{attempt:number};
 const courtPositions=[["PG",50,77],["SG",19,49],["SF",81,49],["PF",31,22],["C",69,22]] as const;
 function initials(name:string){return name.split(" ").map(n=>n[0]).slice(0,2).join("")}
 export default function Draft(){
+ const [audio,setAudio]=useState(false);
+ useEffect(()=>{setAudio(soundEnabled())},[]);
  const [run,setRun]=useState<Run|null>(null);
  const [paused,setPaused]=useState<SavedDraft|null>(null);
  const [ready,setReady]=useState(false);
@@ -105,6 +108,7 @@ export default function Draft(){
  function resume(){if(!paused)return;setCopied("");setRun({...paused,attempt:++attempts.current})}
  function exitDraft(){if(run&&run.roster.length<5)persistDraft(run);setRun(null);setCopied("");setTab("play")}
  function start(mode:Run["mode"]="classic"){
+  unlockSound();playCue("start");
   if(!ready)return;
   const target=mode==="challenge"?(run?.opponent??challenge):null;
   if(mode==="challenge"&&!target)return;
@@ -123,6 +127,7 @@ export default function Draft(){
   setChallenge(next);setFriendError("");setLinkError("");setFriendCode("");
  }
  function pick(player:Player){
+  unlockSound();playCue("pick");
   setRun(prev=>{
    if(!prev||prev.roster.length>=5||!offer(prev.seed,prev.roster.length,prev.rerollRound===prev.roster.length).some(p=>p.id===player.id))return prev;
    return {...prev,roster:[...prev.roster,player]};
@@ -144,6 +149,7 @@ export default function Draft(){
   <div className={styles.top}><span className={styles.kicker}>THE ROUNDERS / BASKETBALL</span><span className={styles.pill}>FREE TO PLAY</span></div>
   {!run?<div className={styles.gameLobby}>
    <header className={styles.lobbyHeader}><div><p className={styles.kicker}>THE GAME ROOM</p><h1>Make your <em>starting five.</em></h1><p>Draft basketball history. Chase championships.</p></div><button className={styles.profileShortcut} onClick={()=>setTab("profile")} aria-label="Open profile"><span>LV {level.level} · {level.rank}</span><strong>{progress.coins} <small>coins</small></strong><i aria-hidden="true"><b style={{width:level.into/250*100+"%"}}/></i></button></header>
+   <button type="button" className={styles.secondary} aria-pressed={audio} onClick={()=>{setSoundEnabled(!audio);setAudio(!audio)}}>Sound {audio?"on":"off"}</button>
    <LobbyNav active={tab} onChange={setTab}/>
    {storageStatus&&<p role="status" className={styles.hint}>{storageStatus}</p>}
    <div hidden={tab!=="play"} className={styles.lobbyContent}>
