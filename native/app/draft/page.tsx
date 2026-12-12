@@ -6,6 +6,7 @@ import PlayerCard from "./PlayerCard";
 import DraftRoulette from "./DraftRoulette";
 import ProgressionPanel from "./ProgressionPanel";
 import LobbyNav from "./LobbyNav";
+import {historicalLocation,independentNotice} from "./identity";
 import {utcDay} from "./clock";
 import {dynastyKey,parseDynasty} from "./dynasty";
 import {launchModes,type LobbyTab} from "./launch";
@@ -113,7 +114,7 @@ export default function Draft(){
  return <main className={styles.shell}>
   <div className={styles.top}><span className={styles.kicker}>THE ROUNDERS / BASKETBALL</span><span className={styles.pill}>FREE TO PLAY</span></div>
   {!run?<div className={styles.gameLobby}>
-   <header className={styles.lobbyHeader}><div><p className={styles.kicker}>THE GAME ROOM</p><h1>Make your <em>starting five.</em></h1><p>Draft legends. Chase championships.</p></div><button className={styles.profileShortcut} onClick={()=>setTab("profile")} aria-label="Open profile"><span>LV {level.level} · {level.rank}</span><strong>{progress.coins} <small>coins</small></strong><i aria-hidden="true"><b style={{width:level.into/250*100+"%"}}/></i></button></header>
+   <header className={styles.lobbyHeader}><div><p className={styles.kicker}>THE GAME ROOM</p><h1>Make your <em>starting five.</em></h1><p>Draft basketball history. Chase championships.</p></div><button className={styles.profileShortcut} onClick={()=>setTab("profile")} aria-label="Open profile"><span>LV {level.level} · {level.rank}</span><strong>{progress.coins} <small>coins</small></strong><i aria-hidden="true"><b style={{width:level.into/250*100+"%"}}/></i></button></header>
    <LobbyNav active={tab} onChange={setTab}/>
    {storageStatus&&<p role="status" className={styles.hint}>{storageStatus}</p>}
    <div hidden={tab!=="play"} className={styles.lobbyContent}>
@@ -140,7 +141,7 @@ export default function Draft(){
     <section className={styles.courtPanel} aria-label="Starting five"><div className={styles.panelHead}><h2>Your starting five</h2><span>{round}/5</span></div>
      <div className={styles.court}>
       <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="8" width="384" height="284" rx="5"/><path d="M8 280 H392 M200 280 a45 45 0 0 0 -45 0 M150 8 V105 H250 V8 M150 105 A50 50 0 0 0 250 105 M52 8 V57 A148 148 0 0 0 348 57 V8 M178 24 H222 M200 24 V36"/><circle cx="200" cy="42" r="9"/></svg>
-      {courtPositions.map(([pos,x,y])=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={styles.slot} style={{left:x+"%",top:y+"%"}}><div className={player?styles.jersey:styles.emptyJersey}>{player?initials(player.name):pos}</div><strong>{player?player.name:pos}</strong><small>{player?player.team:"OPEN"}</small></div>})}
+      {courtPositions.map(([pos,x,y])=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={styles.slot} style={{left:x+"%",top:y+"%"}}><div className={player?styles.jersey:styles.emptyJersey}>{player?initials(player.name):pos}</div><strong>{player?player.name:pos}</strong><small>{player?historicalLocation(player.team):"OPEN"}</small></div>})}
      </div>
     </section>
     {!done?<section className={styles.selection}><div className={styles.panelHead}><h2>Draft a {positions[round]}</h2><button className={styles.reroll} disabled={run.rerollRound!==null} onClick={reroll}>{run.rerollRound===null?"↻ Reroll draw":"Reroll used"}</button></div>
@@ -151,6 +152,6 @@ export default function Draft(){
 
    </div><button className={styles.back} onClick={()=>{if(done||window.confirm("Leave this unfinished draft?")){setRun(null);setCopied("");setTab("play")}}}>← Return to game room</button>
   </>}
-  <footer className={styles.note}>Independent fan-made simulation. Ratings are original gameplay estimates, not official statistics or real-world predictions. Not affiliated with the NBA or its teams. No wagering.</footer>
+  <footer className={styles.note}>{independentNotice} No wagering.</footer>
  </main>
 }

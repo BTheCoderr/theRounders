@@ -26,21 +26,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Resolve locked dependencies
-        run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit
-          fi
-          npm ci --ignore-scripts --no-audit
+      - run: npm ci --ignore-scripts --no-audit
       - name: Verify installed PostCSS
         run: |
           npm ls postcss --all
           node -e 'if(require("postcss/package.json").version !== "8.5.23") process.exit(1)'
-      - name: Export generated lockfile if not yet tracked
-        run: |
-          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-            node -e 'const s=require("fs").readFileSync("package-lock.json").toString("base64"); for(let i=0;i<s.length;i+=2048) console.log("LOCKFILE_CHUNK "+String(i/2048).padStart(5,"0")+" "+s.slice(i,i+2048));'
-          fi
       - name: Full dependency report
         run: npm audit --json > audit-all.json || true
       - name: Production dependency report
@@ -65,9 +55,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: node --experimental-strip-types --test tests/*.test.mjs
