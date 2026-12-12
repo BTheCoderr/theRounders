@@ -990,12 +990,13 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
  const chemistry=clamp(base.chemistry+matches*3,0,100);
  const ratings={...base,chemistry,overall:Math.round(.32*base.offense+.30*base.defense+.15*base.spacing+.13*base.creation+.10*chemistry)};
  const random=rng(seed^0x51C0FFEE);
- const results=Array.from({length:82},(_,i)=>{
+ const fixtures=Array.from({length:82},(_,i)=>{
  const opponent=70+random()*24;
  const home=i%2===0;
  const probability=regularSeasonWinChance(ratings.overall,opponent,home);
- return random()<probability;
+ return {opponent,probability,won:random()<probability};
  });
+ const results=fixtures.map(g=>g.won);
  // Separate random stream keeps existing seeded records and challenge codes stable.
  const scoreRandom=rng(seed^0x6A09E667);
  let streak=0;
@@ -1004,7 +1005,10 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
   const margin=1+Math.floor(scoreRandom()*18);
   const points=pace+(won?margin:0),opponentPoints=pace+(won?0:margin);
   streak=won?Math.max(0,streak)+1:Math.min(0,streak)-1;
-  return {number:i+1,home:i%2===0,won,points,opponentPoints,margin,streak,close:margin<=3};
+  const chance=fixtures[i].probability;
+  const upset=won?chance<.35:chance>.65;
+  const event=upset?(won?'UPSET WIN':'UPSET LOSS'):margin<=3?'CLOSE FINISH':streak===10?'TEN STRAIGHT':streak===-5?'FIVE STRAIGHT LOSSES':margin>=15?(won?'STATEMENT WIN':'TOUGH LOSS'):won?'WIN':'LOSS';
+  return {number:i+1,home:i%2===0,won,points,opponentPoints,margin,streak,close:margin<=3,upset,event,opponentRating:Math.round(fixtures[i].opponent)};
  });
  const wins=results.filter(Boolean).length;
  return {...ratings,matches,wins,losses:82-wins,results,games,postseason:playoffs(wins,ratings.overall,seed)};
