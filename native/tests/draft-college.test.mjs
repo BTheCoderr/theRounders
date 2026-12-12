@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {positions,eras} from "../app/draft/engine.ts";
+import {positions,legacyEras as eras} from "../app/draft/engine.ts";
 import {collegePlayers,newCollege,collegeDraw,collegePick,collegeReroll,collegeTournament,validCollege,finishCollege,parseCollege,collegeVersion} from "../app/draft/college/engine.ts";
 test("60 distinct college legends and balanced slots",()=>{assert.equal(collegePlayers.length,60);assert.equal(new Set(collegePlayers.map(p=>p.id)).size,60);for(const era of eras)for(const pos of positions)assert.equal(collegePlayers.filter(p=>p.era===era&&p.position===pos).length,4)});
 test("seeded legal picks and complete 63-game tournament",()=>{

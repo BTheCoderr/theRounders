@@ -6,6 +6,8 @@ import SeasonResults from "./SeasonResults";
 import PlayerCard from "./PlayerCard";
 import DraftRoulette from "./DraftRoulette";
 import ProgressionPanel from "./ProgressionPanel";
+import RestrictedChallenges from "./RestrictedChallenges";
+import {collectionKey,parseCollection,mergeCollection,discoveredPlayers} from "./catalog";
 import PlayerCatalog from "./PlayerCatalog";
 import LobbyNav from "./LobbyNav";
 import HallOfFame from "./HallOfFame";
@@ -27,6 +29,8 @@ type Run=SavedDraft&{attempt:number};
 const courtPositions=[["PG",50,77],["SG",19,49],["SF",81,49],["PF",31,22],["C",69,22]] as const;
 function initials(name:string){return name.split(" ").map(n=>n[0]).slice(0,2).join("")}
 export default function Draft(){
+ const [collection,setCollection]=useState<string[]>([]);const collectionRef=useRef<string[]>([]);
+ const discover=useCallback((ids:string[])=>{const next=mergeCollection(collectionRef.current,ids);collectionRef.current=next;setCollection(next);try{localStorage.setItem(collectionKey,JSON.stringify(next))}catch{/* session only */}},[]);
  const [audio,setAudio]=useState(false);
  useEffect(()=>{setAudio(soundEnabled())},[]);
  const [run,setRun]=useState<Run|null>(null);
@@ -58,6 +62,7 @@ export default function Draft(){
   try{
    const stored=parseDraft(window.localStorage.getItem(savedDraftKey));setPaused(stored);
    hallRef.current=rankLineups([...parseHall(window.localStorage.getItem(hallKey)),...historyRef.current]);setHall(hallRef.current);window.localStorage.setItem(hallKey,JSON.stringify(hallRef.current));
+   collectionRef.current=parseCollection(localStorage.getItem(collectionKey));discover([...discoveredPlayers([...historyRef.current,...hallRef.current])]);
    const saved=parseDynasty(window.localStorage.getItem(dynastyKey));
    const careers=rankDynasties([...parseDynastyHall(window.localStorage.getItem(dynastyHallKey)),...(saved?[saved]:[])]);setDynastyHall(careers);window.localStorage.setItem(dynastyHallKey,serializeDynastyHall(careers));
   }catch{setStorageStatus("Browser storage unavailable; saved drafts or Hall of Fame may not persist.")}
@@ -91,13 +96,14 @@ export default function Draft(){
  const saveResult=useCallback(()=>{
   if(!run||!result)return;
   const record:DraftRecord={id:[draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":"),mode:run.mode,day:run.day,wins:result.wins,overall:result.overall,champion:result.postseason.champion,defense:result.defense,players:run.roster.map(p=>p.name)};
+  discover(run.roster.map(p=>p.id));
   updateProgress(p=>draftReward(p,record));
   const updated=mergeRecord(historyRef.current,record);
   historyRef.current=updated;setHistory(updated);
   hallRef.current=rankLineups([...hallRef.current,record]);setHall(hallRef.current);
   try{window.localStorage.setItem(recordKey,JSON.stringify(updated));window.localStorage.setItem(hallKey,JSON.stringify(hallRef.current))}
   catch{setStorageStatus("Browser storage unavailable; records last for this session only.")}
- },[run,result,updateProgress]);
+ },[run,result,updateProgress,discover]);
  // Persist the completed lineup independently of the optional reveal animation.
  useEffect(()=>{if(done)saveResult()},[done,saveResult]);
  const persistDraft=useCallback((value:SavedDraft|null)=>{
@@ -168,9 +174,10 @@ export default function Draft(){
     {(launchModes.football||launchModes.college)&&<section className={styles.quickModes}>{launchModes.football&&<Link className={styles.secondary} href="/draft/football">Football draft →</Link>}{launchModes.college&&<Link className={styles.secondary} href="/draft/college">College tournament →</Link>}</section>}
     <details className={styles.howTo}><summary>How to play</summary><p>Choose a player for each of the five positions. Each draw has three choices and a featured franchise. Featured picks boost chemistry. You can reroll one draw per game. After your fifth pick, watch the season and playoffs unfold.</p></details>
    </div>
+   {tab==="play"&&<RestrictedChallenges onDiscover={discover}/>}
    <div hidden={tab!=="quiz"} className={styles.lobbyContent}><ProgressionPanel view="quiz" progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/></div>
    <div hidden={tab!=="rewards"} className={styles.lobbyContent}><ProgressionPanel view="rewards" progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/><section className={styles.career}><div className={styles.panelHead}><h2>Achievements</h2><span>{badges.filter(b=>b.earned).length}/{badges.length} EARNED</span></div><p className={styles.streakLine}>Daily streak: <b>{dailyStreak.current}</b> · Best: <b>{dailyStreak.best}</b> days (UTC)</p><div className={styles.badgeGrid}>{badges.map(b=><div key={b.id} className={styles.achievement+" "+(b.earned?styles.earned:"")}><span aria-hidden="true">{b.earned?"★":"◇"}</span><div><strong>{b.title}</strong><small>{b.description}</small></div><small>{b.earned?"Earned":"Locked"}</small></div>)}</div><p className={styles.hint}>Draft milestones use your most recent 200 lineups. Dynasty milestones use your saved reward history.</p></section></div>
-   <div hidden={tab!=="profile"} className={styles.lobbyContent}>{tab==="profile"&&<PlayerCatalog records={[...history,...hall]}/>}<section className={styles.career}><div className={styles.panelHead}><h2>Your profile</h2><span>THIS BROWSER</span></div><div className={styles.profileBand}><div><small>LEVEL {level.level}</small><strong>{level.rank}</strong></div><div><small>XP</small><strong>{progress.xp}</strong></div><div><small>COINS</small><strong>{progress.coins}</strong></div></div><p className={styles.hint}>Your career and rewards stay in this browser. No account needed.</p></section><section className={styles.career}><div className={styles.panelHead}><h2>Your career</h2><span>THIS BROWSER</span></div><div className={styles.careerGrid}><div><small>LINEUPS</small><strong>{stats.played}</strong></div><div><small>BEST WINS</small><strong>{stats.best??"—"}</strong></div><div><small>TITLES</small><strong>{stats.championships}</strong></div><div><small>DAILY BEST</small><strong>{stats.dailyBest??"—"}</strong></div></div><p className={styles.hint}>{storageStatus||"Saved on this browser, not synced. Up to 200 distinct completed lineups."}</p>{history.slice(0,5).map(r=><div className={styles.historyRow} key={r.id}><span>{r.mode==="daily"?"Daily":r.mode==="challenge"?"Challenge":"Classic"} · {r.day}</span><strong>{r.wins}–{82-r.wins}{r.champion?" · Champion":""}</strong></div>)}</section><HallOfFame records={hall} careers={dynastyHall}/></div>
+   <div hidden={tab!=="profile"} className={styles.lobbyContent}>{tab==="profile"&&<PlayerCatalog records={[...history,...hall]} collection={collection}/>}<section className={styles.career}><div className={styles.panelHead}><h2>Your profile</h2><span>THIS BROWSER</span></div><div className={styles.profileBand}><div><small>LEVEL {level.level}</small><strong>{level.rank}</strong></div><div><small>XP</small><strong>{progress.xp}</strong></div><div><small>COINS</small><strong>{progress.coins}</strong></div></div><p className={styles.hint}>Your career and rewards stay in this browser. No account needed.</p></section><section className={styles.career}><div className={styles.panelHead}><h2>Your career</h2><span>THIS BROWSER</span></div><div className={styles.careerGrid}><div><small>LINEUPS</small><strong>{stats.played}</strong></div><div><small>BEST WINS</small><strong>{stats.best??"—"}</strong></div><div><small>TITLES</small><strong>{stats.championships}</strong></div><div><small>DAILY BEST</small><strong>{stats.dailyBest??"—"}</strong></div></div><p className={styles.hint}>{storageStatus||"Saved on this browser, not synced. Up to 200 distinct completed lineups."}</p>{history.slice(0,5).map(r=><div className={styles.historyRow} key={r.id}><span>{r.mode==="daily"?"Daily":r.mode==="challenge"?"Challenge":"Classic"} · {r.day}</span><strong>{r.wins}–{82-r.wins}{r.champion?" · Champion":""}</strong></div>)}</section><HallOfFame records={hall} careers={dynastyHall}/></div>
   </div>:<>
   <header className={styles.inGameHeader}><div><p className={styles.kicker}>BASKETBALL DRAFT</p><h1>{done?"Your season":"Build your starting five"}</h1></div><button className={styles.back} onClick={exitDraft}>{done?"Exit draft":"Save & exit"}</button></header>
    <div className={styles.progress}><span>{run.mode==="daily"?"DAILY DRAFT":run.mode==="challenge"?"FRIEND CHALLENGE":"CLASSIC DRAFT"} / {done?"COMPLETE":"ROUND "+(round+1)+" OF 5"}</span><div aria-label={round+" of five players picked"}>{positions.map((pos,i)=><i key={pos} className={i<round?styles.filled:""}/>)}</div></div>
