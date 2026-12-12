@@ -4,6 +4,7 @@ on:
     paths:
       - 'native/app/draft/**'
       - 'native/tests/draft*.test.mjs'
+      - 'native/scripts/build-draft-static.mjs'
       - '.github/workflows/draft-checks.yml'
   push:
     branches:
@@ -19,3 +20,18 @@ jobs:
         with:
           node-version: '22'
       - run: node --experimental-strip-types --test native/tests/draft*.test.mjs
+  standalone-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node native/scripts/build-draft-static.mjs rounders-draft-dist
+        env:
+          DRAFT_BASE_PATH: /rounders-draft
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rounders-draft-static
+          path: rounders-draft-dist/
+          include-hidden-files: true
