@@ -148,7 +148,7 @@ export default function Draft(){
      {draw&&<DraftRoulette key={round+":"+run.rerollRound} era={draw.era} franchise={draw.franchise} seed={run.seed+round+(run.rerollRound===round?97:0)}/>}
      <p className={styles.hint}>Pick the featured franchise for +3 chemistry (max 100), or choose any wildcard. Matches: {matches}/5.</p>
      <div className={styles.cards}>{options.map(p=><PlayerCard key={p.id} player={p} featured={p.team===draw?.franchise} onPick={()=>pick(p)}/>)}</div><p className={styles.hint}>Choose a player. Offense alone won’t win every game.</p>
-    </section>:result&&<SeasonResults key={run.attempt} result={result} onFinish={saveResult} onShare={()=>share()} onChallenge={()=>share(true)} opponent={run.mode==="challenge"?opponent:null} onReplay={()=>start(run.mode)} copied={copied}/>} 
+    </section>:result&&<SeasonResults key={run.attempt} roster={run.roster} seed={run.seed} mode={run.mode} result={result} onFinish={saveResult} onShare={()=>share()} onChallenge={()=>share(true)} opponent={run.mode==="challenge"?opponent:null} onReplay={()=>start(run.mode)} copied={copied}/>} 
 
    </div><button className={styles.back} onClick={()=>{if(done||window.confirm("Leave this unfinished draft?")){setRun(null);setCopied("");setTab("play")}}}>← Return to game room</button>
   </>}
