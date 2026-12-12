@@ -1,3 +1,4 @@
+import {validDay} from "./clock.ts";
 import type {Dynasty} from "./dynasty.ts";
 import type {DraftRecord} from "./records.ts";
 export const progressionKey="rounders.draft.progression.v1";
@@ -43,7 +44,7 @@ export function draftReward(p:Progress,r:DraftRecord){
  return next;
 }
 export function quizReward(p:Progress,day:string,difficulty:string,correct:number){
- if(!["rookie","pro","legend"].includes(difficulty)||!int(correct,4)||!/^\d{4}-\d{2}-\d{2}$/.test(day))return p;
+ if(!["rookie","pro","legend"].includes(difficulty)||!int(correct,4)||!validDay(day))return p;
  const id="quiz:"+day+":"+difficulty;
  if(p.events.includes(id))return p;
  const multiplier=difficulty==="legend"?3:difficulty==="pro"?2:1;
