@@ -996,8 +996,18 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
  const probability=regularSeasonWinChance(ratings.overall,opponent,home);
  return random()<probability;
  });
+ // Separate random stream keeps existing seeded records and challenge codes stable.
+ const scoreRandom=rng(seed^0x6A09E667);
+ let streak=0;
+ const games=results.map((won,i)=>{
+  const pace=96+Math.floor(scoreRandom()*17);
+  const margin=1+Math.floor(scoreRandom()*18);
+  const points=pace+(won?margin:0),opponentPoints=pace+(won?0:margin);
+  streak=won?Math.max(0,streak)+1:Math.min(0,streak)-1;
+  return {number:i+1,home:i%2===0,won,points,opponentPoints,margin,streak,close:margin<=3};
+ });
  const wins=results.filter(Boolean).length;
- return {...ratings,matches,wins,losses:82-wins,results,postseason:playoffs(wins,ratings.overall,seed)};
+ return {...ratings,matches,wins,losses:82-wins,results,games,postseason:playoffs(wins,ratings.overall,seed)};
 }
 
 export const playoffRounds=["First round","Conference semifinals","Conference finals","Finals"] as const;
