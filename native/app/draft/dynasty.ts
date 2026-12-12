@@ -1,10 +1,11 @@
-import {players,positions,rng,grade,playoffs,playerRating,type Player,type Position} from "./engine.ts";
+import {players,positions,rng,grade,playoffs,playerRating,teamAwards,type Player,type Position} from "./engine.ts";
 export const dynastyKey="rounders.dynasty.v1";
 export const seasons=10;
 export const salaryCap=120;
 export const maxMoves=2;
 export type Contract={playerId:string;age:number;tenure:number;salary:number};
-export type Year={year:number;wins:number;losses:number;overall:number;champion:boolean;playoffRounds:number;missed:{playerId:string;games:number}[]};
+export type CareerLine={id:string;name:string;position:Position;games:number;points:number;rebounds:number;assists:number;steals:number;blocks:number};
+export type Year={stats:CareerLine[];year:number;wins:number;losses:number;overall:number;champion:boolean;playoffRounds:number;missed:{playerId:string;games:number}[]};
 export type Action={type:"season"}|{type:"sign";position:Position;playerId:string};
 export type Dynasty={seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
 const byId=new Map(players.map(p=>[p.id,p]));
@@ -68,7 +69,14 @@ export function playYear(d:Dynasty):Dynasty{
  }
  const injuryPenalty=missed.reduce((sum,m)=>sum+m.games,0)/82*3;
  const post=playoffs(wins,ratings.overall-injuryPenalty,seed);
- const year:Year={year:d.year,wins,losses:82-wins,overall:ratings.overall,champion:post.champion,playoffRounds:post.series.filter(s=>s.wins===4).length,missed};
+ // Independent stat stream preserves historical career results and v1 action replay.
+ const statsRandom=rng(seed^0x31D4A73B);
+ const stats=d.roster.map((contract,i)=>{
+  const p=activePlayer(contract),games=82-missed[i].games;
+  const total=(average:number)=>Math.round(games*average*(.9+statsRandom()*.2));
+  return {id:p.id,name:p.name,position:p.position,games,points:total(9+p.offense*.12+p.creation*.045),rebounds:total((p.position==="C"?10:p.position==="PF"?8:p.position==="SF"?5:3)*p.defense/85),assists:total((p.position==="PG"?9:p.position==="SG"?5:3)*p.creation/85),steals:total(p.defense/65),blocks:total(p.defense/(p.position==="C"||p.position==="PF"?48:140))};
+ });
+ const year:Year={stats,year:d.year,wins,losses:82-wins,overall:ratings.overall,champion:post.champion,playoffRounds:post.series.filter(s=>s.wins===4).length,missed};
  return {...d,year:d.year+1,moves:0,roster:d.roster.map(c=>({...c,age:c.age+1,tenure:c.tenure+1})),history:[...d.history,year],actions:[...d.actions,{type:"season"}]};
 }
 export function legacy(d:Dynasty){
@@ -92,4 +100,16 @@ export function parseDynasty(raw:string|null):Dynasty|null{
   }
   return d;
  }catch{return null}
+}
+
+export function careerLeaders(d:Dynasty){
+ const totals=new Map<string,CareerLine&{seasons:number;titles:number;mvpAwards:number}>();
+ for(const y of d.history){
+  const awards=teamAwards(y.stats.map(p=>({...p,points:p.points/p.games,rebounds:p.rebounds/p.games,assists:p.assists/p.games,steals:p.steals/p.games,blocks:p.blocks/p.games})));
+  for(const p of y.stats){
+   const old=totals.get(p.id)??{...p,games:0,points:0,rebounds:0,assists:0,steals:0,blocks:0,seasons:0,titles:0,mvpAwards:0};
+   totals.set(p.id,{...old,games:old.games+p.games,points:old.points+p.points,rebounds:old.rebounds+p.rebounds,assists:old.assists+p.assists,steals:old.steals+p.steals,blocks:old.blocks+p.blocks,seasons:old.seasons+1,titles:old.titles+Number(y.champion),mvpAwards:old.mvpAwards+Number(awards.mvp?.id===p.id)});
+  }
+ }
+ return [...totals.values()].sort((a,b)=>b.points-a.points||a.id.localeCompare(b.id));
 }

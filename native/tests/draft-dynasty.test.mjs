@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {positions} from "../app/draft/engine.ts";
-import {createDynasty,activePlayer,payroll,salaryCap,salary,market,sign,playYear,legacy,serializeDynasty,parseDynasty,seasons,maxMoves} from "../app/draft/dynasty.ts";
+import {createDynasty,activePlayer,payroll,salaryCap,salary,market,sign,playYear,legacy,careerLeaders,serializeDynasty,parseDynasty,seasons,maxMoves} from "../app/draft/dynasty.ts";
 test("every seed creates a valid affordable starting roster",()=>{
  for(let seed=0;seed<200;seed++){const d=createDynasty(seed);assert.deepEqual(d,createDynasty(seed));assert.equal(d.roster.length,5);assert.ok(payroll(d)<=salaryCap);assert.deepEqual(d.roster.map(c=>activePlayer(c).position),positions);assert.equal(new Set(d.roster.map(c=>c.playerId)).size,5)}
 });
@@ -30,3 +30,5 @@ test("ten-season career is deterministic, aging and injury counts are valid",()=
 test("malformed or impossible saves are rejected",()=>{
  for(const raw of ["{","null",JSON.stringify({version:0,seed:1,actions:[]}),JSON.stringify({version:1,seed:-1,actions:[]}),JSON.stringify({version:1,seed:1,actions:[{type:"sign",position:"PG",playerId:"fake"}]}),JSON.stringify({version:1,seed:1,actions:Array.from({length:11},()=>({type:"season"}))})])assert.equal(parseDynasty(raw),null);
 });
+
+test("career statistics honor availability, persist by replay and retain departed players",()=>{let d=createDynasty(17);d=playYear(d);const outgoing=d.roster[0].playerId;const p=market(d,"PG").find(p=>payroll(d)-d.roster[0].salary+salary(p)<=salaryCap);assert.ok(p);d=sign(d,"PG",p.id);d=playYear(d);for(const y of d.history)for(const l of y.stats){assert.equal(l.games,82-y.missed.find(m=>m.playerId===l.id).games);assert.ok(l.points>=0)}const leaders=careerLeaders(d);assert.ok(leaders.some(p=>p.id===outgoing));assert.equal(leaders.reduce((n,p)=>n+p.mvpAwards,0),2);assert.deepEqual(careerLeaders(parseDynasty(serializeDynasty(d))),leaders)});

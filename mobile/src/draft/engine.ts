@@ -1033,8 +1033,9 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
   const avg=(key:"points"|"rebounds"|"assists"|"steals"|"blocks")=>Math.round(lines.reduce((sum,l)=>sum+l[key],0)/82*10)/10;
   return {id:p.id,name:p.name,position:p.position,points:avg("points"),rebounds:avg("rebounds"),assists:avg("assists"),steals:avg("steals"),blocks:avg("blocks"),mvpGames:boxScores.filter(g=>g.mvp.id===p.id).length};
  });
+ const awards=teamAwards(seasonStats);
  const wins=results.filter(Boolean).length;
- return {...ratings,matches,wins,losses:82-wins,results,games,boxScores,seasonStats,postseason:playoffs(wins,ratings.overall,seed)};
+ return {...ratings,matches,wins,losses:82-wins,results,games,boxScores,seasonStats,awards,postseason:playoffs(wins,ratings.overall,seed)};
 }
 
 export const playoffRounds=["First round","Conference semifinals","Conference finals","Finals"] as const;
@@ -1076,4 +1077,9 @@ export function reelSequence(final:string,values:readonly string[],seed:number){
  const random=rng(seed^0x5EED);
  const frames=Array.from({length:6},()=>alternatives[Math.floor(random()*alternatives.length)]);
  return [...frames,final];
+}
+
+export function teamAwards<T extends {points:number;rebounds:number;assists:number;steals:number;blocks:number}>(lines:T[]){
+ const top=(score:(p:T)=>number)=>[...lines].sort((a,b)=>score(b)-score(a))[0];
+ return {mvp:top(p=>p.points+1.2*p.rebounds+1.5*p.assists+3*(p.steals+p.blocks)),defender:top(p=>p.steals*2+p.blocks*2+p.rebounds*.35),scorer:top(p=>p.points),playmaker:top(p=>p.assists)};
 }
