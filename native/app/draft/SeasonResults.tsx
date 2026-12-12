@@ -3,6 +3,7 @@ import {useEffect,useState,useRef} from "react";
 import {type simulate,type Player} from "./engine";
 import {playCue} from "./audio";
 import ScoutReport from "./ScoutReport";
+import GameBroadcast from "./GameBroadcast";
 import ClutchChallenge from "./ClutchChallenge";
 import LineupPoster from "./LineupPoster";
 import type {PosterMode} from "./poster";
@@ -11,6 +12,7 @@ import styles from "./draft.module.css";
 type Result=ReturnType<typeof simulate>;
 export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent,roster,seed,mode}:{roster:Player[];seed:number;mode:PosterMode;result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null}){
  const [played,setPlayed]=useState(0);
+ const [replay,setReplay]=useState<number|null>(null);
  const [speed,setSpeed]=useState(2);
  const complete=played===82;
  const lastPlayed=useRef(0);
@@ -19,10 +21,10 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  const box=played>0?result.boxScores[played-1]:null;
  useEffect(()=>{
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(complete||speed===0)return;
+  if(complete||speed===0||replay!==null)return;
   const timer=window.setInterval(()=>setPlayed(n=>Math.min(82,n+(reduced?82:1))),speed===1?600:speed===2?180:65);
   return ()=>window.clearInterval(timer);
- },[speed,complete]);
+ },[speed,complete,replay]);
  useEffect(()=>{if(complete)onFinish()},[complete,onFinish]);
  const wins=result.results.slice(0,played).filter(Boolean).length;
  const losses=played-wins;
@@ -35,6 +37,8 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
    <div style={{display:"grid",gap:3}}>{([["POINTS",game.points,game.opponentPoints],["TEAM RATING",result.overall,game.opponentRating]] as const).map(([label,a,b])=><div key={label} style={{display:"grid",gridTemplateColumns:"1fr 2fr 1fr",textAlign:"center",alignItems:"center",background:"#202b3a",border:"1px solid #ffffff24",padding:"6px 8px",color:"#f5f7fb",fontVariantNumeric:"tabular-nums"}}><strong>{a}</strong><small>{label}</small><strong>{b}</strong></div>)}</div>
    <p className={styles.hint}>{game.event} · {Math.abs(game.streak)} game {game.streak>0?"winning":"losing"} streak · Simulated final</p>
   </div>}
+  {game&&replay===null&&<button type="button" className={styles.secondary} onClick={()=>setReplay(game.number-1)}>Watch game replay →</button>}
+  {replay!==null&&<GameBroadcast key={replay} number={result.games[replay].number} points={result.games[replay].points} opponentPoints={result.games[replay].opponentPoints} seed={seed+replay} onClose={()=>setReplay(null)}/>}
   {box&&<div className={styles.statPanel}><h3>Player of the game</h3><strong>{box.mvp.name}</strong><p>{box.mvp.points} PTS · {box.mvp.rebounds} REB · {box.mvp.assists} AST</p><details><summary>Game {box.number} box score</summary><table className={styles.statTable}><thead><tr>{["Player","PTS","REB","AST","STL","BLK"].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead><tbody>{box.lines.map(p=><tr key={p.id}><th scope="row">{p.name}</th><td>{p.points}</td><td>{p.rebounds}</td><td>{p.assists}</td><td>{p.steals}</td><td>{p.blocks}</td></tr>)}</tbody></table></details></div>}
   {!complete&&<div className={styles.speedBar} role="group" aria-label="Simulation speed">{[0,1,2,3].map((v)=><button key={v} type="button" aria-pressed={speed===v} onClick={()=>setSpeed(v)}>{["Pause","1×","3×","9×"][v]}</button>)}</div>}
   {complete&&wins===82&&<div className={styles.perfectBanner} role="status"><strong>82–0. Perfection.</strong><span>Not a single regular-season loss. Share your legendary lineup.</span></div>}
