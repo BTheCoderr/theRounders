@@ -34,7 +34,7 @@ export default function DynastyPage(){
  return <main className={styles.shell}>
   <Link href="/draft" className={styles.back}>← Game room</Link>
   <header className={styles.hero}><div><p className={styles.kicker}>THE ROUNDERS / FRANCHISE MODE</p><h1>BUILD A<br/><em>DYNASTY.</em></h1><p>Ten seasons. Five roster slots. Earn XP and coins each season.</p></div><div className={styles.heroNumber} aria-hidden="true">10<span>SEASONS</span></div></header>
-  {!ready?<p>Loading career…</p>:!game?<section className={styles.mode}><h2>Take the front office</h2><p>Start with five historical players at fictional ages, manage a $120M fantasy cap and chase a decade of championships.</p><button className={styles.primary} onClick={()=>commit(createDynasty(randomSeed()))}>Start dynasty <span>→</span></button></section>:<>
+  {!ready?<p>Loading career…</p>:!game?<section className={styles.mode}><h2>Take the front office</h2><p>Start with five fictional players at fictional ages, manage a $120M fantasy cap and chase a decade of championships.</p><button className={styles.primary} onClick={()=>commit(createDynasty(randomSeed()))}>Start dynasty <span>→</span></button></section>:<>
    <div className={dStyles.summary}>
     <div><small>SEASON</small><strong>{complete?"10 / 10":game.year+" / 10"}</strong></div><div><small>TITLES</small><strong>{stats?.titles}</strong></div><div><small>LEGACY</small><strong>{stats?.score}</strong></div><div><small>TEAM OVR</small><strong>{rating}</strong></div>
    </div>
