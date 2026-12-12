@@ -1,8 +1,10 @@
 "use client";
 import {useState,useEffect,useRef,useMemo,useCallback} from "react";
 import SeasonResults from "./SeasonResults";
+import PlayerCard from "./PlayerCard";
+import DraftRoulette from "./DraftRoulette";
 import {career,mergeRecord,parseRecords,recordKey,type DraftRecord} from "./records";
-import {positions, offer, draftRound, franchiseNames, franchiseMatches, randomSeed, simulate, type Player} from "./engine";
+import {positions, offer, draftRound, draftRulesVersion, franchiseMatches, randomSeed, simulate, type Player} from "./engine";
 import styles from "./draft.module.css";
 
 type Run={seed:number;roster:Player[];rerollRound:number|null;day:string;mode:"classic"|"daily";attempt:number};
@@ -32,7 +34,7 @@ export default function Draft(){
  const result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound):null,[run,done]);
  const saveResult=useCallback(()=>{
   if(!run||!result)return;
-  const record:DraftRecord={id:[run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":"),mode:run.mode,day:run.day,wins:result.wins,overall:result.overall,champion:result.postseason.champion,players:run.roster.map(p=>p.name)};
+  const record:DraftRecord={id:[draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":"),mode:run.mode,day:run.day,wins:result.wins,overall:result.overall,champion:result.postseason.champion,players:run.roster.map(p=>p.name)};
   const updated=mergeRecord(historyRef.current,record);
   historyRef.current=updated;setHistory(updated);
   try{window.localStorage.setItem(recordKey,JSON.stringify(updated))}
@@ -76,8 +78,9 @@ export default function Draft(){
      </div>
     </section>
     {!done?<section className={styles.selection}><div className={styles.panelHead}><h2>Draft a {positions[round]}</h2><button className={styles.reroll} disabled={run.rerollRound!==null} onClick={reroll}>{run.rerollRound===null?"↻ Reroll draw":"Reroll used"}</button></div>
-     <div key={round+":"+run.rerollRound} className={styles.roulette} aria-live="polite"><div className={styles.era}><small>YOUR ERA</small><strong>{draw?.era}</strong></div><div className={styles.franchise}><div className={styles.reel} aria-hidden="true">{draw?.franchise}</div><div><small>FEATURED FRANCHISE</small><strong>{draw?franchiseNames[draw.franchise]:null}</strong></div></div></div><p className={styles.hint}>Pick the featured franchise for +3 chemistry (max 100), or choose any wildcard. Matches: {matches}/5.</p>
-     <div className={styles.cards}>{options.map(p=><button key={p.id} className={styles.player} onClick={()=>pick(p)}><div className={styles.avatar}>{initials(p.name)}</div><div className={styles.playerInfo}><strong>{p.name}</strong><small>{p.team} / {p.position} · {p.team===draw?.franchise?"FEATURED":"WILDCARD"}</small><div className={styles.mini}>OFF {p.offense} <span>DEF {p.defense}</span> <span>SPC {p.spacing}</span></div></div><span className={styles.pick}>+</span></button>)}</div><p className={styles.hint}>Choose a player. Offense alone won’t win every game.</p>
+     {draw&&<DraftRoulette key={round+":"+run.rerollRound} era={draw.era} franchise={draw.franchise} seed={run.seed+round+(run.rerollRound===round?97:0)}/>}
+     <p className={styles.hint}>Pick the featured franchise for +3 chemistry (max 100), or choose any wildcard. Matches: {matches}/5.</p>
+     <div className={styles.cards}>{options.map(p=><PlayerCard key={p.id} player={p} featured={p.team===draw?.franchise} onPick={()=>pick(p)}/>)}</div><p className={styles.hint}>Choose a player. Offense alone won’t win every game.</p>
     </section>:result&&<SeasonResults key={run.attempt} result={result} onFinish={saveResult} onShare={share} onReplay={()=>start(daily)} copied={copied}/>} 
 
    </div><button className={styles.back} onClick={()=>{setRun(null);setCopied("")}}>← Return to game room</button>
