@@ -1,13 +1,14 @@
 import data from "./historical.generated.ts";
-import {historicalEligible,type HistoricalCatalog} from "./historicalDraft.ts";
+import {simulatePossessions,type GamePlan} from "./possessions.ts";
+import {historicalEligible,type HistoricalCatalog,type HistoricalStats,type HistoricalTeam} from "./historicalDraft.ts";
 export const positions = ["PG","SG","SF","PF","C"] as const;
 export const legacyEras = ["1980s–90s","2000s","2010s–20s"] as const;
 export const eras = ["1946–1959","1960–1969","1970–1979","1980–1989","1990–1999","2000–2009","2010–2019","2020–2026"] as const;
 export type Position = typeof positions[number];
 export type Era = typeof eras[number];
 export type LegacyEra=typeof legacyEras[number];
-export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean};
-export const draftRulesVersion=9;
+export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats};
+export const draftRulesVersion=10;
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
 export const eraIdentity:Record<Era,{label:string;spacing:number;creation:number;defense:number}>={
@@ -70,45 +71,56 @@ export function regularSeasonWinChance(overall:number,opponent:number,home:boole
  const eliteBonus=2*Math.max(0,overall-84);
  return 1/(1+Math.exp(-(overall-opponent+(home?2:-2)+eliteBonus)/5));
 }
+const historicalOpponents=historical.teams??[];
+export function seasonEnvironment(roster:readonly Player[],year?:number){
+ const years=roster.map(p=>p.season??2000).sort((a,b)=>a-b);
+ const season=year??years[Math.floor(years.length/2)]??2000;
+ const available=historicalOpponents.filter(p=>p.season===season&&p.league==="NBA");
+ const alternatives=historicalOpponents.filter(p=>p.season===season);
+ const pool=available.length?available:alternatives.length?alternatives:historicalOpponents;
+ const pace=pool.length?pool.reduce((n,p)=>n+p.pace,0)/pool.length:98;
+ const threeRate=pool.length?pool.reduce((n,p)=>n+p.threeRate,0)/pool.length:.32;
+ return {season,pool,pace,threeRate};
+}
+export function historicalMatch(skills:{offense:number;defense:number;spacing:number;creation:number;overall:number},environment:ReturnType<typeof seasonEnvironment>,seed:number,home:boolean,plan:GamePlan="balanced",excludedTeam?:string){
+ const random=rng(seed^0xA271);
+ const pool=environment.pool.filter(p=>p.team!==excludedTeam);
+ const opponent:HistoricalTeam=pool[Math.floor(random()*pool.length)]??{team:"All-era opponent",season:environment.season,league:"NBA",offense:80,defense:80,spacing:80,creation:80,pace:98,threeRate:.32};
+ const opponentRating=Math.round(.32*opponent.offense+.30*opponent.defense+.20*opponent.spacing+.18*opponent.creation);
+ const game=simulatePossessions(skills,opponent,seed,plan,{pace:environment.pace,threeRate:environment.threeRate,homeEdge:home?2:-2,initialPlan:plan});
+ return {opponent,opponentRating,game};
+}
+function allocate(total:number,weights:number[]){
+ const sum=weights.reduce((a,b)=>a+b,0)||1;
+ const raw=weights.map(w=>total*w/sum),out=raw.map(Math.floor);
+ const order=raw.map((v,i)=>({i,f:v-out[i]})).sort((a,b)=>b.f-a.f||a.i-b.i);
+ const remainder=total-out.reduce((a,b)=>a+b,0);for(let i=0;i<remainder;i++)out[order[i].i]++
+ return out;
+}
 export function simulate(roster:Player[],seed:number,rerollRound:number|null=null){
  const base=grade(roster),matches=franchiseMatches(roster,seed,rerollRound);
  const chemistry=base.chemistry;
  const ratings={...base,chemistry,overall:Math.round(.32*base.offense+.30*base.defense+.15*base.spacing+.13*base.creation+.10*chemistry)};
- const random=rng(seed^0x51C0FFEE);
- const fixtures=Array.from({length:82},(_,i)=>{
- const opponent=70+random()*24;
- const home=i%2===0;
- const probability=regularSeasonWinChance(ratings.overall,opponent,home);
- return {opponent,probability,won:random()<probability};
- });
- const results=fixtures.map(g=>g.won);
- // Separate random stream keeps existing seeded records and challenge codes stable.
- const scoreRandom=rng(seed^0x6A09E667);
+ const environment=seasonEnvironment(roster);
  let streak=0;
- const games=results.map((won,i)=>{
-  const pace=96+Math.floor(scoreRandom()*17);
-  const margin=1+Math.floor(scoreRandom()*18);
-  const points=pace+(won?margin:0),opponentPoints=pace+(won?0:margin);
+ const games=Array.from({length:82},(_,i)=>{
+  const home=i%2===0;
+  const match=historicalMatch(ratings,environment,(seed+Math.imul(i+1,0x9E3779B1))>>>0,home);
+  const points=match.game.home.points,opponentPoints=match.game.away.points,won=points>opponentPoints,margin=Math.abs(points-opponentPoints);
   streak=won?Math.max(0,streak)+1:Math.min(0,streak)-1;
-  const chance=fixtures[i].probability;
+  const chance=regularSeasonWinChance(ratings.overall,match.opponentRating,home);
   const upset=won?chance<.35:chance>.65;
-  const event=upset?(won?'UPSET WIN':'UPSET LOSS'):margin<=3?'CLOSE FINISH':streak===10?'TEN STRAIGHT':streak===-5?'FIVE STRAIGHT LOSSES':margin>=15?(won?'STATEMENT WIN':'TOUGH LOSS'):won?'WIN':'LOSS';
-  return {number:i+1,home:i%2===0,won,points,opponentPoints,margin,streak,close:margin<=3,upset,event,opponentRating:Math.round(fixtures[i].opponent)};
+  const event=match.game.overtime?"OVERTIME":upset?(won?"UPSET WIN":"UPSET LOSS"):margin<=3?"CLOSE FINISH":streak===10?"TEN STRAIGHT":streak===-5?"FIVE STRAIGHT LOSSES":margin>=15?(won?"STATEMENT WIN":"TOUGH LOSS"):won?"WIN":"LOSS";
+  return {number:i+1,home,won,points,opponentPoints,margin,streak,close:margin<=3,upset,event,opponentRating:match.opponentRating,opponent:match.opponent.team,opponentSeason:match.opponent.season,frames:match.game.frames,teamStats:match.game.home,opponentStats:match.game.away,overtime:match.game.overtime};
  });
- // A separate stream keeps prior challenge outcomes and records compatible.
+ const results=games.map(g=>g.won);
  const statRandom=rng(seed^0x243F6A88);
  const boxScores=games.map(g=>{
-  const weights=roster.map(p=>Math.max(1,p.offense*.65+p.creation*.25+p.spacing*.10)*(.65+statRandom()*.7));
-  const total=weights.reduce((a,b)=>a+b,0);
-  const raw=weights.map(w=>g.points*w/total);
-  const points=raw.map(Math.floor);
-  const order=raw.map((v,i)=>({i,fraction:v-points[i]})).sort((a,b)=>b.fraction-a.fraction||a.i-b.i);
-  const remainder=g.points-points.reduce((a,b)=>a+b,0);
-  for(let i=0;i<remainder;i++)points[order[i].i]++;
-  const lines=roster.map((p,i)=>({id:p.id,name:p.name,position:p.position,points:points[i],
-   rebounds:Math.max(0,Math.round((p.position==="C"?10:p.position==="PF"?8:p.position==="SF"?5:3)*(p.defense/85)*(.45+statRandom()*1.1))),
-   assists:Math.max(0,Math.round((p.position==="PG"?9:p.position==="SG"?5:3)*(p.creation/85)*(.4+statRandom()*1.2))),
-   steals:Math.floor(statRandom()*p.defense/35),blocks:Math.floor(statRandom()*p.defense/(p.position==="C"||p.position==="PF"?27:70))}));
+  const weights=(key:keyof HistoricalStats,fallback:(p:Player)=>number)=>roster.map(p=>Math.max(.2,p.stats?.[key]??fallback(p))*(.65+statRandom()*.7));
+  const points=allocate(g.points,weights("points",p=>Math.max(1,(p.offense-45)/2)));
+  const rebounds=allocate(g.teamStats.oreb+g.teamStats.dreb,weights("rebounds",p=>p.position==="C"?10:p.position==="PF"?8:4));
+  const assists=allocate(Math.min(g.teamStats.fgm,Math.round(g.teamStats.fgm*.63)),weights("assists",p=>Math.max(1,(p.creation-50)/8)));
+  const lines=roster.map((p,i)=>({id:p.id,name:p.name,position:p.position,points:points[i],rebounds:rebounds[i],assists:assists[i],steals:Math.max(0,Math.round((p.stats?.steals??.8)*(.4+statRandom()*1.2))),blocks:Math.max(0,Math.round((p.stats?.blocks??(p.position==="C"?1:.3))*(.4+statRandom()*1.2)))}));
   const impact=(p:typeof lines[number])=>p.points+1.2*p.rebounds+1.5*p.assists+3*(p.steals+p.blocks);
   const mvp=[...lines].sort((a,b)=>impact(b)-impact(a))[0];
   return {number:g.number,lines,mvp};

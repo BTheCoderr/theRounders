@@ -16,6 +16,34 @@ def num(r,k):
 def main():
     teams={(r["season"],r["lg"],r["abbreviation"]):r["team"] for r in rows("Team Abbrev.csv")}
     careers={r["player_id"]:r for r in rows("Player Career Info.csv")}
+    team_games=list(rows("Team Stats Per Game.csv"))
+    opponent_games={(r["season"],r["lg"],r["abbreviation"]):r for r in rows("Opponent Stats Per Game.csv")}
+    team_groups=collections.defaultdict(list)
+    for r in team_games:
+        if r["playoffs"].upper()=="TRUE": continue
+        team_groups[(r["season"],r["lg"])].append(r)
+    profiles=[]
+    def average(rs,key,default):
+        values=[v for r in rs if (v:=num(r,key)) is not None]
+        return sum(values)/len(values) if values else default
+    def bound(n): return round(max(55,min(97,n)),1)
+    for (season,league),rs in team_groups.items():
+        league_pts=average(rs,"pts_per_game",100)
+        league_ast=average(rs,"ast_per_game",20)
+        for r in rs:
+            key=(season,league,r["abbreviation"])
+            if key not in teams: continue
+            opp=opponent_games.get(key,{})
+            fga=num(r,"fga_per_game") or 80
+            three=num(r,"x3pa_per_game")
+            pace=fga+.44*(num(r,"fta_per_game") or 20)-(num(r,"orb_per_game") or 10)+(num(r,"tov_per_game") or 14)
+            profiles.append({"team":teams[key],"season":int(season),"league":league,
+                "offense":bound(80+((num(r,"pts_per_game") or league_pts)-league_pts)*1.35),
+                "defense":bound(80+(league_pts-(num(opp,"opp_pts_per_game") or league_pts))*1.35),
+                "creation":bound(80+((num(r,"ast_per_game") or league_ast)-league_ast)*2),
+                "spacing":bound(70+((num(r,"x3p_percent") or .33)-.33)*130),
+                "pace":round(max(68,min(125,pace))),
+                "threeRate":round(three/fga,3) if three is not None else 0})
     groups=collections.defaultdict(list)
     rejected=collections.Counter()
     seen=set()
@@ -43,6 +71,7 @@ def main():
         steals,blocks=num(r,"stl_per_game"),num(r,"blk_per_game")
         if steals is not None and blocks is not None: fields["defense"]=steals+blocks
         item={"id":uid,"athleteId":r["player_id"],"name":r["player"],"season":int(r["season"]),"league":r["lg"],"team":teams[key],"teamName":teams[key],"position":pos,"careerPosition":career.get("pos"),"era":era,"games":num(r,"g"),"metrics":fields}
+        item["stats"]={"points":num(r,"pts_per_game"),"rebounds":num(r,"trb_per_game"),"assists":num(r,"ast_per_game"),"steals":steals,"blocks":blocks,"minutes":num(r,"mp_per_game")}
         catalog.append(item)
         for field,value in fields.items():
             if value is not None: groups[(r["season"],r["lg"],field)].append(value)
@@ -54,7 +83,7 @@ def main():
             # Subjective season-relative ratings, neutral when unrecorded.
             p[field]=round(55+44*(bisect.bisect_left(values,value)+bisect.bisect_right(values,value))/(2*len(values))) if value is not None and values else 70
     catalog.sort(key=lambda p:p["id"])
-    result={"source":"Sumitro Datta NBA ABA BAA Stats; underlying Basketball-Reference","distributionCleared":False,"players":catalog}
+    result={"source":"Sumitro Datta NBA ABA BAA Stats; underlying Basketball-Reference","distributionCleared":False,"players":catalog,"teams":profiles}
     payload=json.dumps(result,separators=(",",":"),ensure_ascii=False)
     for folder in (ROOT/"native"/"app"/"draft",ROOT/"mobile"/"src"/"draft"):
         out=folder/"historical.generated.ts"
