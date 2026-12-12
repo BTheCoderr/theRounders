@@ -1,3 +1,4 @@
+import {historicalTeamsForEra} from "./franchiseHistory.ts";
 export const positions = ["PG","SG","SF","PF","C"] as const;
 export const legacyEras = ["1980s–90s","2000s","2010s–20s"] as const;
 export const eras = ["1946–1959","1960–1969","1970–1979","1980–1989","1990–1999","2000–2009","2010–2019","2020–2026"] as const;
@@ -210,7 +211,7 @@ const expansion:Record<LegacyEra,Record<Position,Entry[]>> = {
     ]
   }
 };
-export const draftRulesVersion=6;
+export const draftRulesVersion=7;
 export const legacyPlayers:Player[] = legacyEras.flatMap(era=>positions.flatMap(position=>[...pool[era][position],...additional[era][position],...expansion[era][position]].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
@@ -245,7 +246,8 @@ export function draftRound(seed:number,round:number,rerolled=false){
  const position=positions[round];if(!position)return null;
  const random=rng((seed+Math.imul(round+1,2654435761))>>>0);
  const era=eras[(Math.floor(random()*eras.length)+(rerolled?1:0))%eras.length];
- const candidates=draftPools.get(era+":"+position)!;
+ const eligibleTeams=new Set(historicalTeamsForEra(era).map(t=>t.id));
+ const candidates=draftPools.get(era+":"+position)!.filter(p=>eligibleTeams.has(p.team));
  const teams=[...new Set(candidates.map(p=>p.team))];
  const franchise=teams[Math.floor(random()*teams.length)];
  const eligible=candidates.filter(p=>p.team===franchise);
