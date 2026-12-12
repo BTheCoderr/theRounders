@@ -56,6 +56,6 @@ def main():
     catalog.sort(key=lambda p:p["id"])
     result={"source":"Sumitro Datta NBA ABA BAA Stats; underlying Basketball-Reference","distributionCleared":False,"players":catalog}
     out=ROOT/"native"/"app"/"draft"/"historical.generated.ts"
-    out.write_text("// Generated catalog; do not edit.\\nexport default "+json.dumps(result,separators=(",",":"),ensure_ascii=False)+";\\n",encoding="utf-8")
+    out.write_text("// Generated catalog; do not edit.\nexport default "+json.dumps(result,separators=(",",":"),ensure_ascii=False)+";\n",encoding="utf-8")
     print(json.dumps({"rows":len(catalog),"athletes":len({p["athleteId"] for p in catalog}),"teams":len({p["teamName"] for p in catalog}),"missing_position":sum(p["position"] is None for p in catalog),"excluded":dict(rejected)},indent=2))
 if __name__=="__main__": main()
