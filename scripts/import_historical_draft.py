@@ -20,7 +20,6 @@ def main():
     opponent_games={(r["season"],r["lg"],r["abbreviation"]):r for r in rows("Opponent Stats Per Game.csv")}
     team_groups=collections.defaultdict(list)
     for r in team_games:
-        if r["playoffs"].upper()=="TRUE": continue
         team_groups[(r["season"],r["lg"])].append(r)
     profiles=[]
     def average(rs,key,default):
