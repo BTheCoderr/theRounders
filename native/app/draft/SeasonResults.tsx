@@ -16,6 +16,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  const lastPlayed=useRef(0);
  useEffect(()=>{const previous=lastPlayed.current;lastPlayed.current=played;if(played<=previous)return;if(played===82&&result.postseason.champion){playCue("champion");return}if(played-previous!==1||speed===3)return;const g=result.games[played-1];if(g)playCue(g.close?"close":g.won?"win":"loss")},[played,result,speed]);
  const game=played>0?result.games[played-1]:null;
+ const box=played>0?result.boxScores[played-1]:null;
  useEffect(()=>{
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(complete||speed===0)return;
@@ -29,6 +30,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
   <div className={styles.panelHead}><h2>{complete?"Season complete":"Simulating season"}</h2><span>{played}/82 GAMES</span></div>
   <div className={styles.record}><small>{complete?"FINAL RECORD":"LIVE RECORD"}</small><strong>{wins}<em>–</em>{losses}</strong><span>{complete?(wins===82?"Perfect season · 82–0":wins>=70?"Historic season":wins>=55?"Title contender":wins>=42?"Playoff season":"Missed playoffs"):"Your team is on the court"}</span></div>
   {game&&<div className={styles.liveBroadcast}><div className={styles.broadcastHead}><span>Game {game.number} · {game.home?"Home":"Away"}</span><span className={styles.broadcastEvent}>{game.event}</span></div><div className={styles.broadcastScore}><div><small>YOUR TEAM</small><strong>{game.points}</strong></div><b>–</b><div><small>OPPONENT</small><strong>{game.opponentPoints}</strong></div></div><p className={styles.hint}>{Math.abs(game.streak)} game {game.streak>0?"winning":"losing"} streak · Opponent {game.opponentRating} OVR · Simulated score</p></div>}
+  {box&&<div className={styles.statPanel}><h3>Player of the game</h3><strong>{box.mvp.name}</strong><p>{box.mvp.points} PTS · {box.mvp.rebounds} REB · {box.mvp.assists} AST</p><details><summary>Game {box.number} box score</summary><table className={styles.statTable}><thead><tr>{["Player","PTS","REB","AST","STL","BLK"].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead><tbody>{box.lines.map(p=><tr key={p.id}><th scope="row">{p.name}</th><td>{p.points}</td><td>{p.rebounds}</td><td>{p.assists}</td><td>{p.steals}</td><td>{p.blocks}</td></tr>)}</tbody></table></details></div>}
   {!complete&&<div className={styles.speedBar} role="group" aria-label="Simulation speed">{[0,1,2,3].map((v)=><button key={v} type="button" aria-pressed={speed===v} onClick={()=>setSpeed(v)}>{["Pause","1×","3×","9×"][v]}</button>)}</div>}
   {complete&&wins===82&&<div className={styles.perfectBanner} role="status"><strong>82–0. Perfection.</strong><span>Not a single regular-season loss. Share your legendary lineup.</span></div>}
   <div className={styles.gameGrid} aria-label={wins+" wins and "+losses+" losses"}>{result.results.map((won,i)=><i key={i} title={i<played?"Game "+(i+1)+": "+(won?"Win":"Loss"):"Game "+(i+1)+": Pending"} className={i>=played?styles.pending:won?styles.win:styles.loss}/>)}</div>
@@ -41,6 +43,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
    </div>
    <p className={styles.hint}>Featured franchise picks: {result.matches}/5. Chemistry bonus: up to {result.matches*3} points before the cap.</p>
    <ClutchChallenge result={result} seed={seed}/>
+   <div className={styles.statPanel}><h3>Season averages</h3><table className={styles.statTable}><thead><tr>{["Player","PTS","REB","AST","MVP"].map(x=><th key={x} scope="col">{x}</th>)}</tr></thead><tbody>{result.seasonStats.map(p=><tr key={p.id}><th scope="row">{p.name}</th><td>{p.points}</td><td>{p.rebounds}</td><td>{p.assists}</td><td>{p.mvpGames}</td></tr>)}</tbody></table></div>
    <ScoutReport result={result} seed={seed}/>
    <LineupPoster roster={roster} result={result} mode={mode}/>
    <button className={styles.primary} onClick={onChallenge}>Challenge a friend <span>↗</span></button><button className={styles.secondary} onClick={onShare}>Share my lineup <span>↗</span></button><div role="status" className={styles.hint}>{copied}</div><button className={styles.secondary} onClick={onReplay}>Draft again <span>↻</span></button>

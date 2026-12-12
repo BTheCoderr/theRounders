@@ -61,3 +61,16 @@
 .championshipReveal{position:relative;overflow:hidden;padding:22px 12px;background:radial-gradient(ellipse at 50% 0,#554329,#231f19 75%);animation:championIn .55s ease-out both}.championshipReveal>strong{display:block;font-size:clamp(1.3rem,5vw,2rem);letter-spacing:.04em}.championshipReveal>span{display:block;font-size:3rem;line-height:1.2;color:#f4b76e}.championshipReveal>small{display:block;margin-top:5px;letter-spacing:.02em;color:#f4ead8}
 @keyframes championIn{from{opacity:.45;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.revealCards>button,.championshipReveal{animation:none!important}}
+
+/* Consistent Draft surfaces across scouting, progression, trivia and legacy. */
+.shell :is(.career,.postseason,.scoutReport,.posterPanel,.hall,.clutchPanel,.friendEntry,.howTo,.quickMode,.profileShortcut,.booster,.spinPanel,.spinColumn,.challengePanel),.gameLobby :is(.career,.postseason,.scoutReport,.posterPanel,.hall,.clutchPanel,.friendEntry,.howTo,.quickMode,.profileShortcut,.booster,.spinPanel,.spinColumn,.challengePanel){background:#20241f;border-color:#505246;color:#f4ead8;border-radius:8px}
+.shell :is(.careerGrid,.profileBand)>div,.gameLobby :is(.careerGrid,.profileBand)>div{background:#111510;color:#f4ead8;border-radius:6px}
+.shell :is(.careerGrid,.profileBand) strong,.gameLobby :is(.careerGrid,.profileBand) strong{color:#f4b76e}
+.shell :is(.careerGrid,.profileBand) small,.gameLobby :is(.careerGrid,.profileBand) small{color:#c3b9a9}
+.shell :is(.achievement,.clutchCalls button,.quickIcon,.friendEntry input),.gameLobby :is(.achievement,.clutchCalls button,.quickIcon,.friendEntry input){background:#272c26;border-color:#505246;color:#f4ead8}
+.shell .answerCorrect,.gameLobby .answerCorrect{background:#173b2b;border-color:#68d6a1;color:#e1f9e8}
+.shell .answerSelected,.gameLobby .answerSelected{border-color:#f4b76e}
+.shell :is(.spinFrame,.scoutPick,.reroll,.back),.gameLobby :is(.spinFrame,.scoutPick,.reroll,.back){color:#f4b76e}
+.shell :is(.hint,.note),.gameLobby :is(.hint,.note){color:#c3b9a9}
+.statPanel{margin:16px 0;padding:14px;background:#20241f;border:1px solid #505246;border-radius:8px;color:#f4ead8}
+.statPanel h3{font-size:1.1rem;margin:0 0 10px}.statPanel p{color:#c3b9a9;font-size:.8rem}.statTable{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}.statTable th,.statTable td{text-align:right;padding:8px 3px;border-bottom:1px solid #505246}.statTable th:first-child,.statTable td:first-child{text-align:left;overflow-wrap:anywhere}.statTable th{color:#f4b76e;font-size:.68rem}.statPanel summary{cursor:pointer;font-weight:800;color:#f4b76e;min-height:44px;display:flex;align-items:center}

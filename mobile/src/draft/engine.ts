@@ -1010,8 +1010,31 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
   const event=upset?(won?'UPSET WIN':'UPSET LOSS'):margin<=3?'CLOSE FINISH':streak===10?'TEN STRAIGHT':streak===-5?'FIVE STRAIGHT LOSSES':margin>=15?(won?'STATEMENT WIN':'TOUGH LOSS'):won?'WIN':'LOSS';
   return {number:i+1,home:i%2===0,won,points,opponentPoints,margin,streak,close:margin<=3,upset,event,opponentRating:Math.round(fixtures[i].opponent)};
  });
+ // A separate stream keeps prior challenge outcomes and records compatible.
+ const statRandom=rng(seed^0x243F6A88);
+ const boxScores=games.map(g=>{
+  const weights=roster.map(p=>Math.max(1,p.offense*.65+p.creation*.25+p.spacing*.10)*(.65+statRandom()*.7));
+  const total=weights.reduce((a,b)=>a+b,0);
+  const raw=weights.map(w=>g.points*w/total);
+  const points=raw.map(Math.floor);
+  const order=raw.map((v,i)=>({i,fraction:v-points[i]})).sort((a,b)=>b.fraction-a.fraction||a.i-b.i);
+  const remainder=g.points-points.reduce((a,b)=>a+b,0);
+  for(let i=0;i<remainder;i++)points[order[i].i]++;
+  const lines=roster.map((p,i)=>({id:p.id,name:p.name,position:p.position,points:points[i],
+   rebounds:Math.max(0,Math.round((p.position==="C"?10:p.position==="PF"?8:p.position==="SF"?5:3)*(p.defense/85)*(.45+statRandom()*1.1))),
+   assists:Math.max(0,Math.round((p.position==="PG"?9:p.position==="SG"?5:3)*(p.creation/85)*(.4+statRandom()*1.2))),
+   steals:Math.floor(statRandom()*p.defense/35),blocks:Math.floor(statRandom()*p.defense/(p.position==="C"||p.position==="PF"?27:70))}));
+  const impact=(p:typeof lines[number])=>p.points+1.2*p.rebounds+1.5*p.assists+3*(p.steals+p.blocks);
+  const mvp=[...lines].sort((a,b)=>impact(b)-impact(a))[0];
+  return {number:g.number,lines,mvp};
+ });
+ const seasonStats=roster.map(p=>{
+  const lines=boxScores.flatMap(g=>g.lines.filter(l=>l.id===p.id));
+  const avg=(key:"points"|"rebounds"|"assists"|"steals"|"blocks")=>Math.round(lines.reduce((sum,l)=>sum+l[key],0)/82*10)/10;
+  return {id:p.id,name:p.name,position:p.position,points:avg("points"),rebounds:avg("rebounds"),assists:avg("assists"),steals:avg("steals"),blocks:avg("blocks"),mvpGames:boxScores.filter(g=>g.mvp.id===p.id).length};
+ });
  const wins=results.filter(Boolean).length;
- return {...ratings,matches,wins,losses:82-wins,results,games,postseason:playoffs(wins,ratings.overall,seed)};
+ return {...ratings,matches,wins,losses:82-wins,results,games,boxScores,seasonStats,postseason:playoffs(wins,ratings.overall,seed)};
 }
 
 export const playoffRounds=["First round","Conference semifinals","Conference finals","Finals"] as const;
