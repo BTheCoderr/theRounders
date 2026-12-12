@@ -425,10 +425,529 @@ const additional:Record<Era,Record<Position,Entry[]>> = {
     ]
   }
 };
-export const players:Player[] = eras.flatMap(era=>positions.flatMap(position=>[...pool[era][position],...additional[era][position]].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
+const expansion:Record<Era,Record<Position,Entry[]>> = {
+  "1980s–90s": {
+    "PG": [
+      [
+        "Tim Hardaway",
+        "GSW",
+        91,
+        76,
+        83,
+        93
+      ],
+      [
+        "Terry Porter",
+        "POR",
+        85,
+        80,
+        89,
+        86
+      ],
+      [
+        "Mookie Blaylock",
+        "ATL",
+        79,
+        93,
+        84,
+        86
+      ],
+      [
+        "Rod Strickland",
+        "WAS",
+        88,
+        75,
+        54,
+        94
+      ]
+    ],
+    "SG": [
+      [
+        "Jeff Hornacek",
+        "UTA",
+        85,
+        75,
+        95,
+        77
+      ],
+      [
+        "Rolando Blackman",
+        "DAL",
+        88,
+        78,
+        81,
+        69
+      ],
+      [
+        "Latrell Sprewell",
+        "GSW",
+        90,
+        85,
+        76,
+        77
+      ],
+      [
+        "Hersey Hawkins",
+        "PHI",
+        86,
+        83,
+        90,
+        73
+      ]
+    ],
+    "SF": [
+      [
+        "Alex English",
+        "DEN",
+        94,
+        67,
+        61,
+        74
+      ],
+      [
+        "Adrian Dantley",
+        "UTA",
+        95,
+        65,
+        53,
+        72
+      ],
+      [
+        "Mark Aguirre",
+        "DAL",
+        92,
+        70,
+        68,
+        74
+      ],
+      [
+        "Detlef Schrempf",
+        "SEA",
+        87,
+        73,
+        89,
+        82
+      ]
+    ],
+    "PF": [
+      [
+        "Larry Johnson",
+        "CHH",
+        90,
+        77,
+        70,
+        76
+      ],
+      [
+        "Horace Grant",
+        "CHI",
+        80,
+        90,
+        57,
+        55
+      ],
+      [
+        "Otis Thorpe",
+        "HOU",
+        83,
+        86,
+        40,
+        51
+      ],
+      [
+        "Charles Oakley",
+        "NYK",
+        74,
+        91,
+        49,
+        55
+      ]
+    ],
+    "C": [
+      [
+        "Dikembe Mutombo",
+        "DEN",
+        70,
+        99,
+        25,
+        41
+      ],
+      [
+        "Brad Daugherty",
+        "CLE",
+        89,
+        79,
+        49,
+        76
+      ],
+      [
+        "Rik Smits",
+        "IND",
+        88,
+        79,
+        60,
+        53
+      ],
+      [
+        "Vlade Divac",
+        "SAC",
+        84,
+        83,
+        60,
+        85
+      ]
+    ]
+  },
+  "2000s": {
+    "PG": [
+      [
+        "Mike Bibby",
+        "SAC",
+        86,
+        68,
+        89,
+        83
+      ],
+      [
+        "Andre Miller",
+        "PHI",
+        83,
+        74,
+        49,
+        91
+      ],
+      [
+        "Sam Cassell",
+        "MIN",
+        88,
+        71,
+        80,
+        90
+      ],
+      [
+        "Stephon Marbury",
+        "PHX",
+        94,
+        68,
+        80,
+        92
+      ]
+    ],
+    "SG": [
+      [
+        "Michael Redd",
+        "MIL",
+        93,
+        68,
+        96,
+        72
+      ],
+      [
+        "Jason Richardson",
+        "GSW",
+        88,
+        72,
+        87,
+        67
+      ],
+      [
+        "Richard Hamilton",
+        "DET",
+        89,
+        77,
+        82,
+        65
+      ],
+      [
+        "Joe Johnson",
+        "ATL",
+        91,
+        76,
+        86,
+        86
+      ]
+    ],
+    "SF": [
+      [
+        "Ron Artest",
+        "IND",
+        85,
+        98,
+        77,
+        70
+      ],
+      [
+        "Tayshaun Prince",
+        "DET",
+        79,
+        94,
+        76,
+        66
+      ],
+      [
+        "Gerald Wallace",
+        "CHA",
+        85,
+        91,
+        63,
+        64
+      ],
+      [
+        "Luol Deng",
+        "CHI",
+        85,
+        90,
+        77,
+        62
+      ]
+    ],
+    "PF": [
+      [
+        "Rasheed Wallace",
+        "DET",
+        85,
+        95,
+        85,
+        68
+      ],
+      [
+        "Elton Brand",
+        "LAC",
+        93,
+        89,
+        48,
+        63
+      ],
+      [
+        "Antawn Jamison",
+        "WAS",
+        89,
+        65,
+        79,
+        62
+      ],
+      [
+        "Carlos Boozer",
+        "UTA",
+        90,
+        70,
+        48,
+        61
+      ]
+    ],
+    "C": [
+      [
+        "Zydrunas Ilgauskas",
+        "CLE",
+        85,
+        81,
+        64,
+        51
+      ],
+      [
+        "Mehmet Okur",
+        "UTA",
+        85,
+        72,
+        92,
+        57
+      ],
+      [
+        "Tyson Chandler",
+        "NOH",
+        77,
+        94,
+        26,
+        45
+      ],
+      [
+        "Jermaine O'Neal",
+        "IND",
+        93,
+        94,
+        45,
+        58
+      ]
+    ]
+  },
+  "2010s–20s": {
+    "PG": [
+      [
+        "John Wall",
+        "WAS",
+        91,
+        81,
+        67,
+        96
+      ],
+      [
+        "Kyle Lowry",
+        "TOR",
+        88,
+        85,
+        90,
+        90
+      ],
+      [
+        "Kemba Walker",
+        "CHA",
+        92,
+        64,
+        88,
+        86
+      ],
+      [
+        "Jrue Holiday",
+        "MIL",
+        85,
+        97,
+        87,
+        85
+      ]
+    ],
+    "SG": [
+      [
+        "CJ McCollum",
+        "POR",
+        91,
+        68,
+        93,
+        83
+      ],
+      [
+        "DeMar DeRozan",
+        "TOR",
+        96,
+        70,
+        53,
+        88
+      ],
+      [
+        "Zach LaVine",
+        "CHI",
+        94,
+        66,
+        88,
+        80
+      ],
+      [
+        "Anthony Edwards",
+        "MIN",
+        96,
+        84,
+        87,
+        82
+      ]
+    ],
+    "SF": [
+      [
+        "Gordon Hayward",
+        "UTA",
+        91,
+        79,
+        88,
+        83
+      ],
+      [
+        "Rudy Gay",
+        "MEM",
+        87,
+        76,
+        75,
+        69
+      ],
+      [
+        "Mikal Bridges",
+        "PHX",
+        83,
+        92,
+        87,
+        67
+      ],
+      [
+        "Brandon Ingram",
+        "NOP",
+        93,
+        72,
+        84,
+        86
+      ]
+    ],
+    "PF": [
+      [
+        "Kevin Love",
+        "MIN",
+        94,
+        70,
+        92,
+        76
+      ],
+      [
+        "Paul Millsap",
+        "ATL",
+        86,
+        91,
+        76,
+        74
+      ],
+      [
+        "Serge Ibaka",
+        "OKC",
+        79,
+        93,
+        72,
+        51
+      ],
+      [
+        "Jaren Jackson Jr.",
+        "MEM",
+        87,
+        97,
+        84,
+        54
+      ]
+    ],
+    "C": [
+      [
+        "Brook Lopez",
+        "MIL",
+        85,
+        94,
+        89,
+        52
+      ],
+      [
+        "Al Horford",
+        "ATL",
+        85,
+        89,
+        77,
+        81
+      ],
+      [
+        "Andre Drummond",
+        "DET",
+        81,
+        84,
+        20,
+        44
+      ],
+      [
+        "DeAndre Jordan",
+        "LAC",
+        78,
+        91,
+        20,
+        42
+      ]
+    ]
+  }
+};
+export const draftRulesVersion=3;
+export const players:Player[] = eras.flatMap(era=>positions.flatMap(position=>[...pool[era][position],...additional[era][position],...expansion[era][position]].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
-export const franchiseNames:Record<string,string>={LAL:"Los Angeles Lakers",UTA:"Utah Jazz",DET:"Detroit Pistons",CHI:"Chicago Bulls",POR:"Portland Trail Blazers",IND:"Indiana Pacers",BOS:"Boston Celtics",ATL:"Atlanta Hawks",PHX:"Phoenix Suns",HOU:"Houston Rockets",SAS:"San Antonio Spurs",NYK:"New York Knicks",NJN:"New Jersey Nets",MIA:"Miami Heat",SEA:"Seattle SuperSonics",ORL:"Orlando Magic",DEN:"Denver Nuggets",MIN:"Minnesota Timberwolves",DAL:"Dallas Mavericks",GSW:"Golden State Warriors",LAC:"Los Angeles Clippers",CLE:"Cleveland Cavaliers",OKC:"Oklahoma City Thunder",TOR:"Toronto Raptors",MIL:"Milwaukee Bucks",PHI:"Philadelphia 76ers",SAC:"Sacramento Kings",WAS:"Washington Wizards",MEM:"Memphis Grizzlies"};
+export const franchiseNames:Record<string,string>={LAL:"Los Angeles Lakers",UTA:"Utah Jazz",DET:"Detroit Pistons",CHI:"Chicago Bulls",POR:"Portland Trail Blazers",IND:"Indiana Pacers",BOS:"Boston Celtics",ATL:"Atlanta Hawks",PHX:"Phoenix Suns",HOU:"Houston Rockets",SAS:"San Antonio Spurs",NYK:"New York Knicks",NJN:"New Jersey Nets",MIA:"Miami Heat",SEA:"Seattle SuperSonics",ORL:"Orlando Magic",DEN:"Denver Nuggets",MIN:"Minnesota Timberwolves",DAL:"Dallas Mavericks",GSW:"Golden State Warriors",LAC:"Los Angeles Clippers",CLE:"Cleveland Cavaliers",OKC:"Oklahoma City Thunder",TOR:"Toronto Raptors",MIL:"Milwaukee Bucks",PHI:"Philadelphia 76ers",SAC:"Sacramento Kings",WAS:"Washington Wizards",MEM:"Memphis Grizzlies",CHH:"Charlotte Hornets (1988–2002)",CHA:"Charlotte Bobcats / Hornets",NOH:"New Orleans Hornets",NOP:"New Orleans Pelicans"};
 export function draftRound(seed:number,round:number,rerolled=false){
  const position=positions[round];if(!position)return null;
  const random=rng((seed+Math.imul(round+1,2654435761))>>>0);
@@ -497,4 +1016,21 @@ export function playoffs(regularWins:number,overall:number,seed:number){
   if(losses===4)break;
  }
  return {qualified:true,champion:series.length===4&&series[3].wins===4,series};
+}
+
+export function playerRating(p:Player){return Math.round(.36*p.offense+.30*p.defense+.18*p.spacing+.16*p.creation)}
+export function playerArchetype(p:Player){
+ if(p.offense>=90&&p.defense>=90)return "Two-way star";
+ if(p.spacing>=92)return "Sharpshooter";
+ if(p.creation>=91)return "Floor general";
+ if(p.defense>=92)return "Defensive anchor";
+ if(p.offense>=90)return "Scoring threat";
+ return "Versatile rotation";
+}
+export function reelSequence(final:string,values:readonly string[],seed:number){
+ const alternatives=values.filter(v=>v!==final);
+ if(!alternatives.length)return [final];
+ const random=rng(seed^0x5EED);
+ const frames=Array.from({length:6},()=>alternatives[Math.floor(random()*alternatives.length)]);
+ return [...frames,final];
 }

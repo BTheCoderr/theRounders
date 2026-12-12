@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {positions,players,offer,simulate,grade,draftRound,franchiseNames,franchiseMatches,playoffs} from "../app/draft/engine.ts";
-test("90 unique players and complete position coverage",()=>{
- assert.equal(players.length,90);assert.equal(new Set(players.map(p=>p.id)).size,90);
+import {positions,players,offer,simulate,grade,draftRound,franchiseNames,franchiseMatches,playoffs,playerRating,playerArchetype,reelSequence} from "../app/draft/engine.ts";
+test("150 unique players and complete position coverage",()=>{
+ assert.equal(players.length,150);assert.equal(new Set(players.map(p=>p.id)).size,150);
  for(let seed=0;seed<100;seed++)for(let i=0;i<5;i++){
   const normal=offer(seed,i),rerolled=offer(seed,i,true);
   assert.equal(normal.length,3);assert.equal(rerolled.length,3);
@@ -63,5 +63,23 @@ test("playoffs qualify at 42 wins and stop at elimination",()=>{
    if(i<p.series.length-1)assert.equal(s.wins,4);
   }
   assert.equal(p.champion,p.series.length===4&&p.series[3].wins===4);
+ }
+});
+
+test("expanded roster has balanced slots, valid teams and bounded game ratings",()=>{
+ for(const p of players){
+  assert.ok(franchiseNames[p.team],p.team);assert.ok(playerRating(p)>=0&&playerRating(p)<=100);assert.ok(playerArchetype(p));
+  for(const k of ["offense","defense","spacing","creation"])assert.ok(p[k]>=0&&p[k]<=100);
+ }
+ const eras=[...new Set(players.map(p=>p.era))];
+ for(const era of eras)for(const pos of positions)assert.equal(players.filter(p=>p.era===era&&p.position===pos).length,10);
+});
+test("roulette animation always ends at the actual deterministic draw",()=>{
+ const values=["A","B","C"];
+ for(let seed=0;seed<100;seed++){
+  const frames=reelSequence("B",values,seed);
+  assert.equal(frames.length,7);assert.equal(frames.at(-1),"B");
+  assert.ok(frames.slice(0,-1).every(x=>x!=="B"&&values.includes(x)));
+  assert.deepEqual(frames,reelSequence("B",values,seed));
  }
 });
