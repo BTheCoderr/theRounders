@@ -10,18 +10,23 @@ import styles from "./draft.module.css";
 type Result=ReturnType<typeof simulate>;
 export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent,roster,seed,mode}:{roster:Player[];seed:number;mode:PosterMode;result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null}){
  const [played,setPlayed]=useState(0);
+ const [speed,setSpeed]=useState(2);
  const complete=played===82;
+ const game=played>0?result.games[played-1]:null;
  useEffect(()=>{
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const timer=window.setInterval(()=>setPlayed(n=>Math.min(82,n+(reduced?82:2))),70);
+  if(complete||speed===0)return;
+  const timer=window.setInterval(()=>setPlayed(n=>Math.min(82,n+(reduced?82:1))),speed===1?600:speed===2?180:65);
   return ()=>window.clearInterval(timer);
- },[]);
+ },[speed,complete]);
  useEffect(()=>{if(complete)onFinish()},[complete,onFinish]);
  const wins=result.results.slice(0,played).filter(Boolean).length;
  const losses=played-wins;
  return <section className={styles.selection} aria-label="Season results">
   <div className={styles.panelHead}><h2>{complete?"Season complete":"Simulating season"}</h2><span>{played}/82 GAMES</span></div>
   <div className={styles.record}><small>{complete?"FINAL RECORD":"LIVE RECORD"}</small><strong>{wins}<em>–</em>{losses}</strong><span>{complete?(wins===82?"Perfect season · 82–0":wins>=70?"Historic season":wins>=55?"Title contender":wins>=42?"Playoff season":"Missed playoffs"):"Your team is on the court"}</span></div>
+  {game&&<div className={styles.challengePanel}><div className={styles.panelHead}><h2>Game {game.number} · {game.home?"Home":"Away"}</h2><span>{game.close?"CLOSE FINISH":game.won?"WIN":"LOSS"}</span></div><div className={styles.versus}><div><small>YOUR TEAM</small><strong>{game.points}</strong></div><b>–</b><div><small>OPPONENT</small><strong>{game.opponentPoints}</strong></div></div><p className={styles.hint}>{Math.abs(game.streak)} game {game.streak>0?"winning":"losing"} streak · Simulated score</p></div>}
+  {!complete&&<div role="group" aria-label="Simulation speed">{[0,1,2,3].map((v)=><button key={v} type="button" className={styles.secondary} aria-pressed={speed===v} onClick={()=>setSpeed(v)}>{["Pause","1×","3×","9×"][v]}</button>)}</div>}
   {complete&&wins===82&&<div className={styles.perfectBanner} role="status"><strong>82–0. Perfection.</strong><span>Not a single regular-season loss. Share your legendary lineup.</span></div>}
   <div className={styles.gameGrid} aria-label={wins+" wins and "+losses+" losses"}>{result.results.map((won,i)=><i key={i} title={i<played?"Game "+(i+1)+": "+(won?"Win":"Loss"):"Game "+(i+1)+": Pending"} className={i>=played?styles.pending:won?styles.win:styles.loss}/>)}</div>
   {!complete?<button className={styles.secondary} onClick={()=>setPlayed(82)}>Skip animation <span>→</span></button>:<>
