@@ -2,14 +2,16 @@
 """Build a historical development catalog from the locally supplied archive.
 No network calls. Do not distribute generated data until rights are cleared.
 """
-import csv, json, pathlib, collections
+import csv, json, pathlib, collections, math
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 ARCHIVE=ROOT/"archive"
 def rows(name):
     with (ARCHIVE/name).open(encoding="utf-8-sig",newline="") as f:
         yield from csv.DictReader(f)
 def num(r,k):
-    try: return float(r[k])
+    try:
+        value=float(r[k])
+        return value if math.isfinite(value) else None
     except (ValueError,KeyError,TypeError): return None
 def main():
     teams={(r["season"],r["lg"],r["abbreviation"]):r["team"] for r in rows("Team Abbrev.csv")}
@@ -40,7 +42,7 @@ def main():
         fields={"offense":num(r,"pts_per_game"),"defense":None,"spacing":num(r,"x3p_percent"),"creation":num(r,"ast_per_game")}
         steals,blocks=num(r,"stl_per_game"),num(r,"blk_per_game")
         if steals is not None and blocks is not None: fields["defense"]=steals+blocks
-        item={"id":uid,"athleteId":r["player_id"],"name":r["player"],"season":int(r["season"]),"league":r["lg"],"team":r["lg"]+":"+r["team"],"teamName":teams[key],"position":pos,"careerPosition":career.get("pos"),"era":era,"games":num(r,"g"),"metrics":fields}
+        item={"id":uid,"athleteId":r["player_id"],"name":r["player"],"season":int(r["season"]),"league":r["lg"],"team":teams[key],"teamName":teams[key],"position":pos,"careerPosition":career.get("pos"),"era":era,"games":num(r,"g"),"metrics":fields}
         catalog.append(item)
         for field,value in fields.items():
             if value is not None: groups[(r["season"],r["lg"],field)].append(value)
@@ -53,7 +55,7 @@ def main():
             p[field]=round(55+44*(bisect.bisect_left(values,value)+bisect.bisect_right(values,value))/(2*len(values))) if value is not None and values else 70
     catalog.sort(key=lambda p:p["id"])
     result={"source":"Sumitro Datta NBA ABA BAA Stats; underlying Basketball-Reference","distributionCleared":False,"players":catalog}
-    out=ROOT/"native"/"app"/"draft"/"historical.generated.json"
-    out.write_text(json.dumps(result,separators=(",",":"),ensure_ascii=False),encoding="utf-8")
+    out=ROOT/"native"/"app"/"draft"/"historical.generated.ts"
+    out.write_text("// Generated catalog; do not edit.\\nexport default "+json.dumps(result,separators=(",",":"),ensure_ascii=False)+";\\n",encoding="utf-8")
     print(json.dumps({"rows":len(catalog),"athletes":len({p["athleteId"] for p in catalog}),"teams":len({p["teamName"] for p in catalog}),"missing_position":sum(p["position"] is None for p in catalog),"excluded":dict(rejected)},indent=2))
 if __name__=="__main__": main()
