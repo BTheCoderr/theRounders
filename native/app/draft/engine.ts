@@ -1,10 +1,10 @@
 export const positions = ["PG","SG","SF","PF","C"] as const;
-const legacyEras = ["1980s–90s","2000s","2010s–20s"] as const;
+export const legacyEras = ["1980s–90s","2000s","2010s–20s"] as const;
 export const eras = ["1946–1959","1960–1969","1970–1979","1980–1989","1990–1999","2000–2009","2010–2019","2020–2026"] as const;
 export type Position = typeof positions[number];
 export type Era = typeof eras[number];
-type LegacyEra=typeof legacyEras[number];
-export type Player = {id:string; name:string; team:string; position:Position; era:Era; offense:number; defense:number; spacing:number; creation:number};
+export type LegacyEra=typeof legacyEras[number];
+export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number};
 type Entry = [string,string,number,number,number,number];
 const pool: Record<LegacyEra, Record<Position, Entry[]>> = {
  "1980s–90s":{
