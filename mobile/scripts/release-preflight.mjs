@@ -53,6 +53,7 @@ if (typeof app.icon === "string" && app.icon.trim()) {
   }
 }
 check(approvedIconMatches, "Expo icon is the exact approved sports-R artwork (SHA-256)");
+check(eas.build?.production?.ios?.image === "macos-sequoia-15.6-xcode-26.0", "Production build uses the SDK 54 Xcode 26 image");
 check(eas.build?.production?.distribution === "store", "Production EAS build uses App Store distribution");
 check(eas.build?.production?.environment === "production", "Production build reads Expo production environment");
 if (submit) {
