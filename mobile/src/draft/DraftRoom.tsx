@@ -1,4 +1,6 @@
-import {catalogPlayers,catalogFilters,discoveredPlayers,emptyFilter,rarity,signature} from "./catalog";
+import {restrictedOffer,restrictedPick,restrictedResult,finishRestricted,type RestrictedRun,type Restriction} from "./restricted";
+import {eras,franchiseNames} from "./engine";
+import {mergeCollection,catalogPlayers,catalogFilters,discoveredPlayers,emptyFilter,rarity,signature} from "./catalog";
 import {useDraftAudio} from "./audio";
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import {AccessibilityInfo,Alert,Animated,Vibration,Pressable,ScrollView,Share,StyleSheet,Text,TextInput,View} from "react-native";
@@ -39,6 +41,7 @@ export default function DraftRoom(){
  useEffect(()=>{if(tab!=="result"||played>=82||speed===0)return;const timer=setInterval(()=>setPlayed(n=>Math.min(82,n+(reduceMotion?82:1))),speed===1?600:speed===2?180:65);return()=>clearInterval(timer)},[tab,played,speed,reduceMotion]);
  const audio=useDraftAudio(tab==="result"&&played<82&&speed!==0);
  const audioFrame=useRef(82);
+ const [restricted,setRestricted]=useState<RestrictedRun|null>(null),[kind,setKind]=useState<Restriction["kind"]>("era"),[poolIndex,setPoolIndex]=useState(0);
  const [catalogFilter,setCatalogFilter]=useState(emptyFilter),[catalogLimit,setCatalogLimit]=useState(20);
  const [strategy,setStrategy]=useState<Strategy>("balanced");
  const [friend,setFriend]=useState(""),[position,setPosition]=useState<(typeof positions)[number]>("PG");
@@ -49,7 +52,7 @@ export default function DraftRoom(){
   const begin=()=>{const date=utcDay();setDay(date);commit(old=>({...old,run:{seed:mode==="challenge"?opponent!.seed:mode==="daily"?Number(date.replaceAll("-","")):randomSeed(),roster:[],rerollRound:null,day:date,mode,opponent}}));setClutch(null);setTab("draft")};
   if(ref.current.run&&ref.current.run.roster.length<5)Alert.alert("Replace saved draft?","Your completed records will remain.",[{text:"Cancel",style:"cancel"},{text:"Replace",onPress:begin}]);else begin()
  }
- const foundPlayers=useMemo(()=>discoveredPlayers([...save.history,...save.hall]),[save.history,save.hall]);
+ const foundPlayers=useMemo(()=>new Set([...discoveredPlayers([...save.history,...save.hall]),...save.collection]),[save.history,save.hall,save.collection]);
  const catalogRows=useMemo(()=>tab==="profile"?catalogPlayers(catalogFilter,foundPlayers):[],[tab,catalogFilter,foundPlayers]);
  const run=save.run,round=run?.roster.length??0,done=round===5,draw=run&&!done?draftRound(run.seed,round,run.rerollRound===round):null,result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound):null,[run,done]);
  function pick(p:Player){
@@ -61,7 +64,7 @@ export default function DraftRoom(){
   if(next.roster.length<5){commit(s=>({...s,run:next}));return}
   const r=simulate(next.roster,next.seed,next.rerollRound);
   const record:DraftRecord={id:[draftRulesVersion,next.mode,next.seed,next.rerollRound,...next.roster.map(p=>p.id)].join(":"),mode:next.mode,day:next.day,wins:r.wins,overall:r.overall,champion:r.postseason.champion,defense:r.defense,players:next.roster.map(p=>p.name)};
-  commit(s=>({...s,run:next,history:mergeRecord(s.history,record),hall:rankLineups([...s.hall,record]),progress:draftReward(s.progress,record)}));setClutch(null);setPlayed(0);setSpeed(2);setTab("result")
+  commit(s=>({...s,run:next,collection:mergeCollection(s.collection,next.roster.map(p=>p.id)),history:mergeRecord(s.history,record),hall:rankLineups([...s.hall,record]),progress:draftReward(s.progress,record)}));setClutch(null);setPlayed(0);setSpeed(2);setTab("result")
  }
  function join(){let code=friend.trim();try{code=new URL(code).searchParams.get("challenge")??""}catch{}const c=decodeChallenge(code);if(!c){Alert.alert("Invalid challenge","Paste a current Rounders challenge code or link.");return}start("challenge",c)}
  async function share(challenge=false){if(!run||!result)return;try{await Share.share({message:["ROUNDERS DRAFT",result.wins+"–"+result.losses+" · "+result.overall+" team grade",result.postseason.champion?"CHAMPIONS":"",...run.roster.map(p=>p.position+" · "+p.name),challenge?"Challenge code: "+encodeChallenge(run.seed,run.rerollRound,run.roster):"Draft. Compete. Build your legacy."].filter(Boolean).join("\n")})}catch{setStatus("Sharing unavailable.")}}
@@ -77,6 +80,7 @@ export default function DraftRoom(){
  <View style={s.nav}>{(["play","quiz","rewards","profile"] as const).map(t=><Pressable key={t} accessibilityRole="button" accessibilityState={{selected:t===tab}} onPress={()=>setTab(t)} style={[s.navItem,t===tab&&s.navSelected]}><Text style={[s.navText,t===tab&&{color:palette.dark}]}>{t==="quiz"?"Hoop IQ":t==="play"?"Play":t==="rewards"?"Rewards":"Profile"}</Text></Pressable>)}</View>
  {!ready?<Text style={s.muted}>Loading saved game…</Text>:<>
  {tab==="play"&&<>
+ <Panel><Label>ERA & FRANCHISE CHALLENGES</Label><Text style={s.muted}>Separate records · no Classic rewards</Text>{!restricted?<><Button secondary label={kind==="era"?"Era challenge":"Franchise challenge"} onPress={()=>{setKind(k=>k==="era"?"franchise":"era");setPoolIndex(0)}}/><Button secondary label={(kind==="era"?eras[poolIndex]:Object.values(franchiseNames)[poolIndex])+" · Tap to cycle"} onPress={()=>setPoolIndex(i=>(i+1)%(kind==="era"?eras.length:Object.keys(franchiseNames).length))}/><Button label="Start restricted draft" onPress={()=>setRestricted({seed:randomSeed(),restriction:{kind,value:kind==="era"?eras[poolIndex]:Object.keys(franchiseNames)[poolIndex]},ids:[]})}/></>:restricted.ids.length===5?<><Text style={s.h2}>{restrictedResult(restricted)?.wins} wins {restrictedResult(restricted)?.postseason.champion?"· Champion":""}</Text><Button secondary label="New challenge" onPress={()=>setRestricted(null)}/></>:<><Label>PICK {restricted.ids.length+1}/5</Label>{restrictedOffer(restricted).map(p=><Button key={p.id} secondary label={p.name+" · "+playerRating(p)+" OVR"} onPress={()=>{const next=restrictedPick(restricted,p.id);setRestricted(next);if(next.ids.length===5)commit(s=>({...s,collection:mergeCollection(s.collection,next.ids),restricted:finishRestricted(s.restricted,next)}))}}/>)}<Button secondary label="Exit challenge" onPress={()=>setRestricted(null)}/></>}{save.restricted.map(r=><Text key={r.key} style={s.muted}>{r.key.startsWith("franchise:")?franchiseNames[r.key.slice(10)]:r.key.slice(4)} · {r.wins} wins {r.champion?"· Champion":""}</Text>)}</Panel>
  <Button secondary label={audio.enabled?"Sound on":"Sound off"} onPress={audio.toggle}/>
  <Button secondary label={vibrate?'Vibration on':'Vibration off'} onPress={toggleVibration}/>
  {run&&<Panel><Label>{done?"LAST RESULT":"SAVED DRAFT"}</Label><Text style={s.h2}>{modeName(run.mode)} · {round}/5 picks</Text><Button label={done?"View results":"Resume draft"} onPress={()=>setTab(done?"result":"draft")}/></Panel>}
