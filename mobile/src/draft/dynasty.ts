@@ -5,8 +5,8 @@ export const salaryCap=120;
 export const maxMoves=2;
 export type Contract={playerId:string;age:number;tenure:number;salary:number};
 export type CareerLine={id:string;name:string;position:Position;games:number;points:number;rebounds:number;assists:number;steals:number;blocks:number};
-export type Year={stats:CareerLine[];year:number;wins:number;losses:number;overall:number;champion:boolean;playoffRounds:number;missed:{playerId:string;games:number}[]};
-export type Action={type:"season"}|{type:"sign";position:Position;playerId:string};
+export type Year={strategy?:Strategy;stats:CareerLine[];year:number;wins:number;losses:number;overall:number;champion:boolean;playoffRounds:number;missed:{playerId:string;games:number}[]};
+export type Action={type:"season";strategy?:Strategy}|{type:"sign";position:Position;playerId:string};
 export type Dynasty={seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
 const byId=new Map(players.map(p=>[p.id,p]));
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
@@ -44,13 +44,34 @@ export function sign(d:Dynasty,position:Position,playerId:string):Dynasty{
  const roster=d.roster.map((c,i)=>i===slot?contract(p,random):c);
  return {...d,roster,moves:d.moves+1,actions:[...d.actions,{type:"sign",position,playerId}]};
 }
-export function playYear(d:Dynasty):Dynasty{
- if(d.year>seasons)return d;
+export const strategies=["balanced","fast","slow","perimeter","inside","pressure","rest"] as const;
+export type Strategy=typeof strategies[number];
+export const strategyInfo:Record<Strategy,{label:string;description:string}>={
+ balanced:{label:"Balanced",description:"Original baseline. No extra risk or bonus."},
+ fast:{label:"Fast pace",description:"Rewards creation and spacing; higher fatigue and scoring."},
+ slow:{label:"Slow pace",description:"Rewards defense and control; fewer points and less fatigue."},
+ perimeter:{label:"Perimeter offense",description:"Rewards shooting and spacing; struggles with weak shooters."},
+ inside:{label:"Inside offense",description:"Rewards interior scorers and size; less effective with weak bigs."},
+ pressure:{label:"Defensive pressure",description:"Rewards defenders; raises fatigue and steals."},
+ rest:{label:"Load management",description:"Reduces absence risk at a small competitive cost."}
+};
+export function strategyFit(d:Dynasty,strategy:Strategy){
+ const roster=d.roster.map(activePlayer),r=grade(roster);
+ const bigs=roster.filter(p=>p.position==="PF"||p.position==="C");
+ const fit=strategy==="fast"?(r.creation+r.spacing)/2:strategy==="slow"?r.defense:strategy==="perimeter"?r.spacing:strategy==="inside"?bigs.reduce((s,p)=>s+p.offense,0)/2:strategy==="pressure"?r.defense:80;
+ const boost=strategy==="balanced"?0:strategy==="rest"?-1.2:clamp((fit-80)/5,-3,3);
+ const risk=strategy==="fast"?1.28:strategy==="pressure"?1.2:strategy==="slow"?.82:strategy==="rest"?.58:1;
+ const scoring=strategy==="fast"?1.08:strategy==="slow"?.94:strategy==="rest"?.98:1;
+ return {boost,risk,scoring};
+}
+export function playYear(d:Dynasty,strategy:Strategy="balanced"):Dynasty{
+ if(d.year>seasons||!strategies.includes(strategy))return d;
+ const plan=strategyFit(d,strategy);
  const seed=(d.seed+Math.imul(d.year,0x85EBCA6B))>>>0;
  const random=rng(seed);
  const ratings=grade(d.roster.map(activePlayer));
  const missed=d.roster.map(c=>{
-  const risk=Math.min(.65,.14+Math.max(0,c.age-28)*.045);
+  const risk=Math.min(.65,(.14+Math.max(0,c.age-28)*.045)*plan.risk);
   return {playerId:c.playerId,games:random()<risk?4+Math.floor(random()*23):0};
  });
  const absences=Array<number>(82).fill(0);
@@ -64,20 +85,20 @@ export function playYear(d:Dynasty):Dynasty{
  let wins=0;
  for(let i=0;i<82;i++){
   const opponent=70+random()*24;
-  const chance=1/(1+Math.exp(-(ratings.overall-absences[i]*4-opponent+(i%2===0?2:-2))/7));
+  const chance=1/(1+Math.exp(-(ratings.overall+plan.boost-absences[i]*4-opponent+(i%2===0?2:-2))/7));
   if(random()<chance)wins++;
  }
  const injuryPenalty=missed.reduce((sum,m)=>sum+m.games,0)/82*3;
- const post=playoffs(wins,ratings.overall-injuryPenalty,seed);
+ const post=playoffs(wins,ratings.overall+plan.boost-injuryPenalty,seed);
  // Independent stat stream preserves historical career results and v1 action replay.
  const statsRandom=rng(seed^0x31D4A73B);
  const stats=d.roster.map((contract,i)=>{
   const p=activePlayer(contract),games=82-missed[i].games;
   const total=(average:number)=>Math.round(games*average*(.9+statsRandom()*.2));
-  return {id:p.id,name:p.name,position:p.position,games,points:total(9+p.offense*.12+p.creation*.045),rebounds:total((p.position==="C"?10:p.position==="PF"?8:p.position==="SF"?5:3)*p.defense/85),assists:total((p.position==="PG"?9:p.position==="SG"?5:3)*p.creation/85),steals:total(p.defense/65),blocks:total(p.defense/(p.position==="C"||p.position==="PF"?48:140))};
+  return {id:p.id,name:p.name,position:p.position,games,points:total((9+p.offense*.12+p.creation*.045)*plan.scoring),rebounds:total((p.position==="C"?10:p.position==="PF"?8:p.position==="SF"?5:3)*p.defense/85),assists:total((p.position==="PG"?9:p.position==="SG"?5:3)*p.creation/85),steals:total(p.defense/65*(strategy==="pressure"?1.15:1)),blocks:total(p.defense/(p.position==="C"||p.position==="PF"?48:140))};
  });
- const year:Year={stats,year:d.year,wins,losses:82-wins,overall:ratings.overall,champion:post.champion,playoffRounds:post.series.filter(s=>s.wins===4).length,missed};
- return {...d,year:d.year+1,moves:0,roster:d.roster.map(c=>({...c,age:c.age+1,tenure:c.tenure+1})),history:[...d.history,year],actions:[...d.actions,{type:"season"}]};
+ const year:Year={...(strategy==="balanced"?{}:{strategy}),stats,year:d.year,wins,losses:82-wins,overall:ratings.overall,champion:post.champion,playoffRounds:post.series.filter(s=>s.wins===4).length,missed};
+ return {...d,year:d.year+1,moves:0,roster:d.roster.map(c=>({...c,age:c.age+1,tenure:c.tenure+1})),history:[...d.history,year],actions:[...d.actions,strategy==="balanced"?{type:"season"}:{type:"season",strategy}]};
 }
 export function legacy(d:Dynasty){
  const wins=d.history.reduce((sum,y)=>sum+y.wins,0);
@@ -94,7 +115,7 @@ export function parseDynasty(raw:string|null):Dynasty|null{
   let d=createDynasty(x.seed);
   for(const a of x.actions){
    if(!a||typeof a!=="object")return null;
-   const next=a.type==="season"?playYear(d):a.type==="sign"&&positions.includes(a.position)&&typeof a.playerId==="string"?sign(d,a.position,a.playerId):d;
+   const next=a.type==="season"&&(a.strategy===undefined||strategies.includes(a.strategy))?playYear(d,a.strategy):a.type==="sign"&&positions.includes(a.position)&&typeof a.playerId==="string"?sign(d,a.position,a.playerId):d;
    if(next===d)return null;
    d=next;
   }
