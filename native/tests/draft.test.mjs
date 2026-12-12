@@ -103,3 +103,5 @@ test("broadcast events reflect actual matchup probability and game result",()=>{
   for(const g of r.games){assert.ok(g.opponentRating>=70&&g.opponentRating<=94);assert.ok(g.event.length>0);if(g.upset)assert.equal(g.event,g.won?"UPSET WIN":"UPSET LOSS");else if(g.close)assert.equal(g.event,"CLOSE FINISH");}
  }
 });
+
+test("box scores reconcile with team scoring and season MVP totals",()=>{for(let seed=0;seed<100;seed++){const r=simulate(positions.map((_,i)=>offer(seed,i)[0]),seed);assert.equal(r.boxScores.length,82);for(const [i,b] of r.boxScores.entries()){assert.equal(b.lines.length,5);assert.equal(b.lines.reduce((n,p)=>n+p.points,0),r.games[i].points);assert.ok(b.lines.some(p=>p.id===b.mvp.id));for(const p of b.lines)for(const k of ["points","rebounds","assists","steals","blocks"])assert.ok(Number.isInteger(p[k])&&p[k]>=0)}assert.equal(r.seasonStats.reduce((n,p)=>n+p.mvpGames,0),82)}});
