@@ -472,5 +472,29 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
  return random()<probability;
  });
  const wins=results.filter(Boolean).length;
- return {...ratings,matches,wins,losses:82-wins,results};
+ return {...ratings,matches,wins,losses:82-wins,results,postseason:playoffs(wins,ratings.overall,seed)};
+}
+
+export const playoffRounds=["First round","Conference semifinals","Conference finals","Finals"] as const;
+export type Series={round:typeof playoffRounds[number];wins:number;losses:number;games:boolean[]};
+export function playoffs(regularWins:number,overall:number,seed:number){
+ const series:Series[]=[];
+ if(regularWins<42)return {qualified:false,champion:false,series};
+ const random=rng(seed^0xB451C0DE);
+ const strengths=[82,86,89,92];
+ for(let i=0;i<playoffRounds.length;i++){
+  const opponent=strengths[i]+random()*4-2;
+  const games:boolean[]=[];
+  let wins=0,losses=0;
+  while(wins<4&&losses<4){
+   const home=[0,1,4,6].includes(games.length);
+   const advantage=(regularWins>=52?1:-1)*(home?2:-2);
+   const probability=1/(1+Math.exp(-(overall-opponent+advantage)/7));
+   const won=random()<probability;
+   games.push(won);if(won)wins++;else losses++;
+  }
+  series.push({round:playoffRounds[i],wins,losses,games});
+  if(losses===4)break;
+ }
+ return {qualified:true,champion:series.length===4&&series[3].wins===4,series};
 }
