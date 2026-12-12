@@ -9,6 +9,7 @@ export default function TabsLayout(){
  return <Tabs screenOptions={{headerShown:false,tabBarActiveTintColor:theme.accent,tabBarInactiveTintColor:theme.muted,
   tabBarStyle:{backgroundColor:theme.bg,borderTopColor:theme.border}}}>
   <Tabs.Screen name="index" options={{title:"Board",tabBarIcon:icon("home-outline")}}/>
+  <Tabs.Screen name="draft" options={{title:"Draft",tabBarIcon:icon("basketball-outline")}}/>
   <Tabs.Screen name="record" options={{title:"Record",tabBarIcon:icon("stats-chart-outline")}}/>
   <Tabs.Screen name="ratings" options={{title:"Ratings",tabBarIcon:icon("list-outline")}}/>
   <Tabs.Screen name="markets" options={{title:"Markets",tabBarIcon:icon("swap-horizontal-outline")}}/>

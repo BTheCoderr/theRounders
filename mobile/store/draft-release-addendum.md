@@ -1,0 +1,7 @@
+# Native Draft release addendum — candidate only
+
+Existing app ID: com.bthecoderr.therounders. New native Draft tab works without a web deployment or sign-in. Classic, Daily, friend challenge codes, Dynasty, Hoop IQ, Scout, Clutch scrimmage, local rewards and Hall of Fame. Existing analytics tabs remain. Native poster PNG export and cosmetic shop are not included; native text sharing is supported. No real-money purchases, ads, cash prizes or wagering in Draft. Friend challenges are asynchronous codes, not live multiplayer.
+
+Review recording must show the actual new signed build on a physical iPhone: launch; Draft tab; play five picks; results; save/resume; Dynasty; Hoop IQ; share; sign-in and deletion in Account if included; existing analytics and simulated Markets disclosure. Use actual screenshots. Update store listing, privacy and age-rating questionnaire to match all included functionality. Existing sports analytics data and real historical identities require documented rights review; no official branding or player likenesses in Draft.
+
+Before signing: verify branch head and CI; check approved icon asset/hash and numeric App Store Connect ID (both missing in this checkout), active Apple membership, free EAS allowance, Xcode 26+ iOS 26+ SDK image, credentials, physical-device test and review notes. Do not reuse old TestFlight build for new Draft features. Do not start paid jobs or production deploys.

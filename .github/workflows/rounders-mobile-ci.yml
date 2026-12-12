@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "mobile/**"
+      - "native/app/draft/**"
       - ".github/workflows/rounders-mobile-ci.yml"
   push:
     branches:
@@ -39,6 +40,8 @@ jobs:
             grep -Fq "Expo icon is the exact approved sports-R artwork" /tmp/rounders-preflight.txt
             echo "Icon intentionally pending: correct missing-asset release guard verified."
           fi
+      - name: Verify shared Draft engines match web
+        run: node scripts/check-draft-parity.mjs
       - name: TypeScript native checks
         run: npm run typecheck
       - name: Simulated market integrity regression tests
