@@ -5,7 +5,9 @@ import SeasonResults from "./SeasonResults";
 import PlayerCard from "./PlayerCard";
 import DraftRoulette from "./DraftRoulette";
 import ProgressionPanel from "./ProgressionPanel";
-import {freshProgress,parseProgress,progressionKey,draftReward,quizReward,buyBooster,type Progress} from "./progression";
+import LobbyNav from "./LobbyNav";
+import {launchModes,type LobbyTab} from "./launch";
+import {freshProgress,parseProgress,progressionKey,draftReward,quizReward,buyBooster,levelInfo,type Progress} from "./progression";
 import type {Difficulty} from "./quiz";
 import {career,mergeRecord,parseRecords,recordKey,streaks,achievements,type DraftRecord} from "./records";
 import {positions, offer, draftRound, draftRulesVersion, franchiseMatches, randomSeed, simulate, type Player} from "./engine";
@@ -17,6 +19,9 @@ const courtPositions=[["PG",50,77],["SG",19,49],["SF",81,49],["PF",31,22],["C",6
 function initials(name:string){return name.split(" ").map(n=>n[0]).slice(0,2).join("")}
 export default function Draft(){
  const [run,setRun]=useState<Run|null>(null);
+ const [tab,setTab]=useState<LobbyTab>("play");
+ const [friendCode,setFriendCode]=useState("");
+ const [friendError,setFriendError]=useState("");
  const [copied,setCopied]=useState("");
  const [challenge,setChallenge]=useState<Challenge|null>(null);
  const [linkError,setLinkError]=useState("");
@@ -43,6 +48,7 @@ export default function Draft(){
   catch{setStorageStatus("Browser storage unavailable; rewards last for this session only.")}
  },[]);
  function completeQuiz(day:string,difficulty:Difficulty,score:number){updateProgress(p=>quizReward(p,day,difficulty,score))}
+ const level=levelInfo(progress.xp);
  const stats=career(history,today);
  const dailyStreak=streaks(history,today);
  const badges=achievements(history,today);
@@ -69,6 +75,14 @@ export default function Draft(){
   const seed=mode==="challenge"?challenge!.seed:mode==="daily"?Number(day.replaceAll("-","")):randomSeed();
   setRun({seed,roster:[],rerollRound:null,day,mode,attempt:++attempts.current});
  }
+ function openFriend(){
+  const value=friendCode.trim();
+  let code=value;
+  try{const url=new URL(value);code=url.searchParams.get("challenge")??""}catch{/* Also accept raw challenge codes. */}
+  const next=decodeChallenge(code);
+  if(!next){setFriendError("That challenge link is invalid or from an older version.");return}
+  setChallenge(next);setFriendError("");setLinkError("");setFriendCode("");
+ }
  function pick(player:Player){
   setRun(prev=>{
    if(!prev||prev.roster.length>=5||!offer(prev.seed,prev.roster.length,prev.rerollRound===prev.roster.length).some(p=>p.id===player.id))return prev;
@@ -88,15 +102,30 @@ export default function Draft(){
   }catch{setCopied("Share canceled or unavailable.")}
  }
  return <main className={styles.shell}>
-  <div className={styles.top}><span className={styles.kicker}>THE ROUNDERS / GAME ROOM</span><span className={styles.pill}>BASKETBALL • BETA</span></div>
-  <header className={styles.hero}><div><p className={styles.kicker}>THE ALL-TIME CHALLENGE</p><h1>BUILD YOUR<br/><em>STARTING FIVE.</em></h1><p>Five picks. Three eras. One 82-game season. How far can your team go?</p></div><div className={styles.heroNumber} aria-hidden="true">82<span>GAMES</span></div></header>
-  {!run?<>{linkError&&<p role="alert" className={styles.hint}>{linkError}</p>}{challenge&&opponent&&<section className={styles.challengePanel}><div className={styles.panelHead}><h2>Friend challenge</h2><span>ASYNC 1V1</span></div><p>Beat this lineup using the same draft seed. One reroll each.</p><strong className={styles.challengeScore}>{opponent.wins}–{82-opponent.wins}{opponent.postseason.champion?" · Champions":""}</strong><p className={styles.hint}>{challenge.roster.map(p=>p.name).join(" · ")}</p><button className={styles.primary} onClick={()=>start("challenge")}>Accept challenge <span>→</span></button></section>}<section className={styles.launch}>
-   <div className={styles.mode}><span>01 / CLASSIC</span><h2>Draft &amp; dominate</h2><p>Spin for an era and a featured franchise. Draft one of three players, with one reroll per run.</p><button className={styles.primary} onClick={()=>start()}>Start draft <span>→</span></button></div>
-   <div className={styles.mode}><span>02 / DAILY</span><h2>Same odds. New day.</h2><p>Everyone gets the same draft conditions today. Share your record and compare lineups.</p><button className={styles.secondary} onClick={()=>start("daily")}>Play daily draft <span>→</span></button></div>
-   <div className={styles.mode}><span>03 / DYNASTY</span><h2>Build a legacy</h2><p>Manage a franchise across ten seasons. Sign players, stay under the cap and chase championships.</p><Link className={styles.secondary} href="/draft/dynasty">Open dynasty <span>→</span></Link></div>
-   <div className={styles.mode}><span>04 / FOOTBALL</span><h2>Draft the gridiron</h2><p>Eight positions, 72 legends and a seventeen-game season.</p><Link className={styles.secondary} href="/draft/football">Open football <span>→</span></Link></div>
-   <div className={styles.mode}><span>05 / COLLEGE</span><h2>Chase the championship</h2><p>Draft college legends and survive a 64-team tournament.</p><Link className={styles.secondary} href="/draft/college">Open college <span>→</span></Link></div>
-  </section><section className={styles.career}><div className={styles.panelHead}><h2>Your career</h2><span>THIS BROWSER</span></div><div className={styles.careerGrid}><div><small>LINEUPS</small><strong>{stats.played}</strong></div><div><small>BEST WINS</small><strong>{stats.best??"—"}</strong></div><div><small>TITLES</small><strong>{stats.championships}</strong></div><div><small>DAILY BEST</small><strong>{stats.dailyBest??"—"}</strong></div></div><p className={styles.hint}>{storageStatus||"Saved on this browser, not synced. Up to 200 distinct completed lineups."}</p>{history.slice(0,5).map(r=><div className={styles.historyRow} key={r.id}><span>{r.mode==="daily"?"Daily":r.mode==="challenge"?"Challenge":"Classic"} · {r.day}</span><strong>{r.wins}–{82-r.wins}{r.champion?" · Champion":""}</strong></div>)}</section><ProgressionPanel progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/><section className={styles.career}><div className={styles.panelHead}><h2>Achievements</h2><span>{badges.filter(b=>b.earned).length}/{badges.length} EARNED</span></div><p className={styles.streakLine}>Daily streak: <b>{dailyStreak.current}</b> · Best: <b>{dailyStreak.best}</b> days (UTC)</p><div className={styles.badgeGrid}>{badges.map(b=><div key={b.id} className={styles.achievement+" "+(b.earned?styles.earned:"")}><span aria-hidden="true">{b.earned?"★":"◇"}</span><div><strong>{b.title}</strong><small>{b.description}</small></div><small>{b.earned?"Earned":"Locked"}</small></div>)}</div><p className={styles.hint}>Milestones use your most recent 200 distinct lineups in this browser.</p></section></>:<>
+  <div className={styles.top}><span className={styles.kicker}>THE ROUNDERS / BASKETBALL</span><span className={styles.pill}>FREE TO PLAY</span></div>
+  {!run?<div className={styles.gameLobby}>
+   <header className={styles.lobbyHeader}><div><p className={styles.kicker}>THE GAME ROOM</p><h1>Make your <em>starting five.</em></h1><p>Draft legends. Chase championships.</p></div><button className={styles.profileShortcut} onClick={()=>setTab("profile")} aria-label="Open profile"><span>LV {level.level} · {level.rank}</span><strong>{progress.coins} <small>coins</small></strong><i aria-hidden="true"><b style={{width:level.into/250*100+"%"}}/></i></button></header>
+   <LobbyNav active={tab} onChange={setTab}/>
+   {storageStatus&&<p role="status" className={styles.hint}>{storageStatus}</p>}
+   <div hidden={tab!=="play"} className={styles.lobbyContent}>
+    {linkError&&<p role="alert" className={styles.hint}>{linkError}</p>}{challenge&&opponent&&<section className={styles.challengePanel}><div className={styles.panelHead}><h2>Friend challenge</h2><span>ASYNC 1V1</span></div><p>Beat this lineup using the same draft seed. One reroll each.</p><strong className={styles.challengeScore}>{opponent.wins}–{82-opponent.wins}{opponent.postseason.champion?" · Champions":""}</strong><p className={styles.hint}>{challenge.roster.map(p=>p.name).join(" · ")}</p><button className={styles.primary} onClick={()=>start("challenge")}>Accept challenge <span>→</span></button></section>}
+    <section className={styles.featureModes} aria-label="Main game modes">
+     <div className={styles.classicFeature}><div className={styles.modeCopy}><span className={styles.featureEyebrow}>QUICK PLAY · 5 PICKS</span><h2>Can you go<br/><em>82–0?</em></h2><p>Choose five legends, simulate an 82-game season, and see how far you go.</p><button className={styles.primary} onClick={()=>start()}>Start draft <span>→</span></button></div><svg className={styles.ballArt} viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72"/><path d="M8 80h144M80 8v144M23 38c78 7 90 79 114 84M137 38c-78 7-90 79-114 84"/></svg></div>
+     {launchModes.dynasty&&<div className={styles.dynastyFeature}><div className={styles.modeCopy}><span className={styles.featureEyebrow}>FRANCHISE · 10 SEASONS</span><h2>Build a<br/><em>dynasty.</em></h2><p>Sign players, manage your budget and chase a decade of titles.</p><Link className={styles.dynastyAction} href="/draft/dynasty">Enter dynasty <span>→</span></Link></div><svg className={styles.trophyArt} viewBox="0 0 120 140" aria-hidden="true"><path d="M35 12h50v44c0 19-12 29-25 29S35 75 35 56z M35 22H13v14c0 15 7 25 24 28 M85 22h22v14c0 15-7 25-24 28 M60 85v29 M40 114h40v12H40z M28 126h64v9H28z"/></svg></div>}
+    </section>
+    <section className={styles.quickModes} aria-label="More ways to play">
+     <button className={styles.quickMode} onClick={()=>start("daily")}><span className={styles.quickIcon} aria-hidden="true">▦</span><span><strong>Daily draft</strong><small>Same challenge for everyone</small></span><span aria-hidden="true">→</span></button>
+     <button className={styles.quickMode} onClick={()=>setTab("quiz")}><span className={styles.quickIcon} aria-hidden="true">?</span><span><strong>Hoop IQ</strong><small>Test your basketball knowledge</small></span><span aria-hidden="true">→</span></button>
+    </section>
+    <section className={styles.friendEntry}><div><h2>Play with friends</h2><p>Finish a draft to share your challenge, or paste a link from a friend.</p></div><form onSubmit={e=>{e.preventDefault();openFriend()}}><label className={styles.srOnly} htmlFor="challenge-link">Challenge link or code</label><input id="challenge-link" value={friendCode} maxLength={2048} onChange={e=>{setFriendCode(e.target.value);setFriendError("")}} placeholder="Paste challenge link" autoComplete="off"/><button type="submit" className={styles.secondary} disabled={!friendCode.trim()}>Join</button></form>{friendError&&<p role="alert" className={styles.hint}>{friendError}</p>}</section>
+    {(launchModes.football||launchModes.college)&&<section className={styles.quickModes}>{launchModes.football&&<Link className={styles.secondary} href="/draft/football">Football draft →</Link>}{launchModes.college&&<Link className={styles.secondary} href="/draft/college">College tournament →</Link>}</section>}
+    <details className={styles.howTo}><summary>How to play</summary><p>Choose a player for each of the five positions. Each draw has three choices and a featured franchise. Featured picks boost chemistry. You can reroll one draw per game. After your fifth pick, watch the season and playoffs unfold.</p></details>
+   </div>
+   <div hidden={tab!=="quiz"} className={styles.lobbyContent}><ProgressionPanel view="quiz" progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/></div>
+   <div hidden={tab!=="rewards"} className={styles.lobbyContent}><ProgressionPanel view="rewards" progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/><section className={styles.career}><div className={styles.panelHead}><h2>Achievements</h2><span>{badges.filter(b=>b.earned).length}/{badges.length} EARNED</span></div><p className={styles.streakLine}>Daily streak: <b>{dailyStreak.current}</b> · Best: <b>{dailyStreak.best}</b> days (UTC)</p><div className={styles.badgeGrid}>{badges.map(b=><div key={b.id} className={styles.achievement+" "+(b.earned?styles.earned:"")}><span aria-hidden="true">{b.earned?"★":"◇"}</span><div><strong>{b.title}</strong><small>{b.description}</small></div><small>{b.earned?"Earned":"Locked"}</small></div>)}</div><p className={styles.hint}>Milestones use your most recent 200 distinct lineups in this browser.</p></section></div>
+   <div hidden={tab!=="profile"} className={styles.lobbyContent}><section className={styles.career}><div className={styles.panelHead}><h2>Your profile</h2><span>THIS BROWSER</span></div><div className={styles.profileBand}><div><small>LEVEL {level.level}</small><strong>{level.rank}</strong></div><div><small>XP</small><strong>{progress.xp}</strong></div><div><small>COINS</small><strong>{progress.coins}</strong></div></div><p className={styles.hint}>Your career and rewards stay in this browser. No account needed.</p></section><section className={styles.career}><div className={styles.panelHead}><h2>Your career</h2><span>THIS BROWSER</span></div><div className={styles.careerGrid}><div><small>LINEUPS</small><strong>{stats.played}</strong></div><div><small>BEST WINS</small><strong>{stats.best??"—"}</strong></div><div><small>TITLES</small><strong>{stats.championships}</strong></div><div><small>DAILY BEST</small><strong>{stats.dailyBest??"—"}</strong></div></div><p className={styles.hint}>{storageStatus||"Saved on this browser, not synced. Up to 200 distinct completed lineups."}</p>{history.slice(0,5).map(r=><div className={styles.historyRow} key={r.id}><span>{r.mode==="daily"?"Daily":r.mode==="challenge"?"Challenge":"Classic"} · {r.day}</span><strong>{r.wins}–{82-r.wins}{r.champion?" · Champion":""}</strong></div>)}</section></div>
+  </div>:<>
+  <header className={styles.inGameHeader}><div><p className={styles.kicker}>BASKETBALL DRAFT</p><h1>{done?"Your season":"Build your starting five"}</h1></div><button className={styles.back} onClick={()=>{if(done||window.confirm("Leave this unfinished draft?")){setRun(null);setCopied("");setTab("play")}}}>Exit draft</button></header>
    <div className={styles.progress}><span>{run.mode==="daily"?"DAILY DRAFT":run.mode==="challenge"?"FRIEND CHALLENGE":"CLASSIC DRAFT"} / {done?"COMPLETE":"ROUND "+(round+1)+" OF 5"}</span><div aria-label={round+" of five players picked"}>{positions.map((pos,i)=><i key={pos} className={i<round?styles.filled:""}/>)}</div></div>
    <div className={styles.arena}>
     <section className={styles.courtPanel} aria-label="Starting five"><div className={styles.panelHead}><h2>Your starting five</h2><span>{round}/5</span></div>
@@ -111,7 +140,7 @@ export default function Draft(){
      <div className={styles.cards}>{options.map(p=><PlayerCard key={p.id} player={p} featured={p.team===draw?.franchise} onPick={()=>pick(p)}/>)}</div><p className={styles.hint}>Choose a player. Offense alone won’t win every game.</p>
     </section>:result&&<SeasonResults key={run.attempt} result={result} onFinish={saveResult} onShare={()=>share()} onChallenge={()=>share(true)} opponent={run.mode==="challenge"?opponent:null} onReplay={()=>start(run.mode)} copied={copied}/>} 
 
-   </div><button className={styles.back} onClick={()=>{setRun(null);setCopied("")}}>← Return to game room</button>
+   </div><button className={styles.back} onClick={()=>{if(done||window.confirm("Leave this unfinished draft?")){setRun(null);setCopied("");setTab("play")}}}>← Return to game room</button>
   </>}
   <footer className={styles.note}>Independent fan-made simulation. Ratings are original gameplay estimates, not official statistics or real-world predictions. Not affiliated with the NBA or its teams. No wagering.</footer>
  </main>
