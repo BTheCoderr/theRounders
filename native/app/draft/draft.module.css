@@ -76,3 +76,16 @@
 .statPanel h3{font-size:1.1rem;margin:0 0 10px}.statPanel p{color:#c3b9a9;font-size:.8rem}.statTable{width:100%;border-collapse:collapse;font-size:.8rem;font-variant-numeric:tabular-nums}.statTable th,.statTable td{text-align:right;padding:8px 3px;border-bottom:1px solid #505246}.statTable th:first-child,.statTable td:first-child{text-align:left;overflow-wrap:anywhere}.statTable th{color:#f4b76e;font-size:.68rem}.statPanel summary{cursor:pointer;font-weight:800;color:#f4b76e;min-height:44px;display:flex;align-items:center}
 
 .catalogFilters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.catalogFilters>input{grid-column:1/-1}.catalogFilters label{display:grid;gap:4px;color:#c3b9a9;font-size:.75rem}.catalogFilters input,.catalogFilters select{width:100%;min-width:0;background:#111510;color:#f4ead8;border:1px solid #505246;border-radius:6px;padding:10px;min-height:44px}.catalogRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #505246}.catalogRow>div{display:grid;gap:4px;min-width:0}.catalogRow small{color:#c3b9a9;font-size:.72rem}.catalogRow b{color:#f4b76e;font-size:1.5rem}
+
+/* Rounders broadcast package: original, asset-free sports presentation. */
+.liveBroadcast{position:relative;isolation:isolate;background:linear-gradient(118deg,#6b1729 0%,#221c29 23%,#151e2e 52%,#153e78 100%);border:1px solid #76849a;border-radius:10px;padding:14px;box-shadow:inset 0 1px 0 #ffffff40,0 8px 24px #0005}
+.liveBroadcast::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(125deg,transparent 9%,#ff668033 9.3%,transparent 12%,transparent 85%,#6baaff44 85.3%,transparent 90%)}
+.liveBroadcast .broadcastHead{background:linear-gradient(180deg,#303b4b,#151d29);padding:8px 10px;border-top:1px solid #aab5c5;color:#f4f6fa;letter-spacing:.045em}
+.liveBroadcast .broadcastEvent{color:#fff;background:#a71e35;padding:4px 9px;border-radius:2px}
+.liveBroadcast .broadcastScore{gap:4px;margin:5px 0 10px}
+.liveBroadcast .broadcastScore>div{padding:12px 5px;background:linear-gradient(150deg,#a62340,#481221);border:1px solid #ffffff35;min-width:0}
+.liveBroadcast .broadcastScore>div:last-child{background:linear-gradient(150deg,#255ba6,#132c58)}
+.liveBroadcast .broadcastScore small{color:#e9edf6;letter-spacing:.06em}
+.liveBroadcast .broadcastScore strong{color:#fff;text-shadow:0 2px 3px #0007}
+.liveBroadcast .broadcastScore>b{font-size:.65rem;color:#d2d9e5}
+.liveBroadcast .hint{color:#e2e7f1}
