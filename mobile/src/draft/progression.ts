@@ -4,19 +4,32 @@ import type {DraftRecord} from "./records.ts";
 export const progressionKey="rounders.draft.progression.v1";
 export const boosterCost=100;
 const maxEvents=20000;
-export type Progress={xp:number;coins:number;boost:boolean;events:string[]};
-export function freshProgress():Progress{return {xp:0,coins:0,boost:false,events:[]}}
+export type Progress={rp:number;xp:number;coins:number;boost:boolean;events:string[]};
+export function freshProgress():Progress{return {rp:0,xp:0,coins:0,boost:false,events:[]}}
 const int=(x:unknown,max=100000000)=>typeof x==="number"&&Number.isSafeInteger(x)&&x>=0&&x<=max;
 export function parseProgress(raw:string|null):Progress{
  try{
   const p=JSON.parse(raw??"null");
   if(!p||!int(p.xp)||!int(p.coins)||typeof p.boost!=="boolean"||!Array.isArray(p.events)||p.events.length>maxEvents||!p.events.every((e:unknown)=>typeof e==="string"&&e.length<=512))return freshProgress();
-  return {xp:p.xp,coins:p.coins,boost:p.boost,events:[...new Set<string>(p.events)]};
+  return {rp:int(p.rp)?p.rp:0,xp:p.xp,coins:p.coins,boost:p.boost,events:[...new Set<string>(p.events)]};
  }catch{return freshProgress()}
 }
-function award(p:Progress,id:string,xp:number,coins:number):Progress{
+function award(p:Progress,id:string,xp:number,coins:number,rp=0):Progress{
  if(p.events.includes(id)||p.events.length>=maxEvents)return p;
- return {...p,xp:Math.min(100000000,p.xp+xp),coins:Math.min(100000000,p.coins+coins),events:[...p.events,id]};
+ return {...p,rp:Math.min(100000000,(p.rp??0)+rp),xp:Math.min(100000000,p.xp+xp),coins:Math.min(100000000,p.coins+coins),events:[...p.events,id]};
+}
+export const rpRanks=[{name:"Rookie",min:0},{name:"Starter",min:2500},{name:"All-Star",min:10000},{name:"Superstar",min:25000},{name:"MVP",min:50000},{name:"Hall of Famer",min:100000},{name:"GOAT",min:250000}] as const;
+export function rankInfo(rp:number){
+ const index=rpRanks.reduce((i,r,j)=>rp>=r.min?j:i,0),rank=rpRanks[index],next=rpRanks[index+1];
+ return {rank:rank.name,next:next?.name??null,remaining:next?Math.max(0,next.min-rp):0,percent:next?Math.min(100,Math.max(0,(rp-rank.min)/(next.min-rank.min)*100)):100};
+}
+export type PointRun={wins:number;champion:boolean;qualified?:boolean;playoffRounds?:number;mode?:string};
+export function pointBreakdown(r:PointRun,dailyBonus=false){
+ const wins=Math.max(0,Math.min(82,Math.floor(r.wins)));
+ const qualified=r.qualified??(wins>=42||r.champion);
+ const rounds=r.champion?4:qualified?Math.max(0,Math.min(3,Math.floor(r.playoffRounds??0))):0;
+ const items=[{label:"Run completed",points:100},{label:"Regular-season wins",points:wins*10},{label:"Playoff qualification",points:qualified?100:0},{label:"Playoff series won",points:rounds*150},{label:"Championship",points:r.champion?500:0},{label:"Perfect season",points:wins===82?2000:0},{label:"Daily challenge",points:dailyBonus?200:0}].filter(x=>x.points>0);
+ return {items,total:items.reduce((s,x)=>s+x.points,0)};
 }
 export function levelInfo(xp:number){
  const level=1+Math.floor(xp/250);
@@ -36,7 +49,8 @@ export function draftReward(p:Progress,r:DraftRecord){
  if(p.events.includes(id)||p.events.length>=maxEvents)return p;
  const boosted=p.boost&&r.mode==="classic";
  const xp=(50+r.wins+(r.champion?100:0))*(boosted?2:1);
- let next=award(p,id,xp,20+Math.floor(r.wins/5)+(r.champion?50:0));
+ const dailyBonus=r.mode==="daily"&&!p.events.includes("mission:"+r.day+":daily");
+ let next=award(p,id,xp,20+Math.floor(r.wins/5)+(r.champion?50:0),pointBreakdown(r,dailyBonus).total);
  if(boosted)next={...next,boost:false};
  if(r.mode==="daily")next=mission(next,r.day,"daily");
  const target=45+(Number(r.day.replaceAll("-",""))%3||0)*5;
@@ -63,10 +77,10 @@ export function dynastyRewards(p:Progress,d:Dynasty):Progress{
  const prefix="dynasty:"+d.seed+":";
  for(const y of d.history){
   const value=dynastySeasonReward(y.wins,y.champion);
-  next=award(next,prefix+"season:"+y.year,value.xp,value.coins);
+  next=award(next,prefix+"season:"+y.year,value.xp,value.coins,pointBreakdown(y).total);
   if(y.champion)next=award(next,prefix+"title:"+y.year,0,0);
  }
- if(d.history.length===10)next=award(next,prefix+"complete",150,75);
+ if(d.history.length===10)next=award(next,prefix+"complete",150,75,500);
  return next;
 }
 export function dynastyAchievements(p:Progress){
