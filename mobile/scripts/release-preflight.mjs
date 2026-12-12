@@ -8,7 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const app = JSON.parse(readFileSync(resolve(root, "app.json"), "utf8")).expo;
 const eas = JSON.parse(readFileSync(resolve(root, "eas.json"), "utf8"));
 const submit = process.argv.includes("--submit");
-const APPROVED_ICON_SHA256 = "377fa28d0df652926debe87146a186682ed99df8aecb4741dc8102c8ed3449d4";
+const APPROVED_ICON_SHA256 = "d83c0f0aadcd3b66c0e38394b8d1925dc2db475a2c87764b8371cbcd8579bd39";
 let errors = 0;
 function check(ok, message) {
   console.log(`${ok ? "PASS" : "FAIL"} ${message}`);
@@ -52,7 +52,7 @@ if (typeof app.icon === "string" && app.icon.trim()) {
     // Missing icon is reported by both integrity and dimension checks.
   }
 }
-check(approvedIconMatches, "Expo icon is the exact approved sports-R artwork (SHA-256)");
+check(approvedIconMatches, "Expo icon is the exact approved Rounders artwork (SHA-256)");
 check(eas.build?.production?.ios?.image === "macos-sequoia-15.6-xcode-26.0", "Production build uses the SDK 54 Xcode 26 image");
 check(eas.build?.production?.distribution === "store", "Production EAS build uses App Store distribution");
 check(eas.build?.production?.environment === "production", "Production build reads Expo production environment");

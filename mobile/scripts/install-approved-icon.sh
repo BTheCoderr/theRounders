@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the exact approved sports-R PNG on the isolated release branch.
+# Install the exact approved Rounders PNG on the isolated release branch.
 # Usage: bash mobile/scripts/install-approved-icon.sh /absolute/path/to/therounders-primary-icon.png
 set -euo pipefail
 
@@ -11,7 +11,7 @@ REPO="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SRC="$1"
 DST="$REPO/mobile/assets/icon.png"
 APP="$REPO/mobile/app.json"
-EXPECTED_SHA="377fa28d0df652926debe87146a186682ed99df8aecb4741dc8102c8ed3449d4"
+EXPECTED_SHA="d83c0f0aadcd3b66c0e38394b8d1925dc2db475a2c87764b8371cbcd8579bd39"
 
 command -v git >/dev/null || fail "git required"
 command -v node >/dev/null || fail "Node.js required"
@@ -65,6 +65,6 @@ fi
 
 git -C "$REPO" add -- mobile/app.json mobile/assets/icon.png
 git -C "$REPO" diff --cached --quiet && fail "No icon changes to commit"
-git -C "$REPO" commit -m "Add verified approved sports-R app icon"
+git -C "$REPO" commit -m "Add verified approved Rounders app icon"
 git -C "$REPO" push origin "$BRANCH"
 printf '\nApproved icon and Expo config pushed. No paid EAS build or submission was started.\n'
