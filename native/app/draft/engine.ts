@@ -1,10 +1,12 @@
 export const positions = ["PG","SG","SF","PF","C"] as const;
-export const eras = ["1980s–90s","2000s","2010s–20s"] as const;
+const legacyEras = ["1980s–90s","2000s","2010s–20s"] as const;
+export const eras = ["1946–1959","1960–1969","1970–1979","1980–1989","1990–1999","2000–2009","2010–2019","2020–2026"] as const;
 export type Position = typeof positions[number];
 export type Era = typeof eras[number];
+type LegacyEra=typeof legacyEras[number];
 export type Player = {id:string; name:string; team:string; position:Position; era:Era; offense:number; defense:number; spacing:number; creation:number};
 type Entry = [string,string,number,number,number,number];
-const pool: Record<Era, Record<Position, Entry[]>> = {
+const pool: Record<LegacyEra, Record<Position, Entry[]>> = {
  "1980s–90s":{
  PG:[["Darian Vale","F01",98,78,55,99],["Marlon Cross","F02",88,88,84,98],["Kellan Bishop","F03",91,78,70,94]],
  SG:[["Jalen Knox","F04",99,96,74,89],["Devin Mercer","F05",94,86,73,85],["Tavian Redd","F06",90,72,99,69]],
@@ -27,7 +29,7 @@ const pool: Record<Era, Record<Position, Entry[]>> = {
  C:[["Zavier Maddox","F17",99,78,87,99],["Nolan West","F26",98,94,76,72],["Kieran Vale","F02",76,98,20,49]]
  }
 };
-const additional:Record<Era,Record<Position,Entry[]>> = {
+const additional:Record<LegacyEra,Record<Position,Entry[]>> = {
   "1980s–90s": {
     "PG": [
       ["Tobias Cross","F15",88,97,76,90],
@@ -110,7 +112,7 @@ const additional:Record<Era,Record<Position,Entry[]>> = {
     ]
   }
 };
-const expansion:Record<Era,Record<Position,Entry[]>> = {
+const expansion:Record<LegacyEra,Record<Position,Entry[]>> = {
   "1980s–90s": {
     "PG": [
       ["Darian Knox","F20",91,76,83,93],
@@ -208,16 +210,42 @@ const expansion:Record<Era,Record<Position,Entry[]>> = {
     ]
   }
 };
-export const draftRulesVersion=5;
-export const players:Player[] = eras.flatMap(era=>positions.flatMap(position=>[...pool[era][position],...additional[era][position],...expansion[era][position]].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
+export const draftRulesVersion=6;
+export const legacyPlayers:Player[] = legacyEras.flatMap(era=>positions.flatMap(position=>[...pool[era][position],...additional[era][position],...expansion[era][position]].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
-export const franchiseNames:Record<string,string>={"F01":"Canyon Comets","F02":"Saltwind Forge","F03":"Motor Foundry","F04":"Lakefront Stampede","F05":"Pinecrest Flight","F06":"Crossroads Circuit","F07":"Harbor Sentinels","F08":"Peachtree Flight","F09":"Desert Ember","F10":"Gulf Orbit","F11":"Alamo Vanguards","F12":"Metro Monarchs","F13":"Turnpike Thunder","F14":"Coastal Current","F15":"Rain City Surge","F16":"Citrus Eclipse","F17":"Summit Peaks","F18":"Northwood Frost","F19":"Prairie Outriders","F20":"Pacific Breakers","F21":"West Coast Tide","F22":"Iron Coast Guard","F23":"Plains Tempest","F24":"Northstar Union","F25":"Brew City Stags","F26":"Liberty Foundry","F27":"River Crown","F28":"Capital Arrows","F29":"Bluff City Rhythm","F30":"Carolina Flight","F31":"Carolina Sparks","F32":"Delta Brass","F33":"Delta Wave"};
+export const franchiseNames:Record<string,string>={"F01":"Canyon Comets","F02":"Saltwind Forge","F03":"Motor Foundry","F04":"Lakefront Stampede","F05":"Pinecrest Flight","F06":"Crossroads Circuit","F07":"Harbor Sentinels","F08":"Peachtree Flight","F09":"Desert Ember","F10":"Gulf Orbit","F11":"Alamo Vanguards","F12":"Metro Monarchs","F13":"Turnpike Thunder","F14":"Coastal Current","F15":"Rain City Surge","F16":"Citrus Eclipse","F17":"Summit Peaks","F18":"Northwood Frost","F19":"Prairie Outriders","F20":"Pacific Breakers","F21":"West Coast Tide","F22":"Iron Coast Guard","F23":"Plains Tempest","F24":"Northstar Union","F25":"Brew City Stags","F26":"Liberty Foundry","F27":"River Crown","F28":"Capital Arrows","F29":"Bluff City Rhythm","F30":"Carolina Flight","F31":"Carolina Sparks","F32":"Delta Brass"};
+// Stable original roster: two athletes per position, per club, per era.
+export const eraIdentity:Record<Era,{label:string;spacing:number;creation:number;defense:number}>={
+ "1946–1959":{label:"Pioneers",spacing:-9,creation:-2,defense:1},
+ "1960–1969":{label:"Interior dominance",spacing:-8,creation:0,defense:2},
+ "1970–1979":{label:"Creative expansion",spacing:-4,creation:2,defense:0},
+ "1980–1989":{label:"Showtime",spacing:-2,creation:3,defense:0},
+ "1990–1999":{label:"Physical defense",spacing:-2,creation:0,defense:3},
+ "2000–2009":{label:"Isolation",spacing:0,creation:1,defense:1},
+ "2010–2019":{label:"Three-point revolution",spacing:3,creation:0,defense:-1},
+ "2020–2026":{label:"Positionless",spacing:4,creation:2,defense:0}
+};
+const givenNames=["Alden","Amari","Arlen","Asher","Avery","Bastian","Baylor","Bennett","Blaine","Bodie","Brady","Briar","Bryce","Calder","Callan","Camden","Cassian","Cato","Chandler","Clay","Colson","Conrad","Corbin","Crosby","Damon","Dashiell","Dax","Declan","Dempsey","Drew","Easton","Edison","Emery","Emmett","Evander","Ezra","Finley","Fletcher","Galen","Gannon","Gareth","Gideon","Grady","Grant","Griffin","Hayes","Holden","Hollis","Hudson","Ira","Isaac","Ives","Jace","Jalen","Jett","Jonah","Jude","Keaton","Kendrick","Kian","Lachlan","Landon","Lane","Leland","Levi","Linden","Lucian","Lyle","Madden","Makai","Marlow","Merrick","Nash","Orin","Paxton","Reed","Remy","Rhett","Rhys","Rowan"];
+const familyNames=["Aster","Ashford","Baird","Barlow","Bellamy","Benton","Bexley","Blackwood","Bramwell","Briscoe","Brock","Cadwell","Calloway","Channing","Cobalt","Colter","Corbett","Crane","Darrow","Denton","Eastwood","Fairchild","Falk","Fenwick","Gable","Garrison","Gentry","Grafton","Halden","Harlow","Hartwell","Hensley"];
+const bounded=(n:number)=>Math.max(20,Math.min(99,Math.round(n)));
+export const players:Player[]=eras.flatMap((era,ei)=>Object.keys(franchiseNames).flatMap((team,ti)=>positions.flatMap((position,pi)=>[0,1].map(slot=>{
+ const index=ei*320+ti*10+pi*2+slot;
+ const random=rng(0x19ACED^Math.imul(index+1,0x9E3779B1));
+ const profiles=legacyPlayers.filter(p=>p.position===position);
+ const base=profiles[Math.floor(random()*profiles.length)];
+ const style=eraIdentity[era];
+ const variation=()=>Math.round(random()*8)-4;
+ const name=givenNames[index%80]+" "+familyNames[Math.floor(index/80)];
+ return {id:"rd-"+(index+1).toString(36),name,team,position,era,offense:bounded(base.offense+variation()),defense:bounded(base.defense+style.defense+variation()),spacing:bounded(base.spacing+style.spacing+variation()),creation:bounded(base.creation+style.creation+variation())};
+}))));
+const draftPools=new Map<string,Player[]>();
+for(const p of players){const key=p.era+":"+p.position;const bucket=draftPools.get(key)??[];bucket.push(p);draftPools.set(key,bucket)}
 export function draftRound(seed:number,round:number,rerolled=false){
  const position=positions[round];if(!position)return null;
  const random=rng((seed+Math.imul(round+1,2654435761))>>>0);
  const era=eras[(Math.floor(random()*eras.length)+(rerolled?1:0))%eras.length];
- const candidates=players.filter(p=>p.position===position&&p.era===era);
+ const candidates=draftPools.get(era+":"+position)!;
  const teams=[...new Set(candidates.map(p=>p.team))];
  const franchise=teams[Math.floor(random()*teams.length)];
  const eligible=candidates.filter(p=>p.team===franchise);
