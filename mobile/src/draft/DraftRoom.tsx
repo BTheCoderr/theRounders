@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from "react";
-import {Alert,Pressable,ScrollView,Share,StyleSheet,Text,TextInput,View} from "react-native";
+import {AccessibilityInfo,Alert,Pressable,ScrollView,Share,StyleSheet,Text,TextInput,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {positions,draftRound,randomSeed,simulate,playerRating,playerArchetype,draftRulesVersion,type Player} from "./engine";
@@ -23,6 +23,9 @@ function Panel({children}:{children:React.ReactNode}){return <View style={s.pane
 export default function DraftRoom(){
  const [save,setSave]=useState<Save>(emptySave),ref=useRef<Save>(emptySave()),writes=useRef<Promise<void>>(Promise.resolve());
  const [ready,setReady]=useState(false),[status,setStatus]=useState(""),[tab,setTab]=useState<Tab>("play"),[day,setDay]=useState(utcDay());
+ const [played,setPlayed]=useState(82),[speed,setSpeed]=useState(2),[reduceMotion,setReduceMotion]=useState(false);
+ useEffect(()=>{let active=true;void AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(active)setReduceMotion(v)});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);return()=>{active=false;sub.remove()}},[]);
+ useEffect(()=>{if(tab!=="result"||played>=82||speed===0)return;const timer=setInterval(()=>setPlayed(n=>Math.min(82,n+(reduceMotion?82:1))),speed===1?600:speed===2?180:65);return()=>clearInterval(timer)},[tab,played,speed,reduceMotion]);
  const [friend,setFriend]=useState(""),[position,setPosition]=useState<(typeof positions)[number]>("PG");
  const [difficulty,setDifficulty]=useState<Difficulty|null>(null),[quizDay,setQuizDay]=useState(""),[answers,setAnswers]=useState<number[]>([]),[choice,setChoice]=useState<number|null>(null),[clutch,setClutch]=useState<Clutch|null>(null);
  useEffect(()=>{let live=true;AsyncStorage.getItem(storageKey).then(raw=>{if(live){const next=decodeSave(raw);ref.current=next;setSave(next);setReady(true)}}).catch(()=>{if(live){setStatus("Local storage unavailable.");setReady(true)}});const timer=setInterval(()=>setDay(utcDay()),15000);return()=>{live=false;clearInterval(timer)}},[]);
@@ -39,7 +42,7 @@ export default function DraftRoom(){
   if(next.roster.length<5){commit(s=>({...s,run:next}));return}
   const r=simulate(next.roster,next.seed,next.rerollRound);
   const record:DraftRecord={id:[draftRulesVersion,next.mode,next.seed,next.rerollRound,...next.roster.map(p=>p.id)].join(":"),mode:next.mode,day:next.day,wins:r.wins,overall:r.overall,champion:r.postseason.champion,defense:r.defense,players:next.roster.map(p=>p.name)};
-  commit(s=>({...s,run:next,history:mergeRecord(s.history,record),hall:rankLineups([...s.hall,record]),progress:draftReward(s.progress,record)}));setClutch(null);setTab("result")
+  commit(s=>({...s,run:next,history:mergeRecord(s.history,record),hall:rankLineups([...s.hall,record]),progress:draftReward(s.progress,record)}));setClutch(null);setPlayed(0);setSpeed(2);setTab("result")
  }
  function join(){let code=friend.trim();try{code=new URL(code).searchParams.get("challenge")??""}catch{}const c=decodeChallenge(code);if(!c){Alert.alert("Invalid challenge","Paste a current Rounders challenge code or link.");return}start("challenge",c)}
  async function share(challenge=false){if(!run||!result)return;try{await Share.share({message:["ROUNDERS DRAFT",result.wins+"–"+result.losses+" · "+result.overall+" team grade",result.postseason.champion?"CHAMPIONS":"",...run.roster.map(p=>p.position+" · "+p.name),challenge?"Challenge code: "+encodeChallenge(run.seed,run.rerollRound,run.roster):"Draft. Compete. Build your legacy."].filter(Boolean).join("\n")})}catch{setStatus("Sharing unavailable.")}}
@@ -64,11 +67,14 @@ export default function DraftRoom(){
  <Button label="Save and exit" onPress={()=>setTab("play")} secondary/>
  </>}
  {tab==="result"&&run&&result&&scout&&<>
+ <Panel><Label>{played===82?"SEASON COMPLETE":"LIVE SIM"} · {played}/82</Label><Text style={s.record}>{result.results.slice(0,played).filter(Boolean).length}–{played-result.results.slice(0,played).filter(Boolean).length}</Text>{played>0&&<><Text style={s.h2}>{result.games[played-1].points} – {result.games[played-1].opponentPoints}</Text><Text style={s.muted}>{result.games[played-1].home?"Home":"Away"} · {result.games[played-1].close?"Close finish":result.games[played-1].won?"Win":"Loss"} · {Math.abs(result.games[played-1].streak)} game streak</Text></>}<View style={{flexDirection:"row",flexWrap:"wrap",gap:4}}>{result.games.map((g,i)=><View key={g.number} style={{width:13,height:13,borderRadius:2,backgroundColor:i>=played?palette.line:g.won?"#6db98a":"#d46d61"}}/>)}</View>{played<82?<>{[0,1,2,3].map(v=><Button key={v} secondary={speed!==v} label={["Pause","1×","3×","9×"][v]} onPress={()=>setSpeed(v)}/>)}<Button label="Quick sim / skip" onPress={()=>setPlayed(82)}/></>:<Button secondary label="Replay live simulation" onPress={()=>{setPlayed(0);setSpeed(2)}}/>}</Panel>
+ {played===82&&<>
  <Panel><Label>{result.postseason.champion?"CHAMPIONS":result.wins===82?"PERFECT SEASON":"FINAL RECORD"}</Label><Text style={s.record}>{result.wins}–{result.losses}</Text><Text style={s.h2}>{result.overall} team grade</Text>{run.roster.map(p=><Text key={p.id} style={s.text}>{p.position} · {p.name}</Text>)}{run.opponent&&<Text style={s.text}>Friend result: {compareScores(result,simulate(run.opponent.roster,run.opponent.seed,run.opponent.reroll))}</Text>}</Panel>
  <Panel><Text style={s.h2}>Playoff run</Text>{result.postseason.series.length?result.postseason.series.map(series=><Text key={series.round} style={s.text}>{series.round} · {series.wins}–{series.losses}</Text>):<Text style={s.muted}>Missed playoffs · 42 wins required</Text>}</Panel>
  <Panel><Label>ROUNDERS / SCOUT</Label><Text style={s.h2}>{scout.identity}</Text>{scout.attributes.map(a=><Text key={a.key} style={s.text}>{a.label} {a.value} · {Math.round(a.weight*100)}% weight</Text>)}<Text style={s.muted}>Expected {scout.expected.toFixed(1)} wins · actual {result.wins}. {scout.weakest.tip}</Text></Panel>
  <Panel><Text style={s.h2}>Clutch challenge</Text><Text style={s.muted}>Separate scrimmage · three possessions each · no effect on your record.</Text>{!clutch?<Button label="Coach your lineup" onPress={()=>setClutch(createClutch(run.seed))}/>:<><Text style={s.record}>{clutch.score}–{clutch.opponentScore}</Text>{clutchOutcome(clutch)==="live"?<><Text style={s.text}>{coverageInfo[coverageFor(run.seed,clutch.history.length)]}</Text>{calls.map(c=><Button key={c} secondary label={callInfo[c].title+" · "+Math.round(shotChance(result,c,coverageFor(run.seed,clutch.history.length))*100)+"%"} onPress={()=>setClutch(g=>g?playPossession(g,result,c):g)}/>)}</>:<><Text style={s.text}>{clutchOutcome(clutch).toUpperCase()}</Text><Button label="Replay scrimmage" onPress={()=>setClutch(createClutch(run.seed))}/></>}</>}</Panel>
  <Button label="Challenge a friend" onPress={()=>void share(true)}/><Button label="Share lineup" secondary onPress={()=>void share()}/><Button label="Draft again" onPress={()=>start("classic")} secondary/>
+ </>}
  </>}
  {tab==="dynasty"&&<>{!d?<Button label="Start ten-season career" onPress={()=>updateDynasty(createDynasty(randomSeed()))}/>:<>
  <Panel><Label>SEASON {Math.min(10,d.year)}/10</Label><Text style={s.h2}>{dstats?.titles} titles · {dstats?.score} legacy</Text><Text style={s.muted}>Payroll ${payroll(d)}M / ${salaryCap}M · {maxMoves-d.moves} moves left</Text>{d.roster.map(c=>{const p=activePlayer(c);return <Text key={c.playerId} style={s.text}>{p.position} · {p.name} · ${c.salary}M</Text>})}</Panel>
