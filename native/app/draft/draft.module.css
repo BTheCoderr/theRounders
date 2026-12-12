@@ -54,3 +54,10 @@
 .speedBar button[aria-pressed=true]{background:#e5d5b8;color:#201e18;border-color:#e5d5b8}
 .shell .gameGrid i,.gameLobby .gameGrid i{height:12px}.shell .pending,.gameLobby .pending{background:#343b32}
 @media(max-width:650px){.gameLobby .classicFeature{min-height:220px}.broadcastScore strong{font-size:2.7rem}}
+
+/* Short, one-shot reveals; no flashing or blocking controls. */
+.revealCards>button{animation:draftCardIn 280ms cubic-bezier(.2,.75,.25,1) both}.revealCards>button:nth-child(2){animation-delay:85ms}.revealCards>button:nth-child(3){animation-delay:170ms}
+@keyframes draftCardIn{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.championshipReveal{position:relative;overflow:hidden;padding:22px 12px;background:radial-gradient(ellipse at 50% 0,#554329,#231f19 75%);animation:championIn .55s ease-out both}.championshipReveal>strong{display:block;font-size:clamp(1.3rem,5vw,2rem);letter-spacing:.04em}.championshipReveal>span{display:block;font-size:3rem;line-height:1.2;color:#f4b76e}.championshipReveal>small{display:block;margin-top:5px;letter-spacing:.02em;color:#f4ead8}
+@keyframes championIn{from{opacity:.45;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.revealCards>button,.championshipReveal{animation:none!important}}
