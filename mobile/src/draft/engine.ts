@@ -6,948 +6,213 @@ export type Player = {id:string; name:string; team:string; position:Position; er
 type Entry = [string,string,number,number,number,number];
 const pool: Record<Era, Record<Position, Entry[]>> = {
  "1980s–90s":{
- PG:[["Magic Johnson","LAL",98,78,55,99],["John Stockton","UTA",88,88,84,98],["Isiah Thomas","DET",91,78,70,94]],
- SG:[["Michael Jordan","CHI",99,96,74,89],["Clyde Drexler","POR",94,86,73,85],["Reggie Miller","IND",90,72,99,69]],
- SF:[["Larry Bird","BOS",98,83,96,91],["Scottie Pippen","CHI",89,98,77,86],["Dominique Wilkins","ATL",96,73,68,72]],
- PF:[["Charles Barkley","PHX",97,77,61,82],["Karl Malone","UTA",96,86,63,74],["Dennis Rodman","CHI",60,99,42,56]],
- C:[["Hakeem Olajuwon","HOU",95,99,53,70],["David Robinson","SAS",94,98,51,68],["Patrick Ewing","NYK",91,94,52,61]]
+ PG:[["Darian Vale","F01",98,78,55,99],["Marlon Cross","F02",88,88,84,98],["Kellan Bishop","F03",91,78,70,94]],
+ SG:[["Jalen Knox","F04",99,96,74,89],["Devin Mercer","F05",94,86,73,85],["Tavian Redd","F06",90,72,99,69]],
+ SF:[["Rylan Hawthorne","F07",98,83,96,91],["Cyrus Voss","F04",89,98,77,86],["Brennan Carver","F08",96,73,68,72]],
+ PF:[["Quincy Sullivan","F09",97,77,61,82],["Lennox Holt","F02",96,86,63,74],["Dante Pierce","F04",60,99,42,56]],
+ C:[["Zavier Stone","F10",95,99,53,70],["Nolan Maddox","F11",94,98,51,68],["Kieran West","F12",91,94,52,61]]
  },
  "2000s":{
- PG:[["Steve Nash","PHX",94,64,97,99],["Jason Kidd","NJN",85,94,78,98],["Chauncey Billups","DET",88,88,91,88]],
- SG:[["Kobe Bryant","LAL",98,91,82,89],["Dwyane Wade","MIA",97,91,66,90],["Ray Allen","SEA",92,75,99,76]],
- SF:[["Tracy McGrady","ORL",97,77,83,88],["Paul Pierce","BOS",93,80,88,82],["Carmelo Anthony","DEN",96,68,81,74]],
- PF:[["Tim Duncan","SAS",93,99,50,73],["Kevin Garnett","MIN",92,99,65,81],["Dirk Nowitzki","DAL",98,72,96,75]],
- C:[["Shaquille O'Neal","LAL",99,91,25,61],["Dwight Howard","ORL",85,98,30,49],["Yao Ming","HOU",92,86,57,61]]
+ PG:[["Tobias Vale","F09",94,64,97,99],["Jovan Cross","F13",85,94,78,98],["Ellis Bishop","F03",88,88,91,88]],
+ SG:[["Rafael Knox","F01",98,91,82,89],["Micah Mercer","F14",97,91,66,90],["Desmond Redd","F15",92,75,99,76]],
+ SF:[["Malachi Hawthorne","F16",97,77,83,88],["Soren Voss","F07",93,80,88,82],["Dorian Carver","F17",96,68,81,74]],
+ PF:[["Andre Sullivan","F11",93,99,50,73],["Cedric Holt","F18",92,99,65,81],["Terrell Pierce","F19",98,72,96,75]],
+ C:[["Jasper Stone","F01",99,91,25,61],["Miles Maddox","F16",85,98,30,49],["Adrian West","F10",92,86,57,61]]
  },
  "2010s–20s":{
- PG:[["Stephen Curry","GSW",99,75,99,96],["Chris Paul","LAC",92,91,89,99],["Damian Lillard","POR",96,65,97,92]],
- SG:[["James Harden","HOU",98,72,91,96],["Klay Thompson","GSW",87,87,98,59],["Jimmy Butler","MIA",92,93,72,86]],
- SF:[["LeBron James","CLE",99,91,82,99],["Kevin Durant","OKC",99,82,96,84],["Kawhi Leonard","TOR",94,99,87,76]],
- PF:[["Giannis Antetokounmpo","MIL",98,97,50,87],["Anthony Davis","LAL",94,98,68,65],["Draymond Green","GSW",72,98,67,89]],
- C:[["Nikola Jokic","DEN",99,78,87,99],["Joel Embiid","PHI",98,94,76,72],["Rudy Gobert","UTA",76,98,20,49]]
+ PG:[["Darian Cross","F20",99,75,99,96],["Marlon Bishop","F21",92,91,89,99],["Kellan Knox","F05",96,65,97,92]],
+ SG:[["Jalen Mercer","F10",98,72,91,96],["Devin Redd","F20",87,87,98,59],["Tavian Hawthorne","F14",92,93,72,86]],
+ SF:[["Rylan Voss","F22",99,91,82,99],["Cyrus Carver","F23",99,82,96,84],["Brennan Sullivan","F24",94,99,87,76]],
+ PF:[["Quincy Holt","F25",98,97,50,87],["Lennox Pierce","F01",94,98,68,65],["Dante Stone","F20",72,98,67,89]],
+ C:[["Zavier Maddox","F17",99,78,87,99],["Nolan West","F26",98,94,76,72],["Kieran Vale","F02",76,98,20,49]]
  }
 };
 const additional:Record<Era,Record<Position,Entry[]>> = {
   "1980s–90s": {
     "PG": [
-      [
-        "Gary Payton",
-        "SEA",
-        88,
-        97,
-        76,
-        90
-      ],
-      [
-        "Mark Price",
-        "CLE",
-        89,
-        70,
-        95,
-        90
-      ],
-      [
-        "Kevin Johnson",
-        "PHX",
-        91,
-        75,
-        69,
-        94
-      ]
+      ["Tobias Cross","F15",88,97,76,90],
+      ["Jovan Bishop","F22",89,70,95,90],
+      ["Ellis Knox","F09",91,75,69,94]
     ],
     "SG": [
-      [
-        "Joe Dumars",
-        "DET",
-        87,
-        91,
-        87,
-        79
-      ],
-      [
-        "Mitch Richmond",
-        "SAC",
-        92,
-        77,
-        88,
-        75
-      ],
-      [
-        "Drazen Petrovic",
-        "NJN",
-        90,
-        66,
-        96,
-        72
-      ]
+      ["Rafael Mercer","F03",87,91,87,79],
+      ["Micah Redd","F27",92,77,88,75],
+      ["Desmond Hawthorne","F13",90,66,96,72]
     ],
     "SF": [
-      [
-        "James Worthy",
-        "LAL",
-        89,
-        80,
-        59,
-        70
-      ],
-      [
-        "Chris Mullin",
-        "GSW",
-        91,
-        71,
-        94,
-        77
-      ],
-      [
-        "Bernard King",
-        "NYK",
-        95,
-        69,
-        55,
-        70
-      ]
+      ["Malachi Voss","F01",89,80,59,70],
+      ["Soren Carver","F20",91,71,94,77],
+      ["Dorian Sullivan","F12",95,69,55,70]
     ],
     "PF": [
-      [
-        "Kevin McHale",
-        "BOS",
-        94,
-        93,
-        56,
-        61
-      ],
-      [
-        "Shawn Kemp",
-        "SEA",
-        88,
-        85,
-        49,
-        57
-      ],
-      [
-        "Buck Williams",
-        "NJN",
-        79,
-        90,
-        40,
-        50
-      ]
+      ["Andre Holt","F07",94,93,56,61],
+      ["Cedric Pierce","F15",88,85,49,57],
+      ["Terrell Stone","F13",79,90,40,50]
     ],
     "C": [
-      [
-        "Robert Parish",
-        "BOS",
-        86,
-        90,
-        45,
-        53
-      ],
-      [
-        "Moses Malone",
-        "PHI",
-        95,
-        86,
-        35,
-        57
-      ],
-      [
-        "Alonzo Mourning",
-        "MIA",
-        87,
-        97,
-        47,
-        53
-      ]
+      ["Jasper Maddox","F07",86,90,45,53],
+      ["Miles West","F26",95,86,35,57],
+      ["Adrian Vale","F14",87,97,47,53]
     ]
   },
   "2000s": {
     "PG": [
-      [
-        "Tony Parker",
-        "SAS",
-        91,
-        72,
-        65,
-        89
-      ],
-      [
-        "Baron Davis",
-        "GSW",
-        89,
-        79,
-        79,
-        90
-      ],
-      [
-        "Gilbert Arenas",
-        "WAS",
-        94,
-        68,
-        91,
-        87
-      ]
+      ["Darian Bishop","F11",91,72,65,89],
+      ["Marlon Knox","F20",89,79,79,90],
+      ["Kellan Mercer","F28",94,68,91,87]
     ],
     "SG": [
-      [
-        "Allen Iverson",
-        "PHI",
-        97,
-        73,
-        76,
-        89
-      ],
-      [
-        "Vince Carter",
-        "TOR",
-        96,
-        77,
-        86,
-        80
-      ],
-      [
-        "Manu Ginobili",
-        "SAS",
-        90,
-        83,
-        87,
-        87
-      ]
+      ["Jalen Redd","F26",97,73,76,89],
+      ["Devin Hawthorne","F24",96,77,86,80],
+      ["Tavian Voss","F11",90,83,87,87]
     ],
     "SF": [
-      [
-        "Shawn Marion",
-        "PHX",
-        86,
-        93,
-        74,
-        58
-      ],
-      [
-        "Peja Stojakovic",
-        "SAC",
-        88,
-        64,
-        98,
-        58
-      ],
-      [
-        "Richard Jefferson",
-        "NJN",
-        85,
-        78,
-        76,
-        69
-      ]
+      ["Rylan Carver","F09",86,93,74,58],
+      ["Cyrus Sullivan","F27",88,64,98,58],
+      ["Brennan Holt","F13",85,78,76,69]
     ],
     "PF": [
-      [
-        "Pau Gasol",
-        "LAL",
-        90,
-        84,
-        65,
-        77
-      ],
-      [
-        "Chris Webber",
-        "SAC",
-        93,
-        80,
-        65,
-        84
-      ],
-      [
-        "Amare Stoudemire",
-        "PHX",
-        95,
-        70,
-        54,
-        56
-      ]
+      ["Quincy Pierce","F01",90,84,65,77],
+      ["Lennox Stone","F27",93,80,65,84],
+      ["Dante Maddox","F09",95,70,54,56]
     ],
     "C": [
-      [
-        "Ben Wallace",
-        "DET",
-        52,
-        99,
-        25,
-        43
-      ],
-      [
-        "Marcus Camby",
-        "DEN",
-        72,
-        95,
-        42,
-        57
-      ],
-      [
-        "Brad Miller",
-        "SAC",
-        84,
-        76,
-        76,
-        78
-      ]
+      ["Zavier West","F03",52,99,25,43],
+      ["Nolan Vale","F17",72,95,42,57],
+      ["Kieran Cross","F27",84,76,76,78]
     ]
   },
   "2010s–20s": {
     "PG": [
-      [
-        "Russell Westbrook",
-        "OKC",
-        96,
-        75,
-        63,
-        97
-      ],
-      [
-        "Luka Doncic",
-        "DAL",
-        98,
-        70,
-        88,
-        99
-      ],
-      [
-        "Kyrie Irving",
-        "CLE",
-        96,
-        69,
-        95,
-        90
-      ]
+      ["Tobias Bishop","F23",96,75,63,97],
+      ["Jovan Knox","F19",98,70,88,99],
+      ["Ellis Mercer","F22",96,69,95,90]
     ],
     "SG": [
-      [
-        "Devin Booker",
-        "PHX",
-        96,
-        73,
-        90,
-        86
-      ],
-      [
-        "Donovan Mitchell",
-        "UTA",
-        95,
-        75,
-        88,
-        86
-      ],
-      [
-        "Bradley Beal",
-        "WAS",
-        94,
-        70,
-        87,
-        79
-      ]
+      ["Rafael Redd","F09",96,73,90,86],
+      ["Micah Hawthorne","F02",95,75,88,86],
+      ["Desmond Voss","F28",94,70,87,79]
     ],
     "SF": [
-      [
-        "Paul George",
-        "IND",
-        93,
-        94,
-        90,
-        82
-      ],
-      [
-        "Jayson Tatum",
-        "BOS",
-        96,
-        90,
-        89,
-        84
-      ],
-      [
-        "Khris Middleton",
-        "MIL",
-        88,
-        81,
-        92,
-        76
-      ]
+      ["Malachi Carver","F06",93,94,90,82],
+      ["Soren Sullivan","F07",96,90,89,84],
+      ["Dorian Holt","F25",88,81,92,76]
     ],
     "PF": [
-      [
-        "Blake Griffin",
-        "LAC",
-        94,
-        74,
-        65,
-        85
-      ],
-      [
-        "LaMarcus Aldridge",
-        "POR",
-        92,
-        79,
-        70,
-        62
-      ],
-      [
-        "Pascal Siakam",
-        "TOR",
-        89,
-        87,
-        75,
-        81
-      ]
+      ["Andre Pierce","F21",94,74,65,85],
+      ["Cedric Stone","F05",92,79,70,62],
+      ["Terrell Maddox","F24",89,87,75,81]
     ],
     "C": [
-      [
-        "Marc Gasol",
-        "MEM",
-        85,
-        96,
-        77,
-        84
-      ],
-      [
-        "DeMarcus Cousins",
-        "SAC",
-        94,
-        77,
-        74,
-        78
-      ],
-      [
-        "Bam Adebayo",
-        "MIA",
-        86,
-        96,
-        45,
-        79
-      ]
+      ["Jasper West","F29",85,96,77,84],
+      ["Miles Vale","F27",94,77,74,78],
+      ["Adrian Cross","F14",86,96,45,79]
     ]
   }
 };
 const expansion:Record<Era,Record<Position,Entry[]>> = {
   "1980s–90s": {
     "PG": [
-      [
-        "Tim Hardaway",
-        "GSW",
-        91,
-        76,
-        83,
-        93
-      ],
-      [
-        "Terry Porter",
-        "POR",
-        85,
-        80,
-        89,
-        86
-      ],
-      [
-        "Mookie Blaylock",
-        "ATL",
-        79,
-        93,
-        84,
-        86
-      ],
-      [
-        "Rod Strickland",
-        "WAS",
-        88,
-        75,
-        54,
-        94
-      ]
+      ["Darian Knox","F20",91,76,83,93],
+      ["Marlon Mercer","F05",85,80,89,86],
+      ["Kellan Redd","F08",79,93,84,86],
+      ["Jalen Hawthorne","F28",88,75,54,94]
     ],
     "SG": [
-      [
-        "Jeff Hornacek",
-        "UTA",
-        85,
-        75,
-        95,
-        77
-      ],
-      [
-        "Rolando Blackman",
-        "DAL",
-        88,
-        78,
-        81,
-        69
-      ],
-      [
-        "Latrell Sprewell",
-        "GSW",
-        90,
-        85,
-        76,
-        77
-      ],
-      [
-        "Hersey Hawkins",
-        "PHI",
-        86,
-        83,
-        90,
-        73
-      ]
+      ["Devin Voss","F02",85,75,95,77],
+      ["Tavian Carver","F19",88,78,81,69],
+      ["Rylan Sullivan","F20",90,85,76,77],
+      ["Cyrus Holt","F26",86,83,90,73]
     ],
     "SF": [
-      [
-        "Alex English",
-        "DEN",
-        94,
-        67,
-        61,
-        74
-      ],
-      [
-        "Adrian Dantley",
-        "UTA",
-        95,
-        65,
-        53,
-        72
-      ],
-      [
-        "Mark Aguirre",
-        "DAL",
-        92,
-        70,
-        68,
-        74
-      ],
-      [
-        "Detlef Schrempf",
-        "SEA",
-        87,
-        73,
-        89,
-        82
-      ]
+      ["Brennan Pierce","F17",94,67,61,74],
+      ["Quincy Stone","F02",95,65,53,72],
+      ["Lennox Maddox","F19",92,70,68,74],
+      ["Dante West","F15",87,73,89,82]
     ],
     "PF": [
-      [
-        "Larry Johnson",
-        "CHH",
-        90,
-        77,
-        70,
-        76
-      ],
-      [
-        "Horace Grant",
-        "CHI",
-        80,
-        90,
-        57,
-        55
-      ],
-      [
-        "Otis Thorpe",
-        "HOU",
-        83,
-        86,
-        40,
-        51
-      ],
-      [
-        "Charles Oakley",
-        "NYK",
-        74,
-        91,
-        49,
-        55
-      ]
+      ["Zavier Vale","F30",90,77,70,76],
+      ["Nolan Cross","F04",80,90,57,55],
+      ["Kieran Bishop","F10",83,86,40,51],
+      ["Tobias Knox","F12",74,91,49,55]
     ],
     "C": [
-      [
-        "Dikembe Mutombo",
-        "DEN",
-        70,
-        99,
-        25,
-        41
-      ],
-      [
-        "Brad Daugherty",
-        "CLE",
-        89,
-        79,
-        49,
-        76
-      ],
-      [
-        "Rik Smits",
-        "IND",
-        88,
-        79,
-        60,
-        53
-      ],
-      [
-        "Vlade Divac",
-        "SAC",
-        84,
-        83,
-        60,
-        85
-      ]
+      ["Jovan Mercer","F17",70,99,25,41],
+      ["Ellis Redd","F22",89,79,49,76],
+      ["Rafael Hawthorne","F06",88,79,60,53],
+      ["Micah Voss","F27",84,83,60,85]
     ]
   },
   "2000s": {
     "PG": [
-      [
-        "Mike Bibby",
-        "SAC",
-        86,
-        68,
-        89,
-        83
-      ],
-      [
-        "Andre Miller",
-        "PHI",
-        83,
-        74,
-        49,
-        91
-      ],
-      [
-        "Sam Cassell",
-        "MIN",
-        88,
-        71,
-        80,
-        90
-      ],
-      [
-        "Stephon Marbury",
-        "PHX",
-        94,
-        68,
-        80,
-        92
-      ]
+      ["Desmond Carver","F27",86,68,89,83],
+      ["Malachi Sullivan","F26",83,74,49,91],
+      ["Soren Holt","F18",88,71,80,90],
+      ["Dorian Pierce","F09",94,68,80,92]
     ],
     "SG": [
-      [
-        "Michael Redd",
-        "MIL",
-        93,
-        68,
-        96,
-        72
-      ],
-      [
-        "Jason Richardson",
-        "GSW",
-        88,
-        72,
-        87,
-        67
-      ],
-      [
-        "Richard Hamilton",
-        "DET",
-        89,
-        77,
-        82,
-        65
-      ],
-      [
-        "Joe Johnson",
-        "ATL",
-        91,
-        76,
-        86,
-        86
-      ]
+      ["Andre Stone","F25",93,68,96,72],
+      ["Cedric Maddox","F20",88,72,87,67],
+      ["Terrell West","F03",89,77,82,65],
+      ["Jasper Vale","F08",91,76,86,86]
     ],
     "SF": [
-      [
-        "Ron Artest",
-        "IND",
-        85,
-        98,
-        77,
-        70
-      ],
-      [
-        "Tayshaun Prince",
-        "DET",
-        79,
-        94,
-        76,
-        66
-      ],
-      [
-        "Gerald Wallace",
-        "CHA",
-        85,
-        91,
-        63,
-        64
-      ],
-      [
-        "Luol Deng",
-        "CHI",
-        85,
-        90,
-        77,
-        62
-      ]
+      ["Miles Cross","F06",85,98,77,70],
+      ["Adrian Bishop","F03",79,94,76,66],
+      ["Darian Mercer","F31",85,91,63,64],
+      ["Marlon Redd","F04",85,90,77,62]
     ],
     "PF": [
-      [
-        "Rasheed Wallace",
-        "DET",
-        85,
-        95,
-        85,
-        68
-      ],
-      [
-        "Elton Brand",
-        "LAC",
-        93,
-        89,
-        48,
-        63
-      ],
-      [
-        "Antawn Jamison",
-        "WAS",
-        89,
-        65,
-        79,
-        62
-      ],
-      [
-        "Carlos Boozer",
-        "UTA",
-        90,
-        70,
-        48,
-        61
-      ]
+      ["Kellan Hawthorne","F03",85,95,85,68],
+      ["Jalen Voss","F21",93,89,48,63],
+      ["Devin Carver","F28",89,65,79,62],
+      ["Tavian Sullivan","F02",90,70,48,61]
     ],
     "C": [
-      [
-        "Zydrunas Ilgauskas",
-        "CLE",
-        85,
-        81,
-        64,
-        51
-      ],
-      [
-        "Mehmet Okur",
-        "UTA",
-        85,
-        72,
-        92,
-        57
-      ],
-      [
-        "Tyson Chandler",
-        "NOH",
-        77,
-        94,
-        26,
-        45
-      ],
-      [
-        "Jermaine O'Neal",
-        "IND",
-        93,
-        94,
-        45,
-        58
-      ]
+      ["Rylan Holt","F22",85,81,64,51],
+      ["Cyrus Pierce","F02",85,72,92,57],
+      ["Brennan Stone","F32",77,94,26,45],
+      ["Quincy Maddox","F06",93,94,45,58]
     ]
   },
   "2010s–20s": {
     "PG": [
-      [
-        "John Wall",
-        "WAS",
-        91,
-        81,
-        67,
-        96
-      ],
-      [
-        "Kyle Lowry",
-        "TOR",
-        88,
-        85,
-        90,
-        90
-      ],
-      [
-        "Kemba Walker",
-        "CHA",
-        92,
-        64,
-        88,
-        86
-      ],
-      [
-        "Jrue Holiday",
-        "MIL",
-        85,
-        97,
-        87,
-        85
-      ]
+      ["Lennox West","F28",91,81,67,96],
+      ["Dante Vale","F24",88,85,90,90],
+      ["Zavier Cross","F31",92,64,88,86],
+      ["Nolan Bishop","F25",85,97,87,85]
     ],
     "SG": [
-      [
-        "CJ McCollum",
-        "POR",
-        91,
-        68,
-        93,
-        83
-      ],
-      [
-        "DeMar DeRozan",
-        "TOR",
-        96,
-        70,
-        53,
-        88
-      ],
-      [
-        "Zach LaVine",
-        "CHI",
-        94,
-        66,
-        88,
-        80
-      ],
-      [
-        "Anthony Edwards",
-        "MIN",
-        96,
-        84,
-        87,
-        82
-      ]
+      ["Kieran Knox","F05",91,68,93,83],
+      ["Tobias Mercer","F24",96,70,53,88],
+      ["Jovan Redd","F04",94,66,88,80],
+      ["Ellis Hawthorne","F18",96,84,87,82]
     ],
     "SF": [
-      [
-        "Gordon Hayward",
-        "UTA",
-        91,
-        79,
-        88,
-        83
-      ],
-      [
-        "Rudy Gay",
-        "MEM",
-        87,
-        76,
-        75,
-        69
-      ],
-      [
-        "Mikal Bridges",
-        "PHX",
-        83,
-        92,
-        87,
-        67
-      ],
-      [
-        "Brandon Ingram",
-        "NOP",
-        93,
-        72,
-        84,
-        86
-      ]
+      ["Rafael Voss","F02",91,79,88,83],
+      ["Micah Carver","F29",87,76,75,69],
+      ["Desmond Sullivan","F09",83,92,87,67],
+      ["Malachi Holt","F33",93,72,84,86]
     ],
     "PF": [
-      [
-        "Kevin Love",
-        "MIN",
-        94,
-        70,
-        92,
-        76
-      ],
-      [
-        "Paul Millsap",
-        "ATL",
-        86,
-        91,
-        76,
-        74
-      ],
-      [
-        "Serge Ibaka",
-        "OKC",
-        79,
-        93,
-        72,
-        51
-      ],
-      [
-        "Jaren Jackson Jr.",
-        "MEM",
-        87,
-        97,
-        84,
-        54
-      ]
+      ["Soren Pierce","F18",94,70,92,76],
+      ["Dorian Stone","F08",86,91,76,74],
+      ["Andre Maddox","F23",79,93,72,51],
+      ["Cedric West","F29",87,97,84,54]
     ],
     "C": [
-      [
-        "Brook Lopez",
-        "MIL",
-        85,
-        94,
-        89,
-        52
-      ],
-      [
-        "Al Horford",
-        "ATL",
-        85,
-        89,
-        77,
-        81
-      ],
-      [
-        "Andre Drummond",
-        "DET",
-        81,
-        84,
-        20,
-        44
-      ],
-      [
-        "DeAndre Jordan",
-        "LAC",
-        78,
-        91,
-        20,
-        42
-      ]
+      ["Terrell Vale","F25",85,94,89,52],
+      ["Jasper Cross","F08",85,89,77,81],
+      ["Miles Bishop","F03",81,84,20,44],
+      ["Adrian Knox","F21",78,91,20,42]
     ]
   }
 };
-export const draftRulesVersion=4;
+export const draftRulesVersion=5;
 export const players:Player[] = eras.flatMap(era=>positions.flatMap(position=>[...pool[era][position],...additional[era][position],...expansion[era][position]].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
-export const franchiseNames:Record<string,string>={LAL:"Los Angeles Lakers",UTA:"Utah Jazz",DET:"Detroit Pistons",CHI:"Chicago Bulls",POR:"Portland Trail Blazers",IND:"Indiana Pacers",BOS:"Boston Celtics",ATL:"Atlanta Hawks",PHX:"Phoenix Suns",HOU:"Houston Rockets",SAS:"San Antonio Spurs",NYK:"New York Knicks",NJN:"New Jersey Nets",MIA:"Miami Heat",SEA:"Seattle SuperSonics",ORL:"Orlando Magic",DEN:"Denver Nuggets",MIN:"Minnesota Timberwolves",DAL:"Dallas Mavericks",GSW:"Golden State Warriors",LAC:"Los Angeles Clippers",CLE:"Cleveland Cavaliers",OKC:"Oklahoma City Thunder",TOR:"Toronto Raptors",MIL:"Milwaukee Bucks",PHI:"Philadelphia 76ers",SAC:"Sacramento Kings",WAS:"Washington Wizards",MEM:"Memphis Grizzlies",CHH:"Charlotte Hornets (1988–2002)",CHA:"Charlotte Bobcats / Hornets",NOH:"New Orleans Hornets",NOP:"New Orleans Pelicans"};
+export const franchiseNames:Record<string,string>={"F01":"Canyon Comets","F02":"Saltwind Forge","F03":"Motor Foundry","F04":"Lakefront Stampede","F05":"Pinecrest Flight","F06":"Crossroads Circuit","F07":"Harbor Sentinels","F08":"Peachtree Flight","F09":"Desert Ember","F10":"Gulf Orbit","F11":"Alamo Vanguards","F12":"Metro Monarchs","F13":"Turnpike Thunder","F14":"Coastal Current","F15":"Rain City Surge","F16":"Citrus Eclipse","F17":"Summit Peaks","F18":"Northwood Frost","F19":"Prairie Outriders","F20":"Pacific Breakers","F21":"West Coast Tide","F22":"Iron Coast Guard","F23":"Plains Tempest","F24":"Northstar Union","F25":"Brew City Stags","F26":"Liberty Foundry","F27":"River Crown","F28":"Capital Arrows","F29":"Bluff City Rhythm","F30":"Carolina Flight","F31":"Carolina Sparks","F32":"Delta Brass","F33":"Delta Wave"};
 export function draftRound(seed:number,round:number,rerolled=false){
  const position=positions[round];if(!position)return null;
  const random=rng((seed+Math.imul(round+1,2654435761))>>>0);
