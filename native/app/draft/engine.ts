@@ -8,7 +8,7 @@ export type Position = typeof positions[number];
 export type Era = typeof eras[number];
 export type LegacyEra=typeof legacyEras[number];
 export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats};
-export const draftRulesVersion=10;
+export const draftRulesVersion=11;
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
 export const eraIdentity:Record<Era,{label:string;spacing:number;creation:number;defense:number}>={
@@ -35,18 +35,11 @@ export function draftRound(seed:number,round:number,rerolled=false,previous:read
  const open=positions.filter(p=>!filled.has(p));
  const era=eras[(Math.floor(random()*eras.length)+(rerolled?1:0))%eras.length];
  const teams=draftPools.get(era);
- const eligible=[...(teams??new Map<string,Player[]>())].map(([team,pool])=>[team,pool.filter(p=>open.includes(p.position)&&!excluded.has(p.athleteId??p.id))] as const).filter(([,pool])=>new Set(pool.map(p=>p.athleteId??p.id)).size>=3);
+ const eligible=[...(teams??new Map<string,Player[]>())].map(([team,pool])=>[team,pool.filter(p=>open.includes(p.position)&&!excluded.has(p.athleteId??p.id))] as const).filter(([,pool])=>pool.length>0);
  if(!eligible.length)return null;
  const [franchise,pool]=eligible[Math.floor(random()*eligible.length)];
- const choices:Player[]=[];
- // Prefer distinct positions while at least three remain, then allow competition within open positions.
- while(choices.length<3){
-  const remaining=pool.filter(p=>!choices.some(q=>(q.athleteId??q.id)===(p.athleteId??p.id)));
-  const diverse=remaining.filter(p=>!choices.some(q=>q.position===p.position));
-  const available=diverse.length?diverse:remaining;
-  if(!available.length)break;
-  choices.push(available[Math.floor(random()*available.length)]);
- }
+ // Every eligible season/position is selectable; the interface groups seasons by athlete.
+ const choices=[...pool].sort((a,b)=>playerRating(b)-playerRating(a)||(b.stats?.points??0)-(a.stats?.points??0)||a.id.localeCompare(b.id));
  return {era,franchise,choices};
 }
 export function offer(seed:number,round:number,rerolled=false,previous:readonly Player[]=[]){return draftRound(seed,round,rerolled,previous)?.choices??[]}

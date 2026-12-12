@@ -3,7 +3,7 @@ import {useState,useEffect,useRef,useMemo,useCallback} from "react";
 import Link from "next/link";
 import {setSoundEnabled,soundEnabled,playCue,unlockSound} from "./audio";
 import SeasonResults from "./SeasonResults";
-import PlayerCard from "./PlayerCard";
+import DraftBoard from "./DraftBoard";
 import DraftRoulette from "./DraftRoulette";
 import ProgressionPanel from "./ProgressionPanel";
 import RestrictedChallenges from "./RestrictedChallenges";
@@ -172,7 +172,7 @@ export default function Draft(){
     </section>
     <section className={styles.friendEntry}><div><h2>Play with friends</h2><p>Finish a draft to share your challenge, or paste a link from a friend.</p></div><form onSubmit={e=>{e.preventDefault();openFriend()}}><label className={styles.srOnly} htmlFor="challenge-link">Challenge link or code</label><input id="challenge-link" value={friendCode} maxLength={2048} onChange={e=>{setFriendCode(e.target.value);setFriendError("")}} placeholder="Paste challenge link" autoComplete="off"/><button type="submit" className={styles.secondary} disabled={!friendCode.trim()}>Join</button></form>{friendError&&<p role="alert" className={styles.hint}>{friendError}</p>}</section>
     {(launchModes.football||launchModes.college)&&<section className={styles.quickModes}>{launchModes.football&&<Link className={styles.secondary} href="/draft/football">Football draft →</Link>}{launchModes.college&&<Link className={styles.secondary} href="/draft/college">College tournament →</Link>}</section>}
-    <details className={styles.howTo}><summary>How to play</summary><p>Choose a player for each of the five positions. Each draw has three choices and a featured franchise. Featured picks boost chemistry. You can reroll one draw per game. After your fifth pick, watch the season and playoffs unfold.</p></details>
+    <details className={styles.howTo}><summary>How to play</summary><p>Choose a player for each of the five positions. Each draw opens the full eligible team-and-era roster. Search, sort and choose a season and open position. You can reroll one draw per game. After your fifth pick, watch the season and playoffs unfold.</p></details>
    </div>
    {tab==="play"&&<RestrictedChallenges onDiscover={discover}/>}
    <div hidden={tab!=="quiz"} className={styles.lobbyContent}><ProgressionPanel view="quiz" progress={progress} day={today} onQuiz={completeQuiz} onBuy={()=>updateProgress(buyBooster)}/></div>
@@ -186,7 +186,7 @@ export default function Draft(){
     {!done?<section className={styles.selection}><div className={styles.panelHead}><h2>Choose your player</h2><button className={styles.reroll} disabled={run.rerollRound!==null} onClick={reroll}>{run.rerollRound===null?"↻ Reroll draw":"Reroll used"}</button></div>
      {draw&&<DraftRoulette key={round+":"+run.rerollRound} era={draw.era} franchise={draw.franchise} seed={run.seed+round+(run.rerollRound===round?97:0)}/>}
      <p className={styles.hint}>Any open position. Every player is from the drawn team and era.</p>
-     <div key={round+":"+run.rerollRound} className={styles.collectibleGrid+" "+styles.revealCards}>{options.map(p=><PlayerCard key={p.id} player={p} featured={false} onPick={()=>pick(p)}/>)}</div><p className={styles.hint}>Picking a player locks their position for this draft.</p>
+     <DraftBoard key={round+":"+run.rerollRound} choices={options} roster={run.roster} onPick={pick}/><p className={styles.hint}>Picking a player locks their position for this draft.</p>
     </section>:result&&<SeasonResults key={run.attempt} roster={run.roster} seed={run.seed} mode={run.mode} result={result} onFinish={saveResult} onShare={()=>share()} onChallenge={()=>share(true)} opponent={run.mode==="challenge"?opponent:null} onReplay={()=>start(run.mode)} copied={copied}/>} 
 
    </div><button className={styles.back} onClick={exitDraft}>← Return to game room</button>
