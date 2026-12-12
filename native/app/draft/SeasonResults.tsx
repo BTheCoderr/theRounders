@@ -1,9 +1,10 @@
 "use client";
 import {useEffect,useState} from "react";
 import {type simulate} from "./engine";
+import {compareScores} from "./challenge";
 import styles from "./draft.module.css";
 type Result=ReturnType<typeof simulate>;
-export default function SeasonResults({result,onFinish,onShare,onReplay,copied}:{result:Result;onFinish:()=>void;onShare:()=>void;onReplay:()=>void;copied:string}){
+export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent}:{result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null}){
  const [played,setPlayed]=useState(0);
  const complete=played===82;
  useEffect(()=>{
@@ -19,6 +20,7 @@ export default function SeasonResults({result,onFinish,onShare,onReplay,copied}:
   <div className={styles.record}><small>{complete?"FINAL RECORD":"LIVE RECORD"}</small><strong>{wins}<em>–</em>{losses}</strong><span>{complete?(wins>=70?"Historic season":wins>=55?"Title contender":wins>=42?"Playoff season":"Missed playoffs"):"Your team is on the court"}</span></div>
   <div className={styles.gameGrid} aria-label={wins+" wins and "+losses+" losses"}>{result.results.map((won,i)=><i key={i} title={i<played?"Game "+(i+1)+": "+(won?"Win":"Loss"):"Game "+(i+1)+": Pending"} className={i>=played?styles.pending:won?styles.win:styles.loss}/>)}</div>
   {!complete?<button className={styles.secondary} onClick={()=>setPlayed(82)}>Skip animation <span>→</span></button>:<>
+   {opponent&&<div className={styles.challengePanel}><div className={styles.panelHead}><h2>Head-to-head</h2><span>{compareScores(result,opponent)==="win"?"YOU WIN":compareScores(result,opponent)==="loss"?"FRIEND WINS":"TIE"}</span></div><div className={styles.versus}><div><small>YOU</small><strong>{result.wins}–{result.losses}</strong><small>{result.postseason.champion?"Champion":"No title"} · {result.overall} OVR</small></div><b>VS</b><div><small>FRIEND</small><strong>{opponent.wins}–{opponent.losses}</strong><small>{opponent.postseason.champion?"Champion":"No title"} · {opponent.overall} OVR</small></div></div><p className={styles.hint}>Titles rank first, then wins, then overall. This is an unranked asynchronous challenge.</p></div>}
    <div className={styles.postseason} aria-live="polite">
     <div className={styles.panelHead}><h2>Playoff run</h2><span>{result.postseason.champion?"CHAMPIONS":result.postseason.qualified?"ELIMINATED":"NOT QUALIFIED"}</span></div>
     {result.postseason.champion&&<div className={styles.trophy}>★ LEAGUE CHAMPIONS ★</div>}
@@ -26,7 +28,7 @@ export default function SeasonResults({result,onFinish,onShare,onReplay,copied}:
    </div>
    <p className={styles.hint}>Featured franchise picks: {result.matches}/5. Chemistry bonus: up to {result.matches*3} points before the cap.</p>
    <div className={styles.metrics}>{(["offense","defense","spacing","creation","chemistry","overall"] as const).map(k=><div key={k}><span>{k}</span><strong>{result[k]}</strong><div><i style={{width:result[k]+"%"}}/></div></div>)}</div>
-   <button className={styles.primary} onClick={onShare}>Share my lineup <span>↗</span></button><div role="status" className={styles.hint}>{copied}</div><button className={styles.secondary} onClick={onReplay}>Draft again <span>↻</span></button>
+   <button className={styles.primary} onClick={onChallenge}>Challenge a friend <span>↗</span></button><button className={styles.secondary} onClick={onShare}>Share my lineup <span>↗</span></button><div role="status" className={styles.hint}>{copied}</div><button className={styles.secondary} onClick={onReplay}>Draft again <span>↻</span></button>
   </>}
  </section>
 }
