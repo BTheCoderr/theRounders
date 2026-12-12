@@ -7,7 +7,7 @@ export type Position = typeof positions[number];
 export type Era = typeof eras[number];
 export type LegacyEra=typeof legacyEras[number];
 export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean};
-export const draftRulesVersion=8;
+export const draftRulesVersion=9;
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
 export const eraIdentity:Record<Era,{label:string;spacing:number;creation:number;defense:number}>={
@@ -24,21 +24,28 @@ const historical=data as HistoricalCatalog;
 export const franchiseNames:Record<string,string>=Object.fromEntries(historical.players.map(p=>[p.teamName,p.teamName]));
 export const players:Player[]=historical.players.flatMap(p=>positions.filter(pos=>historicalEligible(p,pos)).map(pos=>({...p,id:p.id+"~"+pos,position:pos,era:p.era as Era,team:p.teamName,positionEstimated:p.position===null})));
 export const legacyPlayers:Player[]=[]; // historical migration retires fabricated rosters
-const draftPools=new Map<string,Player[]>();
-for(const p of players){const key=p.era+":"+p.position;const list=draftPools.get(key)??[];list.push(p);draftPools.set(key,list)}
+const draftPools=new Map<string,Map<string,Player[]>>();
+for(const p of players){let teams=draftPools.get(p.era);if(!teams){teams=new Map();draftPools.set(p.era,teams)}const list=teams.get(p.team)??[];list.push(p);teams.set(p.team,list)}
 export function draftRound(seed:number,round:number,rerolled=false,previous:readonly Player[]=[]){
- const position=positions[round];if(!position)return null;
+ if(round<0||round>=5)return null;
  const random=rng((seed+Math.imul(round+1,2654435761))>>>0);
  const excluded=new Set(previous.map(p=>p.athleteId??p.id));
+ const filled=new Set(previous.map(p=>p.position));
+ const open=positions.filter(p=>!filled.has(p));
  const era=eras[(Math.floor(random()*eras.length)+(rerolled?1:0))%eras.length];
- const candidates=(draftPools.get(era+":"+position)??[]).filter(p=>!excluded.has(p.athleteId??p.id));
- const teams=[...new Set(candidates.map(p=>p.team))];
- if(!teams.length)return null;
- const franchise=teams[Math.floor(random()*teams.length)];
- const eligible=candidates.filter(p=>p.team===franchise);
- const choices=[eligible[Math.floor(random()*eligible.length)]];
- while(choices.length<3){const rest=candidates.filter(p=>!choices.some(q=>q.athleteId===p.athleteId));if(!rest.length)break;choices.push(rest[Math.floor(random()*rest.length)])}
- for(let i=choices.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]]}
+ const teams=draftPools.get(era);
+ const eligible=[...(teams??new Map<string,Player[]>())].map(([team,pool])=>[team,pool.filter(p=>open.includes(p.position)&&!excluded.has(p.athleteId??p.id))] as const).filter(([,pool])=>new Set(pool.map(p=>p.athleteId??p.id)).size>=3);
+ if(!eligible.length)return null;
+ const [franchise,pool]=eligible[Math.floor(random()*eligible.length)];
+ const choices:Player[]=[];
+ // Prefer distinct positions while at least three remain, then allow competition within open positions.
+ while(choices.length<3){
+  const remaining=pool.filter(p=>!choices.some(q=>(q.athleteId??q.id)===(p.athleteId??p.id)));
+  const diverse=remaining.filter(p=>!choices.some(q=>q.position===p.position));
+  const available=diverse.length?diverse:remaining;
+  if(!available.length)break;
+  choices.push(available[Math.floor(random()*available.length)]);
+ }
  return {era,franchise,choices};
 }
 export function offer(seed:number,round:number,rerolled=false,previous:readonly Player[]=[]){return draftRound(seed,round,rerolled,previous)?.choices??[]}
@@ -65,7 +72,7 @@ export function regularSeasonWinChance(overall:number,opponent:number,home:boole
 }
 export function simulate(roster:Player[],seed:number,rerollRound:number|null=null){
  const base=grade(roster),matches=franchiseMatches(roster,seed,rerollRound);
- const chemistry=clamp(base.chemistry+matches*3,0,100);
+ const chemistry=base.chemistry;
  const ratings={...base,chemistry,overall:Math.round(.32*base.offense+.30*base.defense+.15*base.spacing+.13*base.creation+.10*chemistry)};
  const random=rng(seed^0x51C0FFEE);
  const fixtures=Array.from({length:82},(_,i)=>{

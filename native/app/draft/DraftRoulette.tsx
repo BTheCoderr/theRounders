@@ -7,5 +7,5 @@ function Reel({value,frames,label}:{value:string;frames:string[];label:string}){
 export default function DraftRoulette({era,franchise,seed}:{era:string;franchise:string;seed:number}){
  const teams=[...new Set(players.filter(p=>p.era===era).map(p=>p.team))];
  const label=franchise;
- return <div className={styles.spinPanel} aria-live="polite"><div className={styles.spinHeader}><span>THE DRAW</span><span>ERA / HISTORICAL REFERENCE</span></div><div className={styles.spinGrid}><Reel value={era} frames={reelSequence(era,eras,seed)} label="ERA"/><Reel value={label} frames={reelSequence(label,teams,seed^12345)} label="HISTORICAL TEAM"/></div><p>{label}</p><p className={styles.hint}>Historical player seasons · independent simulation.</p></div>
+ return <div className={styles.spinPanel} aria-live="polite"><div className={styles.spinHeader}><span>THE DRAW</span><span>ROUNDERS DRAW</span></div><div className={styles.spinGrid}><Reel value={era} frames={reelSequence(era,eras,seed)} label="ERA"/><Reel value={label} frames={reelSequence(label,teams,seed^12345)} label="TEAM"/></div></div>
 }

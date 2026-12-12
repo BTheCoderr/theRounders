@@ -54,10 +54,10 @@ export default function DraftRoom(){
  }
  const foundPlayers=useMemo(()=>new Set([...discoveredPlayers([...save.history,...save.hall]),...save.collection]),[save.history,save.hall,save.collection]);
  const catalogRows=useMemo(()=>tab==="profile"?catalogPlayers(catalogFilter,foundPlayers):[],[tab,catalogFilter,foundPlayers]);
- const run=save.run,round=run?.roster.length??0,done=round===5,draw=run&&!done?draftRound(run.seed,round,run.rerollRound===round):null,result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound):null,[run,done]);
+ const run=save.run,round=run?.roster.length??0,done=round===5,draw=run&&!done?draftRound(run.seed,round,run.rerollRound===round,run.roster):null,result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound):null,[run,done]);
  function pick(p:Player){
   const old=ref.current.run;if(!old||old.roster.length>=5)return;
-  const available=draftRound(old.seed,old.roster.length,old.rerollRound===old.roster.length)?.choices.find(c=>c.id===p.id);if(!available)return;
+  const available=draftRound(old.seed,old.roster.length,old.rerollRound===old.roster.length,old.roster)?.choices.find(c=>c.id===p.id);if(!available)return;
   audio.cue("pick");
   if(vibrate)Vibration.vibrate(35);
   const next={...old,roster:[...old.roster,available]};
@@ -84,13 +84,13 @@ export default function DraftRoom(){
  <Button secondary label={audio.enabled?"Sound on":"Sound off"} onPress={audio.toggle}/>
  <Button secondary label={vibrate?'Vibration on':'Vibration off'} onPress={toggleVibration}/>
  {run&&<Panel><Label>{done?"LAST RESULT":"SAVED DRAFT"}</Label><Text style={s.h2}>{modeName(run.mode)} · {round}/5 picks</Text><Button label={done?"View results":"Resume draft"} onPress={()=>setTab(done?"result":"draft")}/></Panel>}
- <View style={s.hero}><Label>QUICK PLAY / FIVE PICKS</Label><Text style={s.heroTitle}>Can you go 82–0?</Text><Text style={s.muted}>Draft five fictional basketball stars and simulate an 82-game season.</Text><Button label="Start draft" onPress={()=>start("classic")}/></View>
+ <View style={s.hero}><Label>QUICK PLAY / FIVE PICKS</Label><Text style={s.heroTitle}>Can you go 82–0?</Text><Text style={s.muted}>Draft five historical basketball players and simulate an 82-game season.</Text><Button label="Start draft" onPress={()=>start("classic")}/></View>
  <Panel><Label>FRANCHISE / TEN SEASONS</Label><Text style={s.h2}>Build a dynasty.</Text><Text style={s.muted}>Manage a fictional salary cap, sign players and chase championships.</Text><Button label={d?"Continue dynasty":"Enter dynasty"} onPress={()=>setTab("dynasty")}/></Panel>
  <Button label="Daily draft" onPress={()=>start("daily")} secondary/><Panel><Text style={s.h2}>Challenge a friend</Text><TextInput style={s.input} accessibilityLabel="Challenge code" value={friend} onChangeText={setFriend} autoCapitalize="none" autoCorrect={false} maxLength={2048} placeholder="Paste challenge code or link" placeholderTextColor={palette.muted}/><Button label="Join challenge" disabled={!friend.trim()} onPress={join}/></Panel>
  </>}
  {tab==="draft"&&run&&!done&&draw&&<>
- <Label>{modeName(run.mode)} · PICK {round+1}/5</Label><Panel>{positions.map((p,i)=><Text key={p} style={s.text}>{p}  {run.roster[i]?.name??"—"}</Text>)}</Panel><Panel><Label>FICTIONAL CLUB / ERA</Label><Text style={s.h2}>{historicalLocation(draw.franchise)} · {draw.era}</Text><Button label={run.rerollRound===null?"Reroll draw":"Reroll used"} disabled={run.rerollRound!==null} secondary onPress={()=>commit(old=>old.run?({...old,run:{...old.run,rerollRound:round}}):old)}/></Panel>
- {draw.choices.map((p,i)=><Reveal key={round+':'+run.rerollRound+':'+p.id} reduceMotion={reduceMotion} delay={i*85}><Pressable accessibilityRole="button" onPress={()=>pick(p)} style={s.player}><View style={s.rating}><Text style={s.ratingNum}>{playerRating(p)}</Text><Text style={s.ratingLabel}>{p.position}</Text></View><View style={{flex:1,gap:4}}><Label>{p.team===draw.franchise?"FEATURED / +3 CHEM":"WILDCARD"}</Label><Text style={s.h2}>{p.name}</Text><Text style={s.muted}>{playerArchetype(p)} · {historicalLocation(p.team)} · {rarity(p)} · {signature(p)}</Text><Text style={s.text}>OFF {p.offense}  DEF {p.defense}  SPC {p.spacing}  CRE {p.creation}</Text></View></Pressable></Reveal>)}
+ <Label>{modeName(run.mode)} · PICK {round+1}/5</Label><Panel>{positions.map(p=><Text key={p} style={s.text}>{p}  {run.roster.find(q=>q.position===p)?.name??"OPEN"}</Text>)}</Panel><Panel><Label>HISTORICAL TEAM / ERA</Label><Text style={s.h2}>{historicalLocation(draw.franchise)} · {draw.era}</Text><Button label={run.rerollRound===null?"Reroll draw":"Reroll used"} disabled={run.rerollRound!==null} secondary onPress={()=>commit(old=>old.run?({...old,run:{...old.run,rerollRound:round}}):old)}/></Panel>
+ {draw.choices.map((p,i)=><Reveal key={round+':'+run.rerollRound+':'+p.id} reduceMotion={reduceMotion} delay={i*85}><Pressable accessibilityRole="button" onPress={()=>pick(p)} style={s.player}><View style={s.rating}><Text style={s.ratingNum}>{playerRating(p)}</Text><Text style={s.ratingLabel}>{p.position}</Text></View><View style={{flex:1,gap:4}}><Label>{p.position+" · "+(p.season??p.era)}</Label><Text style={s.h2}>{p.name}</Text><Text style={s.muted}>{historicalLocation(p.team)} · {rarity(p)}</Text><Text style={s.text}>OFF {p.offense}  DEF {p.defense}  SPC {p.spacing}  CRE {p.creation}</Text></View></Pressable></Reveal>)}
  <Button label="Save and exit" onPress={()=>setTab("play")} secondary/>
  </>}
  {tab==="result"&&run&&result&&scout&&<>

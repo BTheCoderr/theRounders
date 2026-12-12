@@ -89,3 +89,39 @@
 .liveBroadcast .broadcastScore strong{color:#fff;text-shadow:0 2px 3px #0007}
 .liveBroadcast .broadcastScore>b{font-size:.65rem;color:#d2d9e5}
 .liveBroadcast .hint{color:#e2e7f1}
+
+/* Collectible draft room — compact scoreboard and three equal card choices. */
+.draftStage{display:grid;gap:16px;max-width:940px;margin:0 auto}
+.lineupStrip{padding:13px 16px;background:#111e32;border:1px solid #34445e;border-radius:14px}
+.lineupHeading{display:flex;justify-content:space-between;color:#b6c6dd;font-size:.73rem;letter-spacing:.1em;margin-bottom:10px}
+.lineupSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.lineupOpen,.lineupFilled{display:grid;gap:5px;padding:10px 7px;border:1px dashed #43516a;border-radius:8px;text-align:center;min-width:0;background:#0b1628}
+.lineupFilled{border:1px solid #d9b36b;background:#252a35}
+.lineupSlots small{color:#dbb66f;font-weight:900;font-size:.75rem}
+.lineupSlots strong{font-size:.75rem;overflow-wrap:anywhere;color:#c0cde0}
+.lineupFilled strong{color:#f5e8d0}
+.shell .draftStage .selection{padding:clamp(10px,3vw,22px);border:1px solid #34445e;background:#0b1527;border-radius:16px;min-width:0}
+.shell .draftStage .spinPanel{background:radial-gradient(ellipse at top,#223858,#111e32 70%);border:1px solid #475c7b;border-radius:12px;padding:14px;margin:10px 0}
+.shell .draftStage .spinColumn{background:#0c182a;border:1px solid #34445e;border-radius:8px}
+.shell .draftStage .spinFrame{color:#f5e7ca;font-size:clamp(.8rem,2.8vw,1.3rem);font-weight:900}
+.collectibleGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,16px);margin:12px 0}
+.collectibleCard{display:flex;flex-direction:column;position:relative;text-align:left;min-width:0;gap:9px;padding:clamp(7px,1.5vw,14px);border:1px solid #526684;border-radius:12px;color:#f4efe5;background:linear-gradient(155deg,#243750,#132239 46%,#111c30);box-shadow:inset 0 1px 0 #ffffff22,0 8px 20px #0003;cursor:pointer;transition:transform .15s,border-color .15s;overflow:hidden}
+.collectibleCard:hover,.collectibleCard:focus-visible{border-color:#f1cc80;transform:translateY(-3px);outline:none}
+.collectibleTop{display:flex;justify-content:space-between;align-items:flex-start;gap:3px}
+.collectibleTop>span{display:grid;line-height:.95;color:#eac480}
+.collectibleTop b{font-size:clamp(1.35rem,5vw,2.8rem);font-weight:950;letter-spacing:-.06em}
+.collectibleTop small{font-size:.56rem;letter-spacing:.09em;margin-top:4px}
+.collectibleTop>strong{font-size:.75rem;padding:5px;border-radius:5px;background:#ffffff12}
+.jerseyArt{background:radial-gradient(ellipse,#49618044,transparent 68%);display:flex;justify-content:center}
+.jerseyArt svg{width:100%;max-width:180px;height:auto;filter:drop-shadow(0 8px 8px #0005)}
+.collectibleName{display:grid;gap:4px;min-width:0;flex:1}
+.collectibleName strong{font-weight:900;font-size:clamp(.79rem,2.6vw,1.35rem);line-height:1.15;overflow-wrap:anywhere}
+.collectibleName small{font-size:clamp(.58rem,1.5vw,.78rem);color:#acbdd5;line-height:1.2}
+.collectibleStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #ffffff22;padding-top:9px;gap:3px}
+.collectibleStats span{display:grid;text-align:center;gap:4px}
+.collectibleStats small{font-size:clamp(.49rem,1.4vw,.66rem);color:#aebdd2}
+.collectibleStats b{font-size:clamp(.72rem,2.2vw,1rem)}
+.collectiblePick{display:flex;align-items:center;justify-content:space-between;gap:3px;background:#e5bc75;color:#101a2b;padding:10px 8px;border-radius:6px;font-size:clamp(.65rem,1.6vw,.86rem);font-weight:950;min-height:40px}
+.collectiblePick span{font-size:1.15em}
+@media(max-width:480px){.draftStage{gap:8px}.lineupStrip{padding:9px}.lineupSlots{gap:4px}.lineupOpen,.lineupFilled{padding:7px 3px}.lineupSlots strong{font-size:.62rem}.collectibleCard{gap:6px;border-radius:8px}.collectibleTop>strong{font-size:.62rem;padding:3px}.collectiblePick{padding:7px 4px}.collectibleStats{gap:1px}.shell .draftStage .spinPanel{padding:8px}}
+@media(prefers-reduced-motion:reduce){.collectibleCard{transition:none}}
