@@ -6,6 +6,7 @@ import PlayerCard from "./PlayerCard";
 import DraftRoulette from "./DraftRoulette";
 import ProgressionPanel from "./ProgressionPanel";
 import LobbyNav from "./LobbyNav";
+import {utcDay} from "./clock";
 import {dynastyKey,parseDynasty} from "./dynasty";
 import {launchModes,type LobbyTab} from "./launch";
 import {freshProgress,parseProgress,progressionKey,draftReward,quizReward,buyBooster,levelInfo,dynastyRewards,dynastyAchievements,type Progress} from "./progression";
@@ -34,12 +35,17 @@ export default function Draft(){
  const historyRef=useRef<DraftRecord[]>([]);
  const attempts=useRef(0);
  useEffect(()=>{
-  const day=new Date().toISOString().slice(0,10);
+  const day=utcDay();
   setToday(day);
   const code=new URL(window.location.href).searchParams.get("challenge");
   if(code!==null){const decoded=decodeChallenge(code);setChallenge(decoded);if(!decoded)setLinkError("Invalid challenge or older game version. Start a new draft instead.");}
   try{historyRef.current=parseRecords(window.localStorage.getItem(recordKey));setHistory(historyRef.current);progressRef.current=parseProgress(window.localStorage.getItem(progressionKey));const savedDynasty=parseDynasty(window.localStorage.getItem(dynastyKey));if(savedDynasty){const reconciled=dynastyRewards(progressRef.current,savedDynasty);if(reconciled!==progressRef.current){window.localStorage.setItem(progressionKey,JSON.stringify(reconciled));progressRef.current=reconciled}}setProgress(progressRef.current)}
   catch{setStorageStatus("Browser storage unavailable; records last for this session only.")}
+  const refreshDay=()=>setToday(utcDay());
+  const clock=window.setInterval(refreshDay,15000);
+  window.addEventListener("focus",refreshDay);
+  document.addEventListener("visibilitychange",refreshDay);
+  return ()=>{window.clearInterval(clock);window.removeEventListener("focus",refreshDay);document.removeEventListener("visibilitychange",refreshDay)};
  },[]);
  const updateProgress=useCallback((change:(p:Progress)=>Progress)=>{
   const next=change(progressRef.current);
@@ -63,16 +69,18 @@ export default function Draft(){
  const saveResult=useCallback(()=>{
   if(!run||!result)return;
   const record:DraftRecord={id:[draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":"),mode:run.mode,day:run.day,wins:result.wins,overall:result.overall,champion:result.postseason.champion,defense:result.defense,players:run.roster.map(p=>p.name)};
-  if(!historyRef.current.some(r=>r.id===record.id))updateProgress(p=>draftReward(p,record));
+  updateProgress(p=>draftReward(p,record));
   const updated=mergeRecord(historyRef.current,record);
   historyRef.current=updated;setHistory(updated);
   try{window.localStorage.setItem(recordKey,JSON.stringify(updated))}
   catch{setStorageStatus("Browser storage unavailable; records last for this session only.")}
  },[run,result,updateProgress]);
+ // Persist the completed lineup independently of the optional reveal animation.
+ useEffect(()=>{if(done)saveResult()},[done,saveResult]);
  function start(mode:Run["mode"]="classic"){
   if(mode==="challenge"&&!challenge)return;
   setCopied("");
-  const day=new Date().toISOString().slice(0,10);setToday(day);
+  const day=utcDay();setToday(day);
   const seed=mode==="challenge"?challenge!.seed:mode==="daily"?Number(day.replaceAll("-","")):randomSeed();
   setRun({seed,roster:[],rerollRound:null,day,mode,attempt:++attempts.current});
  }
