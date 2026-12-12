@@ -14,7 +14,7 @@ import HallOfFame from "./HallOfFame";
 import {savedDraftKey,parseDraft,serializeDraft,type SavedDraft} from "./savedDraft";
 import {hallKey,dynastyHallKey,rankLineups,parseHall,parseDynastyHall,rankDynasties,serializeDynastyHall} from "./hall";
 import type {Dynasty} from "./dynasty";
-import {historicalName} from "./franchiseHistory";
+
 import {utcDay} from "./clock";
 import {dynastyKey,parseDynasty} from "./dynasty";
 import {launchModes,type LobbyTab} from "./launch";
@@ -89,7 +89,7 @@ export default function Draft(){
  const opponent=useMemo(()=>activeOpponent?simulate(activeOpponent.roster,activeOpponent.seed,activeOpponent.reroll):null,[activeOpponent]);
  const round=run?.roster.length??0;
  const done=!!run&&round===5;
- const draw=run&&!done?draftRound(run.seed,round,run.rerollRound===round):null;
+ const draw=run&&!done?draftRound(run.seed,round,run.rerollRound===round,run.roster):null;
  const options=draw?.choices??[];
  const matches=run?franchiseMatches(run.roster,run.seed,run.rerollRound):0;
  const result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound):null,[run,done]);
@@ -136,7 +136,7 @@ export default function Draft(){
  function pick(player:Player){
   unlockSound();playCue("pick");
   setRun(prev=>{
-   if(!prev||prev.roster.length>=5||!offer(prev.seed,prev.roster.length,prev.rerollRound===prev.roster.length).some(p=>p.id===player.id))return prev;
+   if(!prev||prev.roster.length>=5||!offer(prev.seed,prev.roster.length,prev.rerollRound===prev.roster.length,prev.roster).some(p=>p.id===player.id))return prev;
    return {...prev,roster:[...prev.roster,player]};
   });
  }
@@ -163,7 +163,7 @@ export default function Draft(){
     {linkError&&<p role="alert" className={styles.hint}>{linkError}</p>}{challenge&&opponent&&<section className={styles.challengePanel}><div className={styles.panelHead}><h2>Friend challenge</h2><span>ASYNC 1V1</span></div><p>Beat this lineup using the same draft seed. One reroll each.</p><strong className={styles.challengeScore}>{opponent.wins}–{82-opponent.wins}{opponent.postseason.champion?" · Champions":""}</strong><p className={styles.hint}>{challenge.roster.map(p=>p.name).join(" · ")}</p><button className={styles.primary} disabled={!ready} onClick={()=>start("challenge")}>Accept challenge <span>→</span></button></section>}
     {!ready&&<p role="status" className={styles.hint}>Loading saved draft…</p>}{paused&&<section className={styles.resumeDraft}><div><small>SAVED DRAFT</small><h2>Pick up where you left off.</h2><p>{paused.mode==="daily"?"Daily":paused.mode==="challenge"?"Friend challenge":"Classic"} · {paused.roster.length}/5 players · {paused.day}{paused.rerollRound!==null?" · Reroll used":""}</p></div><button className={styles.primary} onClick={resume}>Resume draft <span>→</span></button></section>}
     <section className={styles.featureModes} aria-label="Main game modes">
-     <div className={styles.classicFeature}><div className={styles.modeCopy}><span className={styles.featureEyebrow}>QUICK PLAY · 5 PICKS</span><h2>Can you go<br/><em>82–0?</em></h2><p>Choose five fictional stars, simulate an 82-game season, and see how far you go.</p><button className={styles.primary} disabled={!ready} onClick={()=>start()}>Start draft <span>→</span></button></div><svg className={styles.ballArt} viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72"/><path d="M8 80h144M80 8v144M23 38c78 7 90 79 114 84M137 38c-78 7-90 79-114 84"/></svg></div>
+     <div className={styles.classicFeature}><div className={styles.modeCopy}><span className={styles.featureEyebrow}>QUICK PLAY · 5 PICKS</span><h2>Can you go<br/><em>82–0?</em></h2><p>Choose five historical basketball players, simulate an 82-game season, and see how far you go.</p><button className={styles.primary} disabled={!ready} onClick={()=>start()}>Start draft <span>→</span></button></div><svg className={styles.ballArt} viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72"/><path d="M8 80h144M80 8v144M23 38c78 7 90 79 114 84M137 38c-78 7-90 79-114 84"/></svg></div>
      {launchModes.dynasty&&<div className={styles.dynastyFeature}><div className={styles.modeCopy}><span className={styles.featureEyebrow}>FRANCHISE · 10 SEASONS</span><h2>Build a<br/><em>dynasty.</em></h2><p>Sign players, manage your budget and chase a decade of titles.</p><Link className={styles.dynastyAction} href="/draft/dynasty">Enter dynasty <span>→</span></Link></div><svg className={styles.trophyArt} viewBox="0 0 120 140" aria-hidden="true"><path d="M35 12h50v44c0 19-12 29-25 29S35 75 35 56z M35 22H13v14c0 15 7 25 24 28 M85 22h22v14c0 15-7 25-24 28 M60 85v29 M40 114h40v12H40z M28 126h64v9H28z"/></svg></div>}
     </section>
     <section className={styles.quickModes} aria-label="More ways to play">
@@ -185,7 +185,7 @@ export default function Draft(){
     <section className={styles.courtPanel} aria-label="Starting five"><div className={styles.panelHead}><h2>Your starting five</h2><span>{round}/5</span></div>
      <div className={styles.court}>
       <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="8" width="384" height="284" rx="5"/><path d="M8 280 H392 M200 280 a45 45 0 0 0 -45 0 M150 8 V105 H250 V8 M150 105 A50 50 0 0 0 250 105 M52 8 V57 A148 148 0 0 0 348 57 V8 M178 24 H222 M200 24 V36"/><circle cx="200" cy="42" r="9"/></svg>
-      {courtPositions.map(([pos,x,y])=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={styles.slot} style={{left:x+"%",top:y+"%"}}><div className={player?styles.jersey:styles.emptyJersey}>{player?initials(player.name):pos}</div><strong>{player?player.name:pos}</strong><small>{player?historicalName(player.team,player.era)||"Historical reference unavailable":"OPEN"}</small></div>})}
+      {courtPositions.map(([pos,x,y])=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={styles.slot} style={{left:x+"%",top:y+"%"}}><div className={player?styles.jersey:styles.emptyJersey}>{player?initials(player.name):pos}</div><strong>{player?player.name:pos}</strong><small>{player?player.team:"OPEN"}</small></div>})}
      </div>
     </section>
     {!done?<section className={styles.selection}><div className={styles.panelHead}><h2>Draft a {positions[round]}</h2><button className={styles.reroll} disabled={run.rerollRound!==null} onClick={reroll}>{run.rerollRound===null?"↻ Reroll draw":"Reroll used"}</button></div>
@@ -196,6 +196,6 @@ export default function Draft(){
 
    </div><button className={styles.back} onClick={exitDraft}>← Return to game room</button>
   </>}
-  <footer className={styles.note}>Independent basketball game. Historical team names are factual references; players and ratings are fictional. No league, team or athlete endorsement. No wagering.</footer>
+  <footer className={styles.note}>Independent basketball game. Historical players and team names are factual references; ratings and outcomes are simulated. No league, team or athlete endorsement. No wagering.</footer>
  </main>
 }
