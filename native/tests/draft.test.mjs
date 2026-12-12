@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {positions,players,offer,simulate,grade,draftRound,franchiseNames,franchiseMatches,playoffs,playerRating,playerArchetype,reelSequence} from "../app/draft/engine.ts";
-test("150 unique players and complete position coverage",()=>{
- assert.equal(players.length,150);assert.equal(new Set(players.map(p=>p.id)).size,150);
+test("2560 unique players and complete position coverage",()=>{
+ assert.equal(players.length,2560);assert.equal(new Set(players.map(p=>p.id)).size,2560);
  for(let seed=0;seed<100;seed++)for(let i=0;i<5;i++){
   const normal=offer(seed,i),rerolled=offer(seed,i,true);
   assert.equal(normal.length,3);assert.equal(rerolled.length,3);
@@ -72,7 +72,7 @@ test("expanded roster has balanced slots, valid teams and bounded game ratings",
   for(const k of ["offense","defense","spacing","creation"])assert.ok(p[k]>=0&&p[k]<=100);
  }
  const eras=[...new Set(players.map(p=>p.era))];
- for(const era of eras)for(const pos of positions)assert.equal(players.filter(p=>p.era===era&&p.position===pos).length,10);
+ for(const era of eras)for(const pos of positions)assert.equal(players.filter(p=>p.era===era&&p.position===pos).length,64);
 });
 test("roulette animation always ends at the actual deterministic draw",()=>{
  const values=["A","B","C"];
@@ -105,3 +105,5 @@ test("broadcast events reflect actual matchup probability and game result",()=>{
 });
 
 test("box scores reconcile with team scoring and season MVP totals",()=>{for(let seed=0;seed<100;seed++){const r=simulate(positions.map((_,i)=>offer(seed,i)[0]),seed);assert.equal(r.boxScores.length,82);for(const [i,b] of r.boxScores.entries()){assert.equal(b.lines.length,5);assert.equal(b.lines.reduce((n,p)=>n+p.points,0),r.games[i].points);assert.ok(b.lines.some(p=>p.id===b.mvp.id));for(const p of b.lines)for(const k of ["points","rebounds","assists","steals","blocks"])assert.ok(Number.isInteger(p[k])&&p[k]>=0)}assert.equal(r.seasonStats.reduce((n,p)=>n+p.mvpGames,0),82)}});
+
+test("every era and franchise has two athletes in every position",()=>{assert.equal(Object.keys(franchiseNames).length,32);assert.equal(new Set(players.map(p=>p.era)).size,8);for(const era of new Set(players.map(p=>p.era)))for(const team of Object.keys(franchiseNames))for(const position of positions)assert.equal(players.filter(p=>p.era===era&&p.team===team&&p.position===position).length,2)});
