@@ -8,12 +8,36 @@ export type Contract={playerId:string;age:number;tenure:number;salary:number};
 export type CareerLine={id:string;name:string;position:Position;games:number;points:number;rebounds:number;assists:number;steals:number;blocks:number};
 export type Year={strategy?:Strategy;stats:CareerLine[];year:number;wins:number;losses:number;overall:number;champion:boolean;playoffRounds:number;missed:{playerId:string;games:number}[]};
 export type Action={type:"season";strategy?:Strategy}|{type:"sign";position:Position;playerId:string};
-export type Dynasty={rosterVersion?:1|2|3;seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
+export type Dynasty={rosterVersion?:1|2|3|4; setup?:DynastySetup;seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
 const byId=new Map(players.map(p=>[p.id,p]));
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export function salary(p:Player){return Math.round(8+Math.max(0,playerRating(p)-65)*.65)}
 export function payroll(d:Dynasty){return d.roster.reduce((sum,p)=>sum+p.salary,0)}
 function contract(p:Player,random:()=>number):Contract{return {playerId:p.id,age:22+Math.floor(random()*7),tenure:0,salary:salary(p)}}
+export type DynastySetup={era:string;team:string;season:number};
+export function dynastyCap(d:Dynasty){return d.setup?145:salaryCap}
+const franchiseSeasons=new Map<string,{setup:DynastySetup;pool:Player[]}>();
+for(const p of players){if(!p.season)continue;const key=JSON.stringify([p.era,p.team,p.season]);let group=franchiseSeasons.get(key);if(!group){group={setup:{era:p.era,team:p.team,season:p.season},pool:[]};franchiseSeasons.set(key,group)}group.pool.push(p)}
+function historicalLineup(pool:Player[]):Player[]|null{
+ const used=new Set<string>();const result:Player[]=[];
+ const options=positions.map(pos=>pool.filter(p=>p.position===pos).sort((a,b)=>playerRating(b)-playerRating(a)||(b.season??0)-(a.season??0)||a.id.localeCompare(b.id)));
+ function fill(i:number,budget:number):boolean{
+  if(i===positions.length)return true;
+  for(const p of options[i]){const id=p.athleteId??p.id,cost=salary(p);if(used.has(id)||cost>budget-8*(4-i))continue;
+   used.add(id);result.push(p);if(fill(i+1,budget-cost))return true;result.pop();used.delete(id);
+  }return false;
+ }
+ return fill(0,145)?result:null;
+}
+let availableSetups:DynastySetup[]|undefined;
+export function dynastySetups(){return availableSetups??=(Array.from(franchiseSeasons.values()).filter(g=>historicalLineup(g.pool)!==null).map(g=>g.setup).sort((a,b)=>a.era.localeCompare(b.era)||a.team.localeCompare(b.team)||a.season-b.season))}
+export function createHistoricalDynasty(seed:number,setup:DynastySetup):Dynasty{
+ const group=franchiseSeasons.get(JSON.stringify([setup.era,setup.team,setup.season]));
+ const lineup=group?historicalLineup(group.pool):null;
+ if(!lineup)throw Error("No complete historical lineup for this team and season");
+ const random=rng(seed^0xD1A57);
+ return {rosterVersion:4,setup:{...setup},seed:seed>>>0,year:1,roster:lineup.map(p=>contract(p,random)),history:[],moves:0,actions:[]};
+}
 export function createDynasty(seed:number,rosterVersion:1|2|3=3):Dynasty{
  const random=rng(seed^0xD1A57);
  const used=new Set<string>();
@@ -33,6 +57,20 @@ export function market(d:Dynasty,position:Position):Player[]{
  const current=d.roster[positions.indexOf(position)]?.playerId;
  const available=players.filter(p=>p.position===position&&p.id!==current&&!d.roster.some(c=>byId.get(c.playerId)?.athleteId===p.athleteId));
  const random=rng((d.seed+Math.imul(d.year,0x9E3779B1)+positions.indexOf(position)*271)>>>0);
+ if(d.setup){
+  const budget=dynastyCap(d)-payroll(d)+(d.roster[positions.indexOf(position)]?.salary??0);
+  const sameEra=available.filter(p=>p.era===d.setup!.era);
+  const ranked=sameEra.sort((a,b)=>playerRating(b)-playerRating(a)||a.id.localeCompare(b.id));
+  const unique=new Map<string,Player>();for(const p of ranked){const id=p.athleteId??p.id;if(!unique.has(id))unique.set(id,p)}
+  const pool=[...unique.values()], affordable=pool.filter(p=>salary(p)<=budget),selected:Player[]=[];
+  const take=(p:Player|undefined)=>{if(p&&!selected.some(q=>q.athleteId===p.athleteId))selected.push(p)};
+  // Guaranteed strongest available affordable upgrades, marquee players and rotating options.
+  affordable.slice(0,3).forEach(take);pool.slice(0,2).forEach(take);
+  const value=affordable.filter(p=>salary(p)<=Math.max(8,budget-5));take(value[0]);
+  const rotation=affordable.slice(3,Math.min(40,affordable.length));while(rotation.length&&selected.length<8){take(rotation.splice(Math.floor(random()*rotation.length),1)[0])}
+  for(const p of affordable){if(selected.length>=8)break;take(p)}
+  return selected.sort((a,b)=>playerRating(b)-playerRating(a));
+ }
  for(let i=available.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[available[i],available[j]]=[available[j],available[i]]}
  const cheap=[...available].sort((a,b)=>salary(a)-salary(b))[0];
  return [...available.slice(0,4),cheap].filter((p,i,a)=>a.findIndex(q=>q.id===p.id)===i);
@@ -41,7 +79,7 @@ export function sign(d:Dynasty,position:Position,playerId:string):Dynasty{
  const slot=positions.indexOf(position);
  if(d.year>seasons||d.moves>=maxMoves||slot<0)return d;
  const p=market(d,position).find(p=>p.id===playerId);
- if(!p||payroll(d)-d.roster[slot].salary+salary(p)>salaryCap)return d;
+ if(!p||payroll(d)-d.roster[slot].salary+salary(p)>dynastyCap(d))return d;
  const random=rng(d.seed^Math.imul(d.year*13+slot*7+d.moves+1,0x9E3779B1));
  const roster=d.roster.map((c,i)=>i===slot?contract(p,random):c);
  return {...d,roster,moves:d.moves+1,actions:[...d.actions,{type:"sign",position,playerId}]};
@@ -109,12 +147,12 @@ export function legacy(d:Dynasty){
  for(const y of d.history){consecutive=y.champion?consecutive+1:0;bestStreak=Math.max(bestStreak,consecutive)}
  return {wins,titles,bestStreak,score:wins+titles*100+bestStreak*25};
 }
-export function serializeDynasty(d:Dynasty){return JSON.stringify({version:d.rosterVersion??1,seed:d.seed,actions:d.actions})}
+export function serializeDynasty(d:Dynasty){return JSON.stringify({version:d.rosterVersion??1,seed:d.seed,actions:d.actions,...(d.setup?{setup:d.setup}:{})})}
 export function parseDynasty(raw:string|null):Dynasty|null{
  try{
   const x=JSON.parse(raw??"null");
-  if(!x||x.version!==3||!Number.isInteger(x.seed)||x.seed<0||x.seed>4294967295||!Array.isArray(x.actions)||x.actions.length>seasons*(maxMoves+1))return null;
-  let d=createDynasty(x.seed,x.version);
+  if(!x||(x.version!==3&&x.version!==4)||!Number.isInteger(x.seed)||x.seed<0||x.seed>4294967295||!Array.isArray(x.actions)||x.actions.length>seasons*(maxMoves+1))return null;
+  let d=x.version===4?createHistoricalDynasty(x.seed,x.setup):createDynasty(x.seed,3);
   for(const a of x.actions){
    if(!a||typeof a!=="object")return null;
    const next=a.type==="season"&&(a.strategy===undefined||strategies.includes(a.strategy))?playYear(d,a.strategy):a.type==="sign"&&positions.includes(a.position)&&typeof a.playerId==="string"?sign(d,a.position,migratePlayerId(a.playerId)):d;
