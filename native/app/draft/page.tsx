@@ -14,7 +14,7 @@ import HallOfFame from "./HallOfFame";
 import {savedDraftKey,parseDraft,serializeDraft,type SavedDraft} from "./savedDraft";
 import {hallKey,dynastyHallKey,rankLineups,parseHall,parseDynastyHall,rankDynasties,serializeDynastyHall} from "./hall";
 import type {Dynasty} from "./dynasty";
-import {historicalLocation,independentNotice} from "./identity";
+import {historicalName} from "./franchiseHistory";
 import {utcDay} from "./clock";
 import {dynastyKey,parseDynasty} from "./dynasty";
 import {launchModes,type LobbyTab} from "./launch";
@@ -185,7 +185,7 @@ export default function Draft(){
     <section className={styles.courtPanel} aria-label="Starting five"><div className={styles.panelHead}><h2>Your starting five</h2><span>{round}/5</span></div>
      <div className={styles.court}>
       <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><rect x="8" y="8" width="384" height="284" rx="5"/><path d="M8 280 H392 M200 280 a45 45 0 0 0 -45 0 M150 8 V105 H250 V8 M150 105 A50 50 0 0 0 250 105 M52 8 V57 A148 148 0 0 0 348 57 V8 M178 24 H222 M200 24 V36"/><circle cx="200" cy="42" r="9"/></svg>
-      {courtPositions.map(([pos,x,y])=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={styles.slot} style={{left:x+"%",top:y+"%"}}><div className={player?styles.jersey:styles.emptyJersey}>{player?initials(player.name):pos}</div><strong>{player?player.name:pos}</strong><small>{player?historicalLocation(player.team):"OPEN"}</small></div>})}
+      {courtPositions.map(([pos,x,y])=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={styles.slot} style={{left:x+"%",top:y+"%"}}><div className={player?styles.jersey:styles.emptyJersey}>{player?initials(player.name):pos}</div><strong>{player?player.name:pos}</strong><small>{player?historicalName(player.team,player.era)||"Historical reference unavailable":"OPEN"}</small></div>})}
      </div>
     </section>
     {!done?<section className={styles.selection}><div className={styles.panelHead}><h2>Draft a {positions[round]}</h2><button className={styles.reroll} disabled={run.rerollRound!==null} onClick={reroll}>{run.rerollRound===null?"↻ Reroll draw":"Reroll used"}</button></div>
@@ -196,6 +196,6 @@ export default function Draft(){
 
    </div><button className={styles.back} onClick={exitDraft}>← Return to game room</button>
   </>}
-  <footer className={styles.note}>{independentNotice} No wagering.</footer>
+  <footer className={styles.note}>Independent basketball game. Historical team names are factual references; players and ratings are fictional. No league, team or athlete endorsement. No wagering.</footer>
  </main>
 }
