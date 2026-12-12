@@ -27,14 +27,426 @@ const pool: Record<Era, Record<Position, Entry[]>> = {
  C:[["Nikola Jokic","DEN",99,78,87,99],["Joel Embiid","PHI",98,94,76,72],["Rudy Gobert","UTA",76,98,20,49]]
  }
 };
-export const players:Player[] = eras.flatMap(era=>positions.flatMap(position=>pool[era][position].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
+const additional:Record<Era,Record<Position,Entry[]>> = {
+  "1980s–90s": {
+    "PG": [
+      [
+        "Gary Payton",
+        "SEA",
+        88,
+        97,
+        76,
+        90
+      ],
+      [
+        "Mark Price",
+        "CLE",
+        89,
+        70,
+        95,
+        90
+      ],
+      [
+        "Kevin Johnson",
+        "PHX",
+        91,
+        75,
+        69,
+        94
+      ]
+    ],
+    "SG": [
+      [
+        "Joe Dumars",
+        "DET",
+        87,
+        91,
+        87,
+        79
+      ],
+      [
+        "Mitch Richmond",
+        "SAC",
+        92,
+        77,
+        88,
+        75
+      ],
+      [
+        "Drazen Petrovic",
+        "NJN",
+        90,
+        66,
+        96,
+        72
+      ]
+    ],
+    "SF": [
+      [
+        "James Worthy",
+        "LAL",
+        89,
+        80,
+        59,
+        70
+      ],
+      [
+        "Chris Mullin",
+        "GSW",
+        91,
+        71,
+        94,
+        77
+      ],
+      [
+        "Bernard King",
+        "NYK",
+        95,
+        69,
+        55,
+        70
+      ]
+    ],
+    "PF": [
+      [
+        "Kevin McHale",
+        "BOS",
+        94,
+        93,
+        56,
+        61
+      ],
+      [
+        "Shawn Kemp",
+        "SEA",
+        88,
+        85,
+        49,
+        57
+      ],
+      [
+        "Buck Williams",
+        "NJN",
+        79,
+        90,
+        40,
+        50
+      ]
+    ],
+    "C": [
+      [
+        "Robert Parish",
+        "BOS",
+        86,
+        90,
+        45,
+        53
+      ],
+      [
+        "Moses Malone",
+        "PHI",
+        95,
+        86,
+        35,
+        57
+      ],
+      [
+        "Alonzo Mourning",
+        "MIA",
+        87,
+        97,
+        47,
+        53
+      ]
+    ]
+  },
+  "2000s": {
+    "PG": [
+      [
+        "Tony Parker",
+        "SAS",
+        91,
+        72,
+        65,
+        89
+      ],
+      [
+        "Baron Davis",
+        "GSW",
+        89,
+        79,
+        79,
+        90
+      ],
+      [
+        "Gilbert Arenas",
+        "WAS",
+        94,
+        68,
+        91,
+        87
+      ]
+    ],
+    "SG": [
+      [
+        "Allen Iverson",
+        "PHI",
+        97,
+        73,
+        76,
+        89
+      ],
+      [
+        "Vince Carter",
+        "TOR",
+        96,
+        77,
+        86,
+        80
+      ],
+      [
+        "Manu Ginobili",
+        "SAS",
+        90,
+        83,
+        87,
+        87
+      ]
+    ],
+    "SF": [
+      [
+        "Shawn Marion",
+        "PHX",
+        86,
+        93,
+        74,
+        58
+      ],
+      [
+        "Peja Stojakovic",
+        "SAC",
+        88,
+        64,
+        98,
+        58
+      ],
+      [
+        "Richard Jefferson",
+        "NJN",
+        85,
+        78,
+        76,
+        69
+      ]
+    ],
+    "PF": [
+      [
+        "Pau Gasol",
+        "LAL",
+        90,
+        84,
+        65,
+        77
+      ],
+      [
+        "Chris Webber",
+        "SAC",
+        93,
+        80,
+        65,
+        84
+      ],
+      [
+        "Amare Stoudemire",
+        "PHX",
+        95,
+        70,
+        54,
+        56
+      ]
+    ],
+    "C": [
+      [
+        "Ben Wallace",
+        "DET",
+        52,
+        99,
+        25,
+        43
+      ],
+      [
+        "Marcus Camby",
+        "DEN",
+        72,
+        95,
+        42,
+        57
+      ],
+      [
+        "Brad Miller",
+        "SAC",
+        84,
+        76,
+        76,
+        78
+      ]
+    ]
+  },
+  "2010s–20s": {
+    "PG": [
+      [
+        "Russell Westbrook",
+        "OKC",
+        96,
+        75,
+        63,
+        97
+      ],
+      [
+        "Luka Doncic",
+        "DAL",
+        98,
+        70,
+        88,
+        99
+      ],
+      [
+        "Kyrie Irving",
+        "CLE",
+        96,
+        69,
+        95,
+        90
+      ]
+    ],
+    "SG": [
+      [
+        "Devin Booker",
+        "PHX",
+        96,
+        73,
+        90,
+        86
+      ],
+      [
+        "Donovan Mitchell",
+        "UTA",
+        95,
+        75,
+        88,
+        86
+      ],
+      [
+        "Bradley Beal",
+        "WAS",
+        94,
+        70,
+        87,
+        79
+      ]
+    ],
+    "SF": [
+      [
+        "Paul George",
+        "IND",
+        93,
+        94,
+        90,
+        82
+      ],
+      [
+        "Jayson Tatum",
+        "BOS",
+        96,
+        90,
+        89,
+        84
+      ],
+      [
+        "Khris Middleton",
+        "MIL",
+        88,
+        81,
+        92,
+        76
+      ]
+    ],
+    "PF": [
+      [
+        "Blake Griffin",
+        "LAC",
+        94,
+        74,
+        65,
+        85
+      ],
+      [
+        "LaMarcus Aldridge",
+        "POR",
+        92,
+        79,
+        70,
+        62
+      ],
+      [
+        "Pascal Siakam",
+        "TOR",
+        89,
+        87,
+        75,
+        81
+      ]
+    ],
+    "C": [
+      [
+        "Marc Gasol",
+        "MEM",
+        85,
+        96,
+        77,
+        84
+      ],
+      [
+        "DeMarcus Cousins",
+        "SAC",
+        94,
+        77,
+        74,
+        78
+      ],
+      [
+        "Bam Adebayo",
+        "MIA",
+        86,
+        96,
+        45,
+        79
+      ]
+    ]
+  }
+};
+export const players:Player[] = eras.flatMap(era=>positions.flatMap(position=>[...pool[era][position],...additional[era][position]].map(([name,team,offense,defense,spacing,creation])=>({id:name.toLowerCase().replace(/[^a-z]+/g,"-"),name,team,position,era,offense,defense,spacing,creation}))));
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
-export function offer(seed:number,round:number,rerolled=false){
- const position=positions[round];if(!position) return [];
+export const franchiseNames:Record<string,string>={LAL:"Los Angeles Lakers",UTA:"Utah Jazz",DET:"Detroit Pistons",CHI:"Chicago Bulls",POR:"Portland Trail Blazers",IND:"Indiana Pacers",BOS:"Boston Celtics",ATL:"Atlanta Hawks",PHX:"Phoenix Suns",HOU:"Houston Rockets",SAS:"San Antonio Spurs",NYK:"New York Knicks",NJN:"New Jersey Nets",MIA:"Miami Heat",SEA:"Seattle SuperSonics",ORL:"Orlando Magic",DEN:"Denver Nuggets",MIN:"Minnesota Timberwolves",DAL:"Dallas Mavericks",GSW:"Golden State Warriors",LAC:"Los Angeles Clippers",CLE:"Cleveland Cavaliers",OKC:"Oklahoma City Thunder",TOR:"Toronto Raptors",MIL:"Milwaukee Bucks",PHI:"Philadelphia 76ers",SAC:"Sacramento Kings",WAS:"Washington Wizards",MEM:"Memphis Grizzlies"};
+export function draftRound(seed:number,round:number,rerolled=false){
+ const position=positions[round];if(!position)return null;
  const random=rng((seed+Math.imul(round+1,2654435761))>>>0);
  const era=eras[(Math.floor(random()*eras.length)+(rerolled?1:0))%eras.length];
- return players.filter(p=>p.position===position&&p.era===era);
+ const candidates=players.filter(p=>p.position===position&&p.era===era);
+ const teams=[...new Set(candidates.map(p=>p.team))];
+ const franchise=teams[Math.floor(random()*teams.length)];
+ const eligible=candidates.filter(p=>p.team===franchise);
+ const featured=eligible[Math.floor(random()*eligible.length)];
+ const others=candidates.filter(p=>p.id!==featured.id);
+ for(let i=others.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[others[i],others[j]]=[others[j],others[i]]}
+ const choices=[featured,...others.slice(0,2)];
+ for(let i=choices.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]]}
+ return {era,franchise,choices};
+}
+export function offer(seed:number,round:number,rerolled=false){return draftRound(seed,round,rerolled)?.choices??[]}
+export function franchiseMatches(roster:Player[],seed:number,rerollRound:number|null){
+ return roster.filter((p,i)=>p.team===draftRound(seed,i,rerollRound===i)?.franchise).length;
 }
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 export function grade(roster:Player[]){
@@ -48,8 +460,11 @@ export function grade(roster:Player[]){
  const overall=Math.round(.32*offense+.30*defense+.15*spacing+.13*creation+.10*chemistry);
  return {offense,defense,spacing,creation,chemistry,overall};
 }
-export function simulate(roster:Player[],seed:number){
- const ratings=grade(roster),random=rng(seed^0x51C0FFEE);
+export function simulate(roster:Player[],seed:number,rerollRound:number|null=null){
+ const base=grade(roster),matches=franchiseMatches(roster,seed,rerollRound);
+ const chemistry=clamp(base.chemistry+matches*3,0,100);
+ const ratings={...base,chemistry,overall:Math.round(.32*base.offense+.30*base.defense+.15*base.spacing+.13*base.creation+.10*chemistry)};
+ const random=rng(seed^0x51C0FFEE);
  const results=Array.from({length:82},(_,i)=>{
  const opponent=70+random()*24;
  const home=i%2===0;
@@ -57,5 +472,5 @@ export function simulate(roster:Player[],seed:number){
  return random()<probability;
  });
  const wins=results.filter(Boolean).length;
- return {...ratings,wins,losses:82-wins,results};
+ return {...ratings,matches,wins,losses:82-wins,results};
 }
