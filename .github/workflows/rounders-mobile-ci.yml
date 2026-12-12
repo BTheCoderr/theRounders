@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - feature/rounders-draft-mvp
     paths:
       - "mobile/**"
       - ".github/workflows/rounders-mobile-ci.yml"
