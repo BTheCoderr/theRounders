@@ -96,3 +96,10 @@ test("live scoreboard preserves seeded outcomes and tracks scores and streaks",(
   }
  }
 });
+
+test("broadcast events reflect actual matchup probability and game result",()=>{
+ for(let seed=0;seed<100;seed++){
+  const r=simulate(positions.map((_,i)=>offer(seed,i)[0]),seed);
+  for(const g of r.games){assert.ok(g.opponentRating>=70&&g.opponentRating<=94);assert.ok(g.event.length>0);if(g.upset)assert.equal(g.event,g.won?"UPSET WIN":"UPSET LOSS");else if(g.close)assert.equal(g.event,"CLOSE FINISH");}
+ }
+});
