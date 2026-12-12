@@ -14,7 +14,8 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  const [played,setPlayed]=useState(0);
  const [replay,setReplay]=useState<number|null>(null);
  const [coaching,setCoaching]=useState(false);
- const [speed,setSpeed]=useState(2);
+ const [speed,setSpeed]=useState(0);
+ const [started,setStarted]=useState(false);
  const complete=played===82;
  const lastPlayed=useRef(0);
  useEffect(()=>{const previous=lastPlayed.current;lastPlayed.current=played;if(played<=previous)return;if(played===82&&result.postseason.champion){playCue("champion");return}if(played-previous!==1||speed===3)return;const g=result.games[played-1];if(g)playCue(g.close?"close":g.won?"win":"loss")},[played,result,speed]);
@@ -22,13 +23,26 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  const box=played>0?result.boxScores[played-1]:null;
  useEffect(()=>{
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(complete||speed===0||replay!==null)return;
+  if(!started||complete||speed===0||replay!==null)return;
   const timer=window.setInterval(()=>setPlayed(n=>Math.min(82,n+(reduced?82:1))),speed===1?600:speed===2?180:65);
   return ()=>window.clearInterval(timer);
- },[speed,complete,replay]);
+ },[speed,complete,replay,started]);
  useEffect(()=>{if(complete)onFinish()},[complete,onFinish]);
  const wins=result.results.slice(0,played).filter(Boolean).length;
  const losses=played-wins;
+ if(!started)return <section className={styles.selection} aria-label="Choose how to play your season">
+  <div className={styles.panelHead}><h2>Your lineup is ready</h2><span>5/5 PICKS</span></div>
+  <p className={styles.hint}>Choose how you want to play. You can switch to quick simulation at any time.</p>
+  <div className={styles.record}><small>TEAM RATING</small><strong>{result.overall}</strong><span>82 games await</span></div>
+  <div style={{display:"grid",gap:12}}>
+   <button type="button" className={styles.primary} onClick={()=>{setStarted(true);setPlayed(82)}}>Quick simulate season <span>→</span></button>
+   <p className={styles.hint}>Instant regular-season and playoff results. No coaching required.</p>
+   <button type="button" className={styles.secondary} onClick={()=>{setStarted(true);setSpeed(2)}}>Watch season simulation <span>→</span></button>
+   <p className={styles.hint}>Follow each game, adjust speed or pause whenever you like.</p>
+   <button type="button" className={styles.secondary} onClick={()=>{setStarted(true);setPlayed(1);setCoaching(true);setReplay(0)}}>Coach a game <span>→</span></button>
+   <p className={styles.hint}>Make halftime decisions in an exhibition, then simulate the rest of your season. Exhibition scores do not alter saved records.</p>
+  </div>
+ </section>;
  return <section className={styles.selection} aria-label="Season results">
   <div className={styles.panelHead}><h2>{complete?"Season complete":"Simulating season"}</h2><span>{played}/82 GAMES</span></div>
   <div className={styles.record}><small>{complete?"FINAL RECORD":"LIVE RECORD"}</small><strong>{wins}<em>–</em>{losses}</strong><span>{complete?(wins===82?"Perfect season · 82–0":wins>=70?"Historic season":wins>=55?"Title contender":wins>=42?"Playoff season":"Missed playoffs"):"Your team is on the court"}</span></div>
@@ -45,7 +59,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
   {!complete&&<div className={styles.speedBar} role="group" aria-label="Simulation speed">{[0,1,2,3].map((v)=><button key={v} type="button" aria-pressed={speed===v} onClick={()=>setSpeed(v)}>{["Pause","1×","3×","9×"][v]}</button>)}</div>}
   {complete&&wins===82&&<div className={styles.perfectBanner} role="status"><strong>82–0. Perfection.</strong><span>Not a single regular-season loss. Share your legendary lineup.</span></div>}
   <div className={styles.gameGrid} aria-label={wins+" wins and "+losses+" losses"}>{result.results.map((won,i)=><i key={i} title={i<played?"Game "+(i+1)+": "+(won?"Win":"Loss"):"Game "+(i+1)+": Pending"} className={i>=played?styles.pending:won?styles.win:styles.loss}/>)}</div>
-  {!complete?<button className={styles.secondary} onClick={()=>setPlayed(82)}>Quick sim · Finish season <span>→</span></button>:<>
+  {!complete?<button className={styles.secondary} onClick={()=>{setReplay(null);setPlayed(82)}}>Quick sim · Finish season <span>→</span></button>:<>
    {opponent&&<div className={styles.challengePanel}><div className={styles.panelHead}><h2>Head-to-head</h2><span>{compareScores(result,opponent)==="win"?"YOU WIN":compareScores(result,opponent)==="loss"?"FRIEND WINS":"TIE"}</span></div><div className={styles.versus}><div><small>YOU</small><strong>{result.wins}–{result.losses}</strong><small>{result.postseason.champion?"Champion":"No title"} · {result.overall} OVR</small></div><b>VS</b><div><small>FRIEND</small><strong>{opponent.wins}–{opponent.losses}</strong><small>{opponent.postseason.champion?"Champion":"No title"} · {opponent.overall} OVR</small></div></div><p className={styles.hint}>Titles rank first, then wins, then overall. This is an unranked asynchronous challenge.</p></div>}
    <div className={styles.postseason} aria-live="polite">
     <div className={styles.panelHead}><h2>Playoff run</h2><span>{result.postseason.champion?"CHAMPIONS":result.postseason.qualified?"ELIMINATED":"NOT QUALIFIED"}</span></div>
