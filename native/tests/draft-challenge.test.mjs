@@ -13,7 +13,7 @@ test("challenge links reconstruct eligible rosters and reproducible scores",()=>
   const parts=code.split(".");parts[3]="not-a-player";
   assert.equal(decodeChallenge(parts.join(".")),null);
   parts[0]="0";assert.equal(decodeChallenge(parts.join(".")),null);
-  assert.equal(decodeChallenge(code.replace(/^\d+\./,(draftRulesVersion-1)+".")),null);
+  assert.equal(decodeChallenge(code.replace(/^\d+\./,"3.")),null);
  }
  for(const bad of ["","abc","x".repeat(513),draftRulesVersion+".4294967296.-1.a.b.c.d.e",draftRulesVersion+".1.5.a.b.c.d.e"])assert.equal(decodeChallenge(bad),null);
 });

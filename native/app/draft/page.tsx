@@ -146,7 +146,7 @@ export default function Draft(){
   }catch{setCopied("Share canceled or unavailable.")}
  }
  return <main className={styles.shell}>
-  <div className={styles.top}><span className={styles.kicker}>THE ROUNDERS / BASKETBALL</span><span className={styles.pill}>FREE TO PLAY</span></div>
+  <div className={styles.top}><span className={styles.kicker}>ROUNDERS DRAFT / BASKETBALL</span><span className={styles.pill}>FREE TO PLAY</span></div>
   {!run?<div className={styles.gameLobby}>
    <header className={styles.lobbyHeader}><div><p className={styles.kicker}>THE GAME ROOM</p><h1>Make your <em>starting five.</em></h1><p>Draft your own basketball universe. Chase championships.</p></div><button className={styles.profileShortcut} onClick={()=>setTab("profile")} aria-label="Open profile"><span>LV {level.level} · {level.rank}</span><strong>{progress.coins} <small>coins</small></strong><i aria-hidden="true"><b style={{width:level.into/250*100+"%"}}/></i></button></header>
    <button type="button" className={styles.secondary} aria-pressed={audio} onClick={()=>{setSoundEnabled(!audio);setAudio(!audio)}}>Sound {audio?"on":"off"}</button>
