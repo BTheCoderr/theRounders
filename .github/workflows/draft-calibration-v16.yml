@@ -1,0 +1,39 @@
+name: Draft V16 calibration
+on:
+  push:
+    branches: [feature/draft-ratings-v2]
+    paths:
+      - 'scripts/calibrate-draft-v16.ts'
+      - 'native/app/draft/possessionsV16.ts'
+      - '.github/workflows/draft-calibration-v16.yml'
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: Number of full seasons
+        required: true
+        default: '100000'
+permissions:
+  contents: read
+concurrency:
+  group: draft-calibration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run actual possession calibration
+        env:
+          SEASONS: ${{ inputs.seasons || '1000' }}
+        run: |
+          set -o pipefail
+          node --experimental-strip-types scripts/calibrate-draft-v16.ts "$SEASONS" | tee calibration-v16.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calibration-v16
+          path: calibration-v16.json
