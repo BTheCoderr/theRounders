@@ -192,7 +192,7 @@ export default function Draft(){
      {draw&&<DraftRoulette key={round+":"+run.rerollRound} era={draw.era} franchise={draw.franchise} choices={options} seed={run.seed+round+(run.rerollRound===round?97:0)}/>}
      <p className={styles.hint}>Any open position. Every player is from the drawn team and era.</p>
      <DraftBoard key={round+":"+run.rerollRound} choices={options} roster={run.roster} finish={equippedFinish(progress).id} onPick={pick}/><p className={styles.hint}>Picking a player locks their position for this draft.</p>
-    </section>:result&&<SeasonResults key={run.attempt} roster={run.roster} seed={run.seed} mode={run.mode} result={result} progress={progress} day={run.day} recordId={[draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":")} onFinish={saveResult} onShare={()=>share()} onChallenge={()=>share(true)} opponent={run.mode==="challenge"?opponent:null} onReplay={()=>start(run.mode)} copied={copied}/>} 
+    </section>:result&&<SeasonResults key={run.attempt} history={history} pool={draftPool(run.mode,run.opponent)} roster={run.roster} seed={run.seed} mode={run.mode} result={result} progress={progress} day={run.day} recordId={[draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":")} onFinish={saveResult} onShare={()=>share()} onChallenge={()=>share(true)} opponent={run.mode==="challenge"?opponent:null} onReplay={()=>start(run.mode)} copied={copied}/>} 
 
    </div><button className={styles.back} onClick={exitDraft}>← Return to game room</button>
   </>}

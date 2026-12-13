@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useState,useRef} from "react";
-import {type simulate,type Player} from "./engine";
+import {type simulate,type Player,type DraftPool} from "./engine";
+import type {DraftRecord} from "./records";
+import {seasonGrade,personalRecords} from "./seasonGrade";
 import {playCue} from "./audio";
 import ScoutReport from "./ScoutReport";
 import GameBroadcast from "./GameBroadcast";
@@ -12,7 +14,7 @@ import {compareScores} from "./challenge";
 import styles from "./draft.module.css";
 import {ArenaScene,Jersey,initials} from "./ArenaVisuals";
 type Result=ReturnType<typeof simulate>;
-export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent,roster,seed,mode,progress,day,recordId}:{roster:Player[];seed:number;mode:PosterMode;result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null;progress:Progress;day:string;recordId:string}){
+export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent,roster,seed,mode,progress,day,recordId,history,pool}:{history:DraftRecord[];pool:DraftPool;roster:Player[];seed:number;mode:PosterMode;result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null;progress:Progress;day:string;recordId:string}){
  const [played,setPlayed]=useState(82);
  const [replay,setReplay]=useState<number|null>(null);
  const [coaching,setCoaching]=useState(false);
@@ -23,6 +25,8 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  const dailyBonus=mode==="daily"&&ranked;
  const points=pointBreakdown({mode,wins:result.wins,champion:result.postseason.champion,qualified:result.postseason.qualified,playoffRounds:result.postseason.series.filter(s=>s.wins===4).length},dailyBonus);
  const rank=rankInfo(progress.rp);
+ const grade=seasonGrade(result.wins,result.postseason.champion);
+ const personal=personalRecords({id:recordId,mode,pool,wins:result.wins,overall:result.overall,champion:result.postseason.champion},history);
  const lastPlayed=useRef(0);
  useEffect(()=>{const previous=lastPlayed.current;lastPlayed.current=played;if(played<=previous)return;if(played===82&&result.postseason.champion){playCue("champion");return}if(played-previous!==1||speed===3)return;const g=result.games[played-1];if(g)playCue(g.close?"close":g.won?"win":"loss")},[played,result,speed]);
  const game=played>0?result.games[played-1]:null;
@@ -59,6 +63,8 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
    <div className={styles.resultMetrics}>{([["OFF",result.offense],["DEF",result.defense],["CHEM",result.chemistry],["OVR",result.overall]] as const).map(([label,value])=><div key={label}><small>{label}</small><b>{value}</b></div>)}</div>
   </div>
   {complete?<>
+    <section className={styles.seasonGrade} data-elite={grade.letter.startsWith("S")} aria-label="Season grade"><div className={styles.gradeEmblem}>{grade.letter}</div><div><small>SEASON GRADE</small><h3>{grade.label}</h3><p>{grade.target??"You reached the highest season grade."}</p></div></section>
+    <section className={styles.personalRecords} aria-label="Personal records"><strong>{personal.first?"First completed run in this mode":"Personal records"}</strong><p>{personal.first?"Your starting benchmark is set.":personal.bestWins+" previous best wins · "+personal.bestOverall+" previous best OVR"}</p>{personal.items.map(item=><span className={styles.personalRecord} key={item}>★ {item}</span>)}</section>
     <div className={styles.resultActions}><button className={styles.primary} onClick={onReplay}>RUN IT BACK <span>↻</span></button><button className={styles.secondary} onClick={onShare}>Share lineup <span>↗</span></button></div>
     <div className={styles.resultMvp}><div className={styles.mvpMonogram} aria-hidden="true"><Jersey initials={initials(result.awards.mvp.name)} tone="#205eae"/></div><div><small>SEASON MVP</small><h3>{result.awards.mvp.name}</h3><p>{result.awards.mvp.points} PPG · {result.awards.mvp.rebounds} RPG · {result.awards.mvp.assists} APG</p></div></div>
     <div className={styles.resultFive}><small>YOUR STARTING FIVE</small><div>{["PG","SG","SF","PF","C"].map(pos=>{const p=roster.find(q=>q.position===pos);return <div key={pos}><span>{pos}</span>{p&&<Jersey initials={initials(p.name)} tone="#205eae"/>}<strong>{p?.name??"—"}</strong></div>})}</div></div>
