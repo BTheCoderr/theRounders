@@ -1,0 +1,10 @@
+"use client";
+import {useMemo,useState} from "react";
+import {goatCollection} from "./goatCollection";
+import {Jersey,initials} from "./ArenaVisuals";
+import styles from "./draft.module.css";
+export default function GoatCollection({collection}:{collection:string[]}){
+ const stats=useMemo(()=>goatCollection(collection),[collection]),[era,setEra]=useState("1990–1999");
+ const album=stats.eras.find(a=>a.era===era)??stats.eras[0];
+ return <section className={styles.goatRoom}><header className={styles.goatHeader}><div><small>ROUNDERS / COLLECT THE GREATS</small><h2>The GOAT Collection</h2><p>Discover the greatest historical athletes, one draft at a time.</p></div><span aria-hidden="true">★</span></header><div className={styles.museumStats}><span>UNIQUE ATHLETES<b>{stats.athletes.toLocaleString()}</b></span><span>IMMORTALS<b>{stats.immortals}/{stats.immortalTotal}</b></span><span>ERA ALBUMS<b>{stats.completed}/{stats.eras.length}</b></span></div><div className={styles.goatEras}>{stats.eras.map(a=><button type="button" key={a.era} aria-pressed={album.era===a.era} onClick={()=>setEra(a.era)}><strong>{a.era}</strong><small>{a.found}/{a.legends.length}</small><i><b style={{width:(a.legends.length?a.found/a.legends.length*100:0)+"%"}}/></i></button>)}</div><div className={styles.panelHead}><h3>{album.era} legends</h3><span>{album.found}/{album.legends.length} DISCOVERED</span></div><div className={styles.goatGrid}>{album.players.map(p=><article className={styles.goatCard} data-found={p.discovered} key={p.id}><div><span>{p.rating} <small>OVR</small></span><b>{p.position}</b></div><Jersey initials={p.discovered?initials(p.name):"?"} tone={p.discovered?"#22446A":"#263447"} trim={p.discovered?"#FFD47B":"#72869C"}/><strong>{p.name}</strong><small>{p.season??album.era} · {p.discovered?"Discovered":"Not yet discovered"}</small></article>)}</div><p className={styles.hint}>Each album showcases up to ten top-rated athletes from its era. Discover an athlete in any historical season to fill their album slots. Multiple seasons and positions count as one athlete. Ratings are Rounders game ratings, not an official all-time ranking.</p></section>
+}
