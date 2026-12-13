@@ -86,6 +86,9 @@ test("invalid and sparse answers cannot score; rookie mixes basic questions and 
   const qs=quizFor(r.day,"rookie",i);
   const archived=qs.filter(x=>x.explanation.includes("historical player-season dataset"));
   assert.equal(archived.length,4);
-  assert.ok(archived.every(x=>/\b(?:198\d|199\d|20[012]\d)–\d{2}\b/.test(x.prompt)));
+  assert.equal(archived.filter(x=>/\b(?:198\d|199\d|20[012]\d)–\d{2}\b/.test(x.prompt)).length,3);
  }
 });
+
+import {quizReview} from "../app/draft/quiz.ts";
+test("completed quiz review preserves correct choices, mistakes and timeouts",()=>{const q=quizFor(r.day,"pro",12),a=q.map(x=>x.answer);a[0]=-1;a[1]=(a[1]+1)%4;assert.equal(quizReview(q,a.slice(0,3),"pro"),null);const review=quizReview(q,a,"pro");assert.equal(review.length,8);assert.equal(review[0].selected,null);assert.equal(review[0].outcome,"timeout");assert.equal(review[0].points,0);assert.equal(review[1].outcome,"incorrect");assert.equal(review[1].selected,q[1].choices[a[1]]);assert.equal(review[1].correct,q[1].choices[q[1].answer]);assert.equal(review[2].outcome,"correct");assert.equal(review.reduce((sum,row)=>sum+row.points,0),quizBroadcast(q,a,"pro").points)});

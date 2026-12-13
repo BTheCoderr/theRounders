@@ -10,7 +10,7 @@ const bank:Record<Difficulty,Row[]>={
  ["How many players per team are on the court?","5","4","6","7","Five players form each on-court lineup."],
  ["How many points is a made free throw worth?","1","2","3","4","A successful free throw is worth one point."],
  ["What is a rebound?","Recovering a missed shot","Making a three","Passing to a teammate","Drawing a charge","A rebound is gaining possession after a missed shot."],
- ["How many quarters are in a Rounders league regulation game?","4","2","3","5","An Rounders league regulation game has four quarters."],
+ ["How many quarters are in a standard NBA regulation game?","4","2","3","5","NBA regulation games have four quarters."],
  ["What does PG stand for?","Point guard","Power guard","Post guard","Primary goal","PG is the point guard position."],
  ["What is an assist?","A pass leading directly to a made basket","A blocked shot","A missed free throw","A defensive rebound","An assist credits the pass that directly leads to a made basket."],
  ["What is a triple-double?","Double digits in three statistical categories","Three three-pointers","Three straight wins","Double digits in two categories","A triple-double requires at least ten in three statistical categories."],
@@ -19,9 +19,9 @@ const bank:Record<Difficulty,Row[]>={
  ["What does SG stand for?","Shooting guard","Starting guard","Screen guard","Scoring goal","SG is shooting guard."],
  ["What does SF stand for?","Small forward","Strong forward","Scoring finisher","Starting forward","SF is small forward."],
  ["What does PF stand for?","Power forward","Point forward","Primary finisher","Passing forward","PF is power forward."],
- ["How long is a Rounders league regulation quarter?","12 minutes","10 minutes","15 minutes","8 minutes","Rounders league regulation quarters last 12 minutes."],
- ["How long is Rounders league regulation play, excluding overtime?","48 minutes","40 minutes","60 minutes","36 minutes","Four 12-minute quarters total 48 minutes."],
- ["How long is a Rounders league overtime period?","5 minutes","3 minutes","8 minutes","12 minutes","Rounders league overtime periods last five minutes."],
+ ["How long is an NBA regulation quarter?","12 minutes","10 minutes","15 minutes","8 minutes","NBA regulation quarters last 12 minutes."],
+ ["How long is NBA regulation play, excluding overtime?","48 minutes","40 minutes","60 minutes","36 minutes","Four 12-minute quarters total 48 minutes."],
+ ["How long is an NBA overtime period?","5 minutes","3 minutes","8 minutes","12 minutes","NBA overtime periods last five minutes."],
  ["How many points is a normal made shot inside the arc worth?","2","1","3","4","A normal field goal inside the arc is worth two points."],
  ["What is a steal?","Legally taking possession from an opponent","Making a free throw","Calling a timeout","Setting a screen","A steal credits a defender for causing a turnover and gaining possession."],
  ["What is a blocked shot?","A defender legally deflects a shot attempt","A player sets a screen","A shot misses the rim","A player commits a travel","A block is a legal deflection of a field-goal attempt."],
@@ -152,7 +152,10 @@ export function quizFor(day:string,difficulty:Difficulty,nonce=0,exclude:readonl
  const authoredCount=difficulty==="rookie"?4:difficulty==="pro"?3:2;
  const archiveRows=archiveBank[difficulty];
  const recentEra=difficulty==="rookie"?archiveRows.filter(r=>/\b(?:198\d|199\d|20[012]\d)–\d{2}\b/.test(r[0])):archiveRows;
- const selected=[...pick(authored[difficulty],authoredCount,17),...pick(recentEra,quizLength-authoredCount,97)];
+ const archivePicks=difficulty==="rookie"
+  ?[...pick(recentEra,3,97),...pick(archiveRows.filter(r=>!recentEra.includes(r)),1,129)]
+  :pick(archiveRows,quizLength-authoredCount,97);
+ const selected=[...pick(authored[difficulty],authoredCount,17),...archivePicks];
  if(selected.length<quizLength){const used=new Set(selected.map(r=>r[0]));selected.push(...pick(authored[difficulty].filter(r=>!used.has(r[0])),quizLength-selected.length,211))}
  return shuffle(selected,seed+31).map(([prompt,correct,a,b,c,explanation],i)=>{
   const choices=shuffle([correct,a,b,c],seed+i*7919);
@@ -190,4 +193,10 @@ export function quizBroadcast(questions:Question[],answers:number[],difficulty:D
   bonus+=extra;points+=base+extra;quarters[Math.floor(i/2)]+=base+extra;gains.push(base+extra);
  }
  return {points,bonus,streak,bestStreak,correct,timeouts,quarters,gains};
+}
+
+export function quizReview(questions:Question[],answers:number[],difficulty:Difficulty){
+ const stats=quizBroadcast(questions,answers,difficulty);
+ if(!stats||answers.length!==questions.length)return null;
+ return questions.map((q,i)=>({prompt:q.prompt,selected:answers[i]===-1?null:q.choices[answers[i]],correct:q.choices[q.answer],outcome:answers[i]===-1?"timeout":answers[i]===q.answer?"correct":"incorrect",explanation:q.explanation,points:stats.gains[i]}));
 }
