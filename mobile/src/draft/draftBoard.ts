@@ -1,8 +1,10 @@
 import {playerRating,type Player,type Position} from "./engine.ts";
-export const boardSorts=["rating","points","rebounds","assists","steals","blocks"] as const;
+export const boardSorts=["rating","fit","points","rebounds","assists","steals","blocks"] as const;
 export type BoardSort=typeof boardSorts[number];
-export function boardValue(p:Player,sort:BoardSort){return sort==="rating"?playerRating(p):p.stats?.[sort]??null}
-export function statLabel(p:Player,key:Exclude<BoardSort,"rating">){const v=boardValue(p,key);return v===null?"—":v.toFixed(1)}
+// Weighted contribution to team attributes; not a win probability or a replacement for individual OVR.
+export function teamSkillScore(p:Player){return (.32*p.offense+.30*p.defense+.15*p.spacing+.13*p.creation)/.90}
+export function boardValue(p:Player,sort:BoardSort){return sort==="rating"?playerRating(p):sort==="fit"?teamSkillScore(p):p.stats?.[sort]??null}
+export function statLabel(p:Player,key:Exclude<BoardSort,"rating"|"fit">){const v=boardValue(p,key);return v===null?"—":v.toFixed(1)}
 export function draftBoard(choices:readonly Player[],query="",position:Position|"all"="all",sort:BoardSort="rating"){
  const normalized=query.trim().toLocaleLowerCase();
  const filtered=choices.filter(p=>(position==="all"||p.position===position)&&(!normalized||p.name.toLocaleLowerCase().includes(normalized)||String(p.season??"").includes(normalized)));
