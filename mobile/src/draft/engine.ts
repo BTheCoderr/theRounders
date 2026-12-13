@@ -1,4 +1,5 @@
 import data from "./historical.generated.ts";
+import {rotateFranchise} from "./franchiseRotation.ts";
 import {simulatePossessions,type GamePlan} from "./possessions.ts";
 import {historicalEligible,type HistoricalCatalog,type HistoricalStats,type HistoricalTeam} from "./historicalDraft.ts";
 export const positions = ["PG","SG","SF","PF","C"] as const;
@@ -8,7 +9,7 @@ export type Position = typeof positions[number];
 export type Era = typeof eras[number];
 export type LegacyEra=typeof legacyEras[number];
 export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats;overall?:number};
-export const draftRulesVersion=15; // draft simulation calibration; old challenge codes are intentionally versioned out
+export const draftRulesVersion=17; // draft simulation calibration; old challenge codes are intentionally versioned out
 export type DraftPool="classic"|"alltime"|"oldschool";
 export type DraftMode=DraftPool|"daily"|"weekly"|"challenge";
 export function draftPool(mode:DraftMode,opponent?:{pool?:DraftPool}|null):DraftPool{return mode==="challenge"?opponent?.pool??"alltime":mode==="daily"||mode==="weekly"?"classic":mode}
@@ -32,13 +33,19 @@ export const players:Player[]=historical.players.flatMap(p=>positions.filter(pos
 export const legacyPlayers:Player[]=[]; // historical migration retires fabricated rosters
 const draftPools=new Map<string,Map<string,Player[]>>();
 for(const p of players){let teams=draftPools.get(p.era);if(!teams){teams=new Map();draftPools.set(p.era,teams)}const list=teams.get(p.team)??[];list.push(p);teams.set(p.team,list)}
-export function draftRound(seed:number,round:number,rerolled=false,previous:readonly Player[]=[],pool:DraftPool="alltime"){
+export function draftRound(seed:number,round:number,rerolled=false,previous:readonly Player[]=[],pool:DraftPool="alltime",rulesVersion:number=draftRulesVersion){
  if(round<0||round>=5)return null;
  const random=rng((seed+Math.imul(round+1,2654435761))>>>0);
  const excluded=new Set(previous.map(p=>p.athleteId??p.id));
  const filled=new Set(previous.map(p=>p.position));
  const open=positions.filter(p=>!filled.has(p));
  const availableEras=poolEras(pool);
+ if(rulesVersion===17){
+  const candidates=availableEras.flatMap(era=>[...(draftPools.get(era)??new Map<string,Player[]>())].map(([franchise,list])=>({era,franchise,choices:list.filter(p=>open.includes(p.position)&&!excluded.has(p.athleteId??p.id))})).filter(c=>c.choices.length));
+  const selected=rotateFranchise(candidates,previous.map(p=>({era:p.era,franchise:p.team})),seed,round,rerolled);
+  if(!selected)return null;
+  return {...selected,choices:[...selected.choices].sort((a,b)=>playerRating(b)-playerRating(a)||(b.stats?.points??0)-(a.stats?.points??0)||a.id.localeCompare(b.id))};
+ }
  const era=availableEras[(Math.floor(random()*availableEras.length)+(rerolled?1:0))%availableEras.length];
  const teams=draftPools.get(era);
  const eligible=[...(teams??new Map<string,Player[]>())].map(([team,pool])=>[team,pool.filter(p=>open.includes(p.position)&&!excluded.has(p.athleteId??p.id))] as const).filter(([,pool])=>pool.length>0);
