@@ -8,7 +8,7 @@ export type Contract={playerId:string;age:number;tenure:number;salary:number};
 export type CareerLine={id:string;name:string;position:Position;games:number;points:number;rebounds:number;assists:number;steals:number;blocks:number};
 export type Year={strategy?:Strategy;stats:CareerLine[];year:number;wins:number;losses:number;overall:number;champion:boolean;playoffRounds:number;missed:{playerId:string;games:number}[]};
 export type Action={type:"season";strategy?:Strategy}|{type:"sign";position:Position;playerId:string};
-export type Dynasty={rosterVersion?:1|2|3|4|5; setup?:DynastySetup;seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
+export type Dynasty={rosterVersion?:1|2|3|4|5|6; setup?:DynastySetup;seed:number;year:number;roster:Contract[];history:Year[];moves:number;actions:Action[]};
 const byId=new Map(players.map(p=>[p.id,p]));
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export function salary(p:Player){return Math.round(8+Math.max(0,playerRating(p)-65)*.65)}
@@ -31,7 +31,7 @@ function historicalLineup(pool:Player[]):Player[]|null{
 }
 let availableSetups:DynastySetup[]|undefined;
 export function dynastySetups(){return availableSetups??=(Array.from(franchiseSeasons.values()).filter(g=>historicalLineup(g.pool)!==null).map(g=>g.setup).sort((a,b)=>a.era.localeCompare(b.era)||a.team.localeCompare(b.team)||a.season-b.season))}
-export function createHistoricalDynasty(seed:number,setup:DynastySetup,version:4|5=5):Dynasty{
+export function createHistoricalDynasty(seed:number,setup:DynastySetup,version:4|5|6=6):Dynasty{
  const group=franchiseSeasons.get(JSON.stringify([setup.era,setup.team,setup.season]));
  const lineup=group?historicalLineup(group.pool):null;
  if(!lineup)throw Error("No complete historical lineup for this team and season");
@@ -123,16 +123,16 @@ export function playYear(d:Dynasty,strategy:Strategy="balanced"):Dynasty{
   }
  }
  let wins=0;
- const environment=d.rosterVersion===5&&d.setup?seasonEnvironment(d.roster.map(activePlayer),d.setup.season):null;
+ const environment=(d.rosterVersion===5||d.rosterVersion===6)&&d.setup?seasonEnvironment(d.roster.map(activePlayer),d.setup.season):null;
  for(let i=0;i<82;i++){
-  if(environment){const strength={...ratings,offense:clamp(ratings.offense+plan.boost-absences[i]*2,20,99),defense:clamp(ratings.defense+plan.boost-absences[i]*2,20,99)};const style=strategy==="fast"?"tempo":strategy==="pressure"||strategy==="slow"?"defense":strategy==="perimeter"?"threes":"balanced";const match=historicalMatch(strength,environment,(seed+Math.imul(i+1,0x9E3779B1))>>>0,i%2===0,style,d.setup?.team);if(match.game.winner==="home")wins++;continue;}
+  if(environment){const strength={...ratings,offense:clamp(ratings.offense+plan.boost-absences[i]*2,20,99),defense:clamp(ratings.defense+plan.boost-absences[i]*2,20,99)};const style=strategy==="fast"?"tempo":strategy==="pressure"||strategy==="slow"?"defense":strategy==="perimeter"?"threes":"balanced";const match=historicalMatch(strength,environment,(seed+Math.imul(i+1,0x9E3779B1))>>>0,i%2===0,style,d.setup?.team,d.rosterVersion===5);if(match.game.winner==="home")wins++;continue;}
 
   const opponent=70+random()*24;
   const chance=1/(1+Math.exp(-(ratings.overall+plan.boost-absences[i]*4-opponent+(i%2===0?2:-2))/7));
   if(random()<chance)wins++;
  }
  const injuryPenalty=missed.reduce((sum,m)=>sum+m.games,0)/82*3;
- const post=playoffs(wins,ratings.overall+plan.boost-injuryPenalty,seed);
+ const post=playoffs(wins,ratings.overall+plan.boost-injuryPenalty,seed,d.rosterVersion===6?{...ratings,offense:clamp(ratings.offense+plan.boost-injuryPenalty,20,99),defense:clamp(ratings.defense+plan.boost-injuryPenalty,20,99)}:undefined,d.rosterVersion===6?environment??undefined:undefined,d.setup?.team);
  // Independent stat stream preserves historical career results and v1 action replay.
  const statsRandom=rng(seed^0x31D4A73B);
  const stats=d.roster.map((contract,i)=>{
@@ -154,8 +154,8 @@ export function serializeDynasty(d:Dynasty){return JSON.stringify({version:d.ros
 export function parseDynasty(raw:string|null):Dynasty|null{
  try{
   const x=JSON.parse(raw??"null");
-  if(!x||(x.version!==3&&x.version!==4&&x.version!==5)||!Number.isInteger(x.seed)||x.seed<0||x.seed>4294967295||!Array.isArray(x.actions)||x.actions.length>seasons*(maxMoves+1))return null;
-  let d=x.version===4||x.version===5?createHistoricalDynasty(x.seed,x.setup,x.version):createDynasty(x.seed,3);
+  if(!x||(x.version!==3&&x.version!==4&&x.version!==5&&x.version!==6)||!Number.isInteger(x.seed)||x.seed<0||x.seed>4294967295||!Array.isArray(x.actions)||x.actions.length>seasons*(maxMoves+1))return null;
+  let d=x.version===4||x.version===5||x.version===6?createHistoricalDynasty(x.seed,x.setup,x.version):createDynasty(x.seed,3);
   for(const a of x.actions){
    if(!a||typeof a!=="object")return null;
    const next=a.type==="season"&&(a.strategy===undefined||strategies.includes(a.strategy))?playYear(d,a.strategy):a.type==="sign"&&positions.includes(a.position)&&typeof a.playerId==="string"?sign(d,a.position,migratePlayerId(a.playerId)):d;

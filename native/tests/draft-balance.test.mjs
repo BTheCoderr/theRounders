@@ -23,3 +23,5 @@ test("paired full-board drafts: informed picks should outperform random legal pi
  assert.ok(totals.strong.champion<=count*.35,"optimized drafts should not routinely win championships");
  assert.ok(totals.random.perfect===0,"random drafting should not achieve perfect seasons in this sample");
 });
+
+test("elite synthetic lineups stay beatable over complete seasons",async()=>{const {historicalMatch}=await import("../app/draft/engine.ts");const pool=Array.from({length:12},(_,i)=>({team:"Test "+i,season:2000,league:"NBA",offense:70+i*2,defense:70+i*2,creation:70+i*2,spacing:70,pace:100,threeRate:.32}));const environment={season:2000,pool,pace:100,threeRate:.32};let total=0,perfect=0;for(let seed=0;seed<80;seed++){let wins=0;for(let i=0;i<82;i++){const r=historicalMatch({offense:95,defense:95,spacing:95,creation:95,overall:95},environment,(seed+Math.imul(i+1,0x9e3779b1))>>>0,i%2===0);wins+=Number(r.game.winner==="home")}total+=wins;perfect+=Number(wins===82)}assert.equal(perfect,0);assert.ok(total/80>50&&total/80<70,"elite teams should win often but remain beatable")});
