@@ -8,7 +8,7 @@ export type Position = typeof positions[number];
 export type Era = typeof eras[number];
 export type LegacyEra=typeof legacyEras[number];
 export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats};
-export const draftRulesVersion=11;
+export const draftRulesVersion=12;
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
 export const eraIdentity:Record<Era,{label:string;spacing:number;creation:number;defense:number}>={
@@ -58,11 +58,9 @@ export function grade(roster:Player[]){
  const overall=Math.round(.32*offense+.30*defense+.15*spacing+.13*creation+.10*chemistry);
  return {offense,defense,spacing,creation,chemistry,overall};
 }
-// Elite lineups gain a nonlinear regular-season advantage; playoffs and Dynasty
-// intentionally retain their own harder simulation curves.
+// Descriptive matchup estimate, not a predetermined game outcome.
 export function regularSeasonWinChance(overall:number,opponent:number,home:boolean){
- const eliteBonus=2*Math.max(0,overall-84);
- return 1/(1+Math.exp(-(overall-opponent+(home?2:-2)+eliteBonus)/5));
+ return 1/(1+Math.exp(-(overall-opponent+(home?2:-2)-3)/12));
 }
 const historicalOpponents=historical.teams??[];
 export function seasonEnvironment(roster:readonly Player[],year?:number){
@@ -75,12 +73,21 @@ export function seasonEnvironment(roster:readonly Player[],year?:number){
  const threeRate=pool.length?pool.reduce((n,p)=>n+p.threeRate,0)/pool.length:.32;
  return {season,pool,pace,threeRate};
 }
-export function historicalMatch(skills:{offense:number;defense:number;spacing:number;creation:number;overall:number},environment:ReturnType<typeof seasonEnvironment>,seed:number,home:boolean,plan:GamePlan="balanced",excludedTeam?:string){
+// Player percentiles and historical team ratings have different spreads. Shrink
+// both toward a shared baseline and model independent, seeded game-day form.
+export function competitiveSkills(p:{offense:number;defense:number;spacing:number;creation:number},form:number){
+ return {offense:80+(p.offense-80)*.48+form,defense:80+(p.defense-80)*.48+form,spacing:75+(p.spacing-75)*.42,creation:80+(p.creation-80)*.48+form};
+}
+export function historicalMatch(skills:{offense:number;defense:number;spacing:number;creation:number;overall:number},environment:ReturnType<typeof seasonEnvironment>,seed:number,home:boolean,plan:GamePlan="balanced",excludedTeam?:string,legacy=false,selectedOpponent?:HistoricalTeam){
  const random=rng(seed^0xA271);
  const pool=environment.pool.filter(p=>p.team!==excludedTeam);
- const opponent:HistoricalTeam=pool[Math.floor(random()*pool.length)]??{team:"All-era opponent",season:environment.season,league:"NBA",offense:80,defense:80,spacing:80,creation:80,pace:98,threeRate:.32};
+ const opponent:HistoricalTeam=selectedOpponent??pool[Math.floor(random()*pool.length)]??{team:"All-era opponent",season:environment.season,league:"NBA",offense:80,defense:80,spacing:80,creation:80,pace:98,threeRate:.32};
  const opponentRating=Math.round(.32*opponent.offense+.30*opponent.defense+.20*opponent.spacing+.18*opponent.creation);
- const game=simulatePossessions(skills,opponent,seed,plan,{pace:environment.pace,threeRate:environment.threeRate,homeEdge:home?2:-2,initialPlan:plan});
+ const formRandom=rng(seed^0xB4A1);
+ const gameForm=()=>{let total=0;for(let i=0;i<6;i++)total+=formRandom();return (total-3)*7};
+ const a=legacy?skills:competitiveSkills(skills,gameForm()-2);
+ const b=legacy?opponent:competitiveSkills(opponent,gameForm());
+ const game=simulatePossessions(a,b,seed,plan,{pace:environment.pace,threeRate:environment.threeRate,homeEdge:home?2:-2,initialPlan:plan});
  return {opponent,opponentRating,game};
 }
 function allocate(total:number,weights:number[]){
@@ -125,25 +132,32 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
  });
  const awards=teamAwards(seasonStats);
  const wins=results.filter(Boolean).length;
- return {...ratings,matches,wins,losses:82-wins,results,games,boxScores,seasonStats,awards,postseason:playoffs(wins,ratings.overall,seed)};
+ return {...ratings,matches,wins,losses:82-wins,results,games,boxScores,seasonStats,awards,postseason:playoffs(wins,ratings.overall,seed,ratings,environment)};
 }
 
 export const playoffRounds=["First round","Conference semifinals","Conference finals","Finals"] as const;
 export type Series={round:typeof playoffRounds[number];wins:number;losses:number;games:boolean[]};
-export function playoffs(regularWins:number,overall:number,seed:number){
+export function playoffs(regularWins:number,overall:number,seed:number,skills?:Parameters<typeof historicalMatch>[0],environment?:ReturnType<typeof seasonEnvironment>,excludedTeam?:string){
  const series:Series[]=[];
  if(regularWins<42)return {qualified:false,champion:false,series};
  const random=rng(seed^0xB451C0DE);
  const strengths=[82,86,89,92];
+ const ranked=environment?.pool.filter(p=>p.team!==excludedTeam).sort((a,b)=>(a.offense+a.defense)-(b.offense+b.defense))??[];
+ const used=new Set<string>();
  for(let i=0;i<playoffRounds.length;i++){
   const opponent=strengths[i]+random()*4-2;
+  const available=ranked.filter(p=>!used.has(p.team));
+  const candidates=available.length?available:ranked;
+  const start=Math.floor(candidates.length*[.45,.60,.75,.88][i]);
+  const historicalOpponent=candidates[start+Math.floor(random()*(candidates.length-start))];
+  if(historicalOpponent)used.add(historicalOpponent.team);
   const games:boolean[]=[];
   let wins=0,losses=0;
   while(wins<4&&losses<4){
    const home=[0,1,4,6].includes(games.length);
    const advantage=(regularWins>=52?1:-1)*(home?2:-2);
    const probability=1/(1+Math.exp(-(overall-opponent+advantage)/7));
-   const won=random()<probability;
+   const won=skills&&environment?historicalMatch(skills,environment,(seed^Math.imul(i+1,0x9e3779b1)^Math.imul(games.length+1,0x85ebca6b))>>>0,regularWins>=52?home:!home,"balanced",excludedTeam,false,historicalOpponent).game.winner==="home":random()<probability;
    games.push(won);if(won)wins++;else losses++;
   }
   series.push({round:playoffRounds[i],wins,losses,games});
