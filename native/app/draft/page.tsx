@@ -101,18 +101,18 @@ export default function Draft(){
  const dailyStreak=streaks(history,today);
  const badges=[...achievements(history,today),...dynastyAchievements(progress)];
  const activeOpponent=run?.mode==="challenge"?run.opponent:challenge;
- const opponent=useMemo(()=>activeOpponent?simulate(activeOpponent.roster,activeOpponent.seed,activeOpponent.reroll,activeOpponent.pool):null,[activeOpponent]);
+ const opponent=useMemo(()=>activeOpponent?simulate(activeOpponent.roster,activeOpponent.seed,activeOpponent.reroll,activeOpponent.pool,activeOpponent.rulesVersion):null,[activeOpponent]);
  const round=run?.roster.length??0;
  const done=!!run&&round===5;
- const draw=useMemo(()=>run&&!done?draftRound(run.seed,round,run.rerollRound===round,run.roster,draftPool(run.mode,run.opponent)):null,[run,done,round]);
+ const draw=useMemo(()=>run&&!done?draftRound(run.seed,round,run.rerollRound===round,run.roster,draftPool(run.mode,run.opponent),run.rulesVersion):null,[run,done,round]);
  const options=draw?.choices??[];
 
- const result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound,draftPool(run.mode,run.opponent)):null,[run,done]);
+ const result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound,draftPool(run.mode,run.opponent),run.rulesVersion):null,[run,done]);
  const saveResult=useCallback(()=>{
   if(!run||!result)return;
-  const record:DraftRecord={id:[draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":"),mode:run.mode,pool:draftPool(run.mode,run.opponent),day:run.day,wins:result.wins,overall:result.overall,champion:result.postseason.champion,qualified:result.postseason.qualified,playoffRounds:result.postseason.series.filter(s=>s.wins===4).length,defense:result.defense,players:run.roster.map(p=>p.name)};
+  const record:DraftRecord={id:[run.rulesVersion??draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":"),mode:run.mode,pool:draftPool(run.mode,run.opponent),day:run.day,wins:result.wins,overall:result.overall,champion:result.postseason.champion,qualified:result.postseason.qualified,playoffRounds:result.postseason.series.filter(s=>s.wins===4).length,defense:result.defense,players:run.roster.map(p=>p.name)};
   discover(run.roster.map(p=>p.id));
-  updateProgress(p=>{const next=draftReward(p,record);return run.mode==="challenge"&&run.opponent&&opponent?creditRivalry(next,record,encodeChallenge(run.opponent.seed,run.opponent.reroll,run.opponent.roster,run.opponent.pool),run.opponent.rivalName??"",{wins:opponent.wins,overall:opponent.overall,champion:opponent.postseason.champion}):next});
+  updateProgress(p=>{const next=draftReward(p,record);return run.mode==="challenge"&&run.opponent&&opponent?creditRivalry(next,record,encodeChallenge(run.opponent.seed,run.opponent.reroll,run.opponent.roster,run.opponent.pool,run.opponent.rulesVersion),run.opponent.rivalName??"",{wins:opponent.wins,overall:opponent.overall,champion:opponent.postseason.champion}):next});
   const updated=mergeRecord(historyRef.current,record);
   historyRef.current=updated;setHistory(updated);
   hallRef.current=rankLineups([...hallRef.current,record]);setHall(hallRef.current);
@@ -138,7 +138,7 @@ export default function Draft(){
   setCopied("");
   const day=utcDay();setToday(day);
   const seed=mode==="challenge"?target!.seed:mode==="daily"?Number(day.replaceAll("-","")):mode==="weekly"?weeklyChallenge(day)!.seed:randomSeed();
-  const next={seed,roster:[],rerollRound:null,day,mode,opponent:target?{...target,rivalName:rivalLabel(target.rivalName||rivalName)}:null,attempt:++attempts.current};persistDraft(next);setRun(next);
+  const next={rulesVersion:target?.rulesVersion??draftRulesVersion,seed,roster:[],rerollRound:null,day,mode,opponent:target?{...target,rivalName:rivalLabel(target.rivalName||rivalName)}:null,attempt:++attempts.current};persistDraft(next);setRun(next);
  }
  function openFriend(){
   const value=friendCode.trim();
@@ -150,7 +150,7 @@ export default function Draft(){
  function pick(player:Player){
   unlockSound();playCue("pick");
   setRun(prev=>{
-   if(!prev||prev.roster.length>=5||!offer(prev.seed,prev.roster.length,prev.rerollRound===prev.roster.length,prev.roster,draftPool(prev.mode,prev.opponent)).some(p=>p.id===player.id))return prev;
+   if(!prev||prev.roster.length>=5||!offer(prev.seed,prev.roster.length,prev.rerollRound===prev.roster.length,prev.roster,draftPool(prev.mode,prev.opponent),prev.rulesVersion).some(p=>p.id===player.id))return prev;
    return {...prev,roster:[...prev.roster,player]};
   });
  }
@@ -158,7 +158,7 @@ export default function Draft(){
  async function share(asChallenge=false){
   if(!run||!result)return;
   const url=new URL(window.location.href);url.search="";url.hash="";
-  if(asChallenge)url.searchParams.set("challenge",encodeChallenge(run.seed,run.rerollRound,run.roster,draftPool(run.mode,run.opponent)));
+  if(asChallenge)url.searchParams.set("challenge",encodeChallenge(run.seed,run.rerollRound,run.roster,draftPool(run.mode,run.opponent),run.rulesVersion));
   const text="ROUNDERS DRAFT • "+(asChallenge?"Beat my lineup!":draftModeName(run.mode))+"\n"+result.wins+"–"+result.losses+" | Team rating "+result.overall+(result.postseason.champion?" | CHAMPIONS":"")+"\n"+run.roster.map(p=>p.position+" · "+p.name).join("\n")+"\n"+url.toString();
   try{
    if(navigator.share){await navigator.share({title:"Rounders Draft",text});setCopied("Shared");}
@@ -202,7 +202,7 @@ export default function Draft(){
      {draw&&<DraftRoulette key={round+":"+run.rerollRound} era={draw.era} franchise={draw.franchise} choices={options} seed={run.seed+round+(run.rerollRound===round?97:0)}/>}
      <p className={styles.hint}>Any open position. Every player is from the drawn team and era.</p>
      <DraftBoard key={round+":"+run.rerollRound} choices={options} roster={run.roster} finish={equippedFinish(progress).id} onPick={pick}/><p className={styles.hint}>Picking a player locks their position for this draft.</p>
-    </section>:result&&<SeasonResults key={run.attempt} history={history} pool={draftPool(run.mode,run.opponent)} roster={run.roster} seed={run.seed} mode={run.mode} result={result} progress={progress} day={run.day} recordId={[draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":")} onFinish={saveResult} onShare={()=>share()} onChallenge={()=>share(true)} opponent={run.mode==="challenge"?opponent:null} onReplay={()=>start(run.mode)} onFreshDraft={()=>start("classic")} copied={copied}/>} 
+    </section>:result&&<SeasonResults key={run.attempt} history={history} pool={draftPool(run.mode,run.opponent)} roster={run.roster} seed={run.seed} mode={run.mode} result={result} progress={progress} day={run.day} recordId={[run.rulesVersion??draftRulesVersion,run.mode,run.seed,run.rerollRound,...run.roster.map(p=>p.id)].join(":")} onFinish={saveResult} onShare={()=>share()} onChallenge={()=>share(true)} opponent={run.mode==="challenge"?opponent:null} onReplay={()=>start(run.mode)} onFreshDraft={()=>start("classic")} copied={copied}/>} 
 
    </div><button className={styles.back} onClick={exitDraft}>← Return to game room</button>
   </>}
