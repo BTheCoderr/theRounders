@@ -11,3 +11,16 @@ for(const kind of ["ball","trophy","jersey","board"])test("arena "+kind+" is a v
  const raw=inflateSync(Buffer.concat(data));assert.equal(raw.length,(width+1)*height);
  assert.ok(new Set(raw).size>10);
 });
+
+import {classicLobbyArt,dynastyLobbyArt,dailyLobbyArt,hoopLobbyArt} from "../app/draft/lobbyArt.ts";
+test("lobby artwork uses original resolution-independent vector illustrations",()=>{
+ const assets=[classicLobbyArt,dynastyLobbyArt,dailyLobbyArt,hoopLobbyArt];
+ assert.equal(new Set(assets).size,4);
+ for(const art of assets){
+  assert.ok(art.startsWith("data:image/svg+xml;charset=utf-8,"));
+  const markup=decodeURIComponent(art.split(",")[1]);
+  assert.match(markup,/viewBox="0 0 960 540"/);
+  assert.match(markup,/<\/svg>$/);
+  assert.doesNotMatch(markup,/<image|<script|<foreignObject|base64/);
+ }
+});

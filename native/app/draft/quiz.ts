@@ -117,7 +117,8 @@ function archiveQuestions():Record<Difficulty,Row[]>{
   const year=(season-1)+"–"+String(season).slice(-2);
   for(const difficulty of difficulties)for(const metric of difficulty==="legend"?advanced:basic){
    const ranked=group.flatMap(p=>{const value=metric.value(p);return value!==null&&Number.isFinite(value)&&value>0?[{p,value}]:[]}).sort((a,b)=>b.value-a.value||a.p.id.localeCompare(b.p.id));
-   const unique=ranked.filter((r,i)=>ranked.findIndex(x=>x.p.name===r.p.name)===i).slice(0,50);
+   const names=new Set<string>();
+   const unique=ranked.filter(r=>{if(names.has(r.p.name))return false;names.add(r.p.name);return true}).slice(0,50);
    for(let variant=0;variant<2;variant++){
     const target=unique[(difficulty==="rookie"?0:difficulty==="pro"?2:1)+variant*3];
     if(!target)continue;
@@ -125,9 +126,9 @@ function archiveQuestions():Record<Difficulty,Row[]>{
     const candidates=offsets.map(offset=>unique[unique.indexOf(target)+offset]).filter(x=>x&&x.value<target.value);
     if(candidates.length<3)continue;
     const other=candidates.slice(0,3);
-    const label=(r:typeof target)=>r.p.name+" · "+r.p.teamName;
+    const label=(r:typeof target)=>r.p.name;
     const prompt=variant===0?"In the "+year+" season, which listed "+(difficulty==="legend"?"player had the highest combined ":"player averaged the most ")+metric.label+" per game?":
-     "Which "+year+" "+target.p.teamName+" player recorded "+target.value.toFixed(1)+" "+(difficulty==="legend"?"combined ":"")+metric.label+" per game in the archive?";
+     "Which player averaged "+target.value.toFixed(1)+" "+(difficulty==="legend"?"combined ":"")+metric.label+" per game for "+target.p.teamName+" in "+year+"?";
     const explanation=year+" archived team-stint averages: "+[target,...other].map(r=>r.p.name+" "+r.value.toFixed(1)).join(" · ")+". Source: historical player-season dataset.";
     output[difficulty].push([prompt,label(target),...other.map(label),explanation] as Row);
    }
