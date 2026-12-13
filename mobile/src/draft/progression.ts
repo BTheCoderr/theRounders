@@ -29,6 +29,7 @@ export function pointBreakdown(r:PointRun,dailyBonus=false){
  const qualified=r.qualified??(wins>=42||r.champion);
  const rounds=r.champion?4:qualified?Math.max(0,Math.min(3,Math.floor(r.playoffRounds??0))):0;
  const items=[{label:"Run completed",points:100},{label:"Regular-season wins",points:wins*10},{label:"Playoff qualification",points:qualified?100:0},{label:"Playoff series won",points:rounds*150},{label:"Championship",points:r.champion?500:0},{label:"Perfect season",points:wins===82?2000:0},{label:"Daily challenge",points:dailyBonus?200:0}].filter(x=>x.points>0);
+ if(r.mode==="oldschool")items.push({label:"Old School difficulty bonus",points:Math.floor(items.reduce((s,x)=>s+x.points,0)*.25)});
  return {items,total:items.reduce((s,x)=>s+x.points,0)};
 }
 export function levelInfo(xp:number){

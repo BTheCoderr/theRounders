@@ -1,6 +1,6 @@
 import {parseRecords,type DraftRecord} from "./records.ts";
 import {decodeChallenge} from "./challenge.ts";
-import {draftRulesVersion,simulate} from "./engine.ts";
+import {draftRulesVersion,simulate,draftPool} from "./engine.ts";
 import {parseDynasty,serializeDynasty,legacy,type Dynasty} from "./dynasty.ts";
 export const hallKey="rounders.draft.hall.v1";
 export const dynastyHallKey="rounders.dynasty.hall.v1";
@@ -13,9 +13,9 @@ export function parseHall(raw:string|null){return rankLineups(parseRecords(raw))
 export function restoreLineup(record:DraftRecord){
  const [version,mode,seed,reroll,...ids]=record.id.split(":");
  if(version!==String(draftRulesVersion)||mode!==record.mode)return null;
- const draft=decodeChallenge([version,seed,reroll==="null"?"-1":reroll,...ids].join("."));
+ const draft=decodeChallenge([version,seed,reroll==="null"?"-1":reroll,...ids,record.pool??draftPool(record.mode)].join("."));
  if(!draft)return null;
- const result=simulate(draft.roster,draft.seed,draft.reroll);
+ const result=simulate(draft.roster,draft.seed,draft.reroll,draft.pool);
  if(result.wins!==record.wins||result.overall!==record.overall||result.postseason.champion!==record.champion||draft.roster.some((p,i)=>p.name!==record.players[i]))return null;
  return {...draft,result};
 }
