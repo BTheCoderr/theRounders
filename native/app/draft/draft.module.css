@@ -326,3 +326,6 @@
 .quizQuarterGrid strong{color:#f0e8da;font-variant-numeric:tabular-nums;font-size:.9rem}
 .quizAnswers button{min-height:48px;text-align:left;white-space:normal;overflow-wrap:anywhere}.quizAnswers button span{color:#ffd27e;margin-right:5px;font-weight:900}
 @media(prefers-reduced-motion:reduce){.quizClockTrack i{transition:none}}
+
+/* Quiz post-game review and visible answer states. */
+.quizAnswerWrong{border-color:#ff8b79!important;background:#40262b!important;color:#fff!important}.quizAnswers button:disabled{opacity:1;cursor:default}.quizReview{display:grid;gap:9px;margin:12px 0}.quizReview article{display:grid;gap:6px;padding:12px;border:1px solid #39536c;border-radius:9px;background:#102438;overflow-wrap:anywhere}.quizReview article[data-outcome=correct]{border-color:#78c69b}.quizReview article[data-outcome=incorrect]{border-color:#ff8b79}.quizReview article small{font-size:.7rem;font-weight:850;letter-spacing:.05em;color:#ffd27e}.quizReview article p{margin:0;line-height:1.4}.quizReview article strong{color:#f4f2eb}
