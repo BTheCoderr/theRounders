@@ -43,9 +43,9 @@ export function draftRound(seed:number,round:number,rerolled=false,previous:read
  const teams=draftPools.get(era);
  const eligible=[...(teams??new Map<string,Player[]>())].map(([team,pool])=>[team,pool.filter(p=>open.includes(p.position)&&!excluded.has(p.athleteId??p.id))] as const).filter(([,pool])=>pool.length>0);
  if(!eligible.length)return null;
- const [franchise,pool]=eligible[Math.floor(random()*eligible.length)];
+ const [franchise,teamPool]=eligible[Math.floor(random()*eligible.length)];
  // Every eligible season/position is selectable; the interface groups seasons by athlete.
- const choices=[...pool].sort((a,b)=>playerRating(b)-playerRating(a)||(b.stats?.points??0)-(a.stats?.points??0)||a.id.localeCompare(b.id));
+ const choices=[...teamPool].sort((a,b)=>playerRating(b)-playerRating(a)||(b.stats?.points??0)-(a.stats?.points??0)||a.id.localeCompare(b.id));
  return {era,franchise,choices};
 }
 export function offer(seed:number,round:number,rerolled=false,previous:readonly Player[]=[],pool:DraftPool="alltime"){return draftRound(seed,round,rerolled,previous,pool)?.choices??[]}
