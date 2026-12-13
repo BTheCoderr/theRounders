@@ -1,5 +1,6 @@
 import {equippedFinish,type FinishId} from "./cosmetics.ts";
 import {validDay} from "./clock.ts";
+import {weeklyStatus,weeklyRewards} from "./weekly.ts";
 import type {Dynasty} from "./dynasty.ts";
 import type {DraftRecord} from "./records.ts";
 export const progressionKey="rounders.draft.progression.v1";
@@ -56,6 +57,13 @@ export function dailyRankEligible(p:Progress,day:string,recordId:string){
 export function draftReward(p:Progress,r:DraftRecord){
  const id="draft:"+r.id;
  if(p.events.includes(id)||p.events.length>=maxEvents)return p;
+ if(r.mode==="weekly"){
+  const status=weeklyStatus(r.day,p.events,r);
+  if(!status||status.credited||!status.qualified||p.events.length>maxEvents-3)return p;
+  if(r.id.split(":")[2]!==String(status.challenge.seed)||r.pool!=="classic")return p;
+  const next=award(p,status.rewardKey,weeklyRewards.xp,weeklyRewards.coins,weeklyRewards.rp);
+  return {...next,events:[...next.events,status.rewardKey+":"+r.id,id]};
+ }
  const boosted=p.boost&&r.mode==="classic";
  const xp=(50+r.wins+(r.champion?100:0))*(boosted?2:1);
  const dailyBonus=r.mode==="daily"&&!p.events.includes("mission:"+r.day+":daily");

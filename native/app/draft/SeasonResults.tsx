@@ -3,6 +3,7 @@ import {useEffect,useState,useRef} from "react";
 import {type simulate,type Player,type DraftPool} from "./engine";
 import type {DraftRecord} from "./records";
 import {seasonGrade,personalRecords} from "./seasonGrade";
+import {weeklyStatus,weeklyRewards} from "./weekly";
 import {playCue} from "./audio";
 import ScoutReport from "./ScoutReport";
 import GameBroadcast from "./GameBroadcast";
@@ -23,6 +24,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  const complete=played===82;
  const ranked=mode!=="daily"||dailyRankEligible(progress,day,recordId);
  const dailyBonus=mode==="daily"&&ranked;
+ const weekly=mode==="weekly"?weeklyStatus(day,progress.events,{id:recordId,wins:result.wins,champion:result.postseason.champion}):null;
  const points=pointBreakdown({mode,wins:result.wins,champion:result.postseason.champion,qualified:result.postseason.qualified,playoffRounds:result.postseason.series.filter(s=>s.wins===4).length},dailyBonus);
  const rank=rankInfo(progress.rp);
  const grade=seasonGrade(result.wins,result.postseason.champion);
@@ -68,7 +70,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
     <div className={styles.resultActions}><button className={styles.primary} onClick={onReplay}>RUN IT BACK <span>↻</span></button><button className={styles.secondary} onClick={onShare}>Share lineup <span>↗</span></button></div>
     <div className={styles.resultMvp}><div className={styles.mvpMonogram} aria-hidden="true"><Jersey initials={initials(result.awards.mvp.name)} tone="#205eae"/></div><div><small>SEASON MVP</small><h3>{result.awards.mvp.name}</h3><p>{result.awards.mvp.points} PPG · {result.awards.mvp.rebounds} RPG · {result.awards.mvp.assists} APG</p></div></div>
     <div className={styles.resultFive}><small>YOUR STARTING FIVE</small><div>{["PG","SG","SF","PF","C"].map(pos=>{const p=roster.find(q=>q.position===pos);return <div key={pos}><span>{pos}</span>{p&&<Jersey initials={initials(p.name)} tone="#205eae"/>}<strong>{p?.name??"—"}</strong></div>})}</div></div>
-    <section className={styles.rpReward}><div className={styles.resultKicker}><span>ROUNDERS POINTS</span><span>{rank.rank}</span></div><strong className={styles.rpTotal}>{points.total.toLocaleString()} RP</strong><div className={styles.rpTrack}><i style={{width:rank.percent+"%"}}/></div><p className={styles.hint}>{rank.next?rank.remaining.toLocaleString()+" RP until "+rank.next:"Maximum rank reached"} · {progress.rp.toLocaleString()} lifetime RP</p><details><summary>Points breakdown</summary>{points.items.map(i=><div key={i.label} className={styles.rpLine}><span>{i.label}</span><b>+{i.points.toLocaleString()}</b></div>)}<p className={styles.hint}>{ranked?"Rewards credited once per completed lineup.":"Daily practice replay · no additional RP."}</p></details></section>
+    <section className={styles.rpReward}><div className={styles.resultKicker}><span>ROUNDERS POINTS</span><span>{rank.rank}</span></div><strong className={styles.rpTotal}>{(weekly?(weekly.earned?weeklyRewards.rp:0):points.total).toLocaleString()} RP</strong><div className={styles.rpTrack}><i style={{width:rank.percent+"%"}}/></div><p className={styles.hint}>{rank.next?rank.remaining.toLocaleString()+" RP until "+rank.next:"Maximum rank reached"} · {progress.rp.toLocaleString()} lifetime RP</p>{weekly?<p className={styles.hint}>{weekly.earned?"Weekly objective achieved: +"+weeklyRewards.coins+" coins and "+weeklyRewards.xp+" XP.":weekly.credited?"Weekly reward already earned.":weekly.qualified?"Objective achieved; saving reward.":"Objective: "+weekly.challenge.goal.description+". Try another lineup."}</p>:<details><summary>Points breakdown</summary>{points.items.map(i=><div key={i.label} className={styles.rpLine}><span>{i.label}</span><b>+{i.points.toLocaleString()}</b></div>)}<p className={styles.hint}>{ranked?"Rewards credited once per completed lineup.":"Daily practice replay · no additional RP."}</p></details>}</section>
        {opponent&&<div className={styles.challengePanel}><div className={styles.panelHead}><h2>Head-to-head</h2><span>{compareScores(result,opponent)==="win"?"YOU WIN":compareScores(result,opponent)==="loss"?"FRIEND WINS":"TIE"}</span></div><div className={styles.versus}><div><small>YOU</small><strong>{result.wins}–{result.losses}</strong><small>{result.postseason.champion?"Champion":"No title"} · {result.overall} OVR</small></div><b>VS</b><div><small>FRIEND</small><strong>{opponent.wins}–{opponent.losses}</strong><small>{opponent.postseason.champion?"Champion":"No title"} · {opponent.overall} OVR</small></div></div><p className={styles.hint}>Titles rank first, then wins, then overall. This is an unranked asynchronous challenge.</p></div>}
 
        <div className={styles.postseason} aria-live="polite">
