@@ -8,7 +8,7 @@ export type Position = typeof positions[number];
 export type Era = typeof eras[number];
 export type LegacyEra=typeof legacyEras[number];
 export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats;overall?:number};
-export const draftRulesVersion=14;
+export const draftRulesVersion=15; // draft simulation calibration; old challenge codes are intentionally versioned out
 export type DraftPool="classic"|"alltime"|"oldschool";
 export type DraftMode=DraftPool|"daily"|"weekly"|"challenge";
 export function draftPool(mode:DraftMode,opponent?:{pool?:DraftPool}|null):DraftPool{return mode==="challenge"?opponent?.pool??"alltime":mode==="daily"||mode==="weekly"?"classic":mode}
@@ -64,6 +64,17 @@ export function grade(roster:Player[]){
  const overall=Math.round(.32*offense+.30*defense+.15*spacing+.13*creation+.10*chemistry);
  return {offense,defense,spacing,creation,chemistry,overall};
 }
+// Draft-only version 15 calibration. Individual season impact now influences
+// team strength, alongside role-specific attributes and lineup chemistry.
+// Keep grade() unchanged for historical Dynasty action replay.
+export function draftGrade(roster:Player[]){
+ const base=grade(roster);
+ const impact=roster.reduce((sum,p)=>sum+playerRating(p),0)/roster.length;
+ const chemistryAdjustment=(base.chemistry-80)*.08;
+ const blend=(skill:number)=>Math.round(clamp(.65*skill+.35*impact+chemistryAdjustment,45,99));
+ const offense=blend(base.offense),defense=blend(base.defense),spacing=blend(base.spacing),creation=blend(base.creation),chemistry=base.chemistry;
+ return {offense,defense,spacing,creation,chemistry,overall:Math.round(.32*offense+.30*defense+.15*spacing+.13*creation+.10*chemistry)};
+}
 // Descriptive matchup estimate, not a predetermined game outcome.
 export function regularSeasonWinChance(overall:number,opponent:number,home:boolean){
  return 1/(1+Math.exp(-(overall-opponent+(home?2:-2)-3)/12));
@@ -104,9 +115,7 @@ function allocate(total:number,weights:number[]){
  return out;
 }
 export function simulate(roster:Player[],seed:number,rerollRound:number|null=null,pool:DraftPool="alltime"){
- const base=grade(roster),matches=franchiseMatches(roster,seed,rerollRound,pool);
- const chemistry=base.chemistry;
- const ratings={...base,chemistry,overall:Math.round(.32*base.offense+.30*base.defense+.15*base.spacing+.13*base.creation+.10*chemistry)};
+ const ratings=draftGrade(roster),matches=franchiseMatches(roster,seed,rerollRound,pool);
  const environment=seasonEnvironment(roster);
  let streak=0;
  const games=Array.from({length:82},(_,i)=>{
