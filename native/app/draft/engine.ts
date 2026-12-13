@@ -149,7 +149,7 @@ export function playoffs(regularWins:number,overall:number,seed:number,skills?:P
   const available=ranked.filter(p=>!used.has(p.team));
   const candidates=available.length?available:ranked;
   const start=Math.floor(candidates.length*[.45,.60,.75,.88][i]);
-  const historicalOpponent=candidates[start+Math.floor(random()*(candidates.length-start))];
+  const historicalOpponent=candidates.length?candidates[start+Math.floor(random()*(candidates.length-start))]:undefined;
   if(historicalOpponent)used.add(historicalOpponent.team);
   const games:boolean[]=[];
   let wins=0,losses=0;
