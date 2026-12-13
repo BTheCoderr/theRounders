@@ -1,5 +1,7 @@
 import data from "./historical.generated.ts";
 import {simulatePossessions,type GamePlan} from "./possessions.ts";
+import {lineupV16,type RatedPlayer} from "./lineupV16.ts";
+import type {HistoricalRatingV2} from "./historicalDraft.ts";
 import {historicalEligible,type HistoricalCatalog,type HistoricalStats,type HistoricalTeam} from "./historicalDraft.ts";
 export const positions = ["PG","SG","SF","PF","C"] as const;
 export const legacyEras = ["1980s–90s","2000s","2010s–20s"] as const;
@@ -7,7 +9,7 @@ export const eras = ["1946–1959","1960–1969","1970–1979","1980–1989","19
 export type Position = typeof positions[number];
 export type Era = typeof eras[number];
 export type LegacyEra=typeof legacyEras[number];
-export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats;overall?:number};
+export type Player = Partial<HistoricalRatingV2> & {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats;overall?:number};
 export const draftRulesVersion=15; // draft simulation calibration; old challenge codes are intentionally versioned out
 export type DraftPool="classic"|"alltime"|"oldschool";
 export type DraftMode=DraftPool|"daily"|"weekly"|"challenge";
@@ -67,6 +69,11 @@ export function grade(roster:Player[]){
 // Draft-only version 15 calibration. Individual season impact now influences
 // team strength, alongside role-specific attributes and lineup chemistry.
 // Keep grade() unchanged for historical Dynasty action replay.
+export function draftGradeV2(roster:Player[]){
+ for(const p of roster)if(p.ratingVersion!==2||!Number.isFinite(p.ratingConfidence)||p.ratingConfidence!<0||p.ratingConfidence!>1)throw Error("V2 catalog required");
+ const result=lineupV16(roster as RatedPlayer[]);
+ return {...result,chemistry:Math.round(80+result.fit*3)};
+}
 export function draftGrade(roster:Player[]){
  const base=grade(roster);
  const impact=roster.reduce((sum,p)=>sum+playerRating(p),0)/roster.length;
