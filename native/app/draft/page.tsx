@@ -94,7 +94,7 @@ export default function Draft(){
   try{window.localStorage.setItem(progressionKey,JSON.stringify(next))}
   catch{setStorageStatus("Browser storage unavailable; rewards last for this session only.")}
  },[]);
- function completeQuiz(day:string,difficulty:Difficulty,score:number){updateProgress(p=>quizReward(p,day,difficulty,score))}
+ function completeQuiz(day:string,difficulty:Difficulty,score:number,units:number){updateProgress(p=>quizReward(p,day,difficulty,score,units))}
  const level=levelInfo(progress.xp),rank=rankInfo(progress.rp);
  const stats=career(history,today);
  const dailyStreak=streaks(history,today);

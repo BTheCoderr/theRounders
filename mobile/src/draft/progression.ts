@@ -45,7 +45,7 @@ export function levelInfo(xp:number){
 }
 export function missions(day:string){
  const target=45+(Number(day.replaceAll("-",""))%3||0)*5;
- return [{id:"daily",title:"Daily tip-off",description:"Complete today's daily draft",xp:60,coins:30},{id:"wins",title:"Win column",description:"Win "+target+" games in a classic draft",xp:80,coins:40},{id:"quiz",title:"Hoop scholar",description:"Get at least 3 of 4 in Hoop IQ",xp:60,coins:30}];
+ return [{id:"daily",title:"Daily tip-off",description:"Complete today's daily draft",xp:60,coins:30},{id:"wins",title:"Win column",description:"Win "+target+" games in a classic draft",xp:80,coins:40},{id:"quiz",title:"Hoop scholar",description:"Get at least 6 of 8 in Hoop IQ",xp:60,coins:30}];
 }
 function mission(p:Progress,day:string,id:string){
  const m=missions(day).find(m=>m.id===id);
@@ -80,13 +80,13 @@ export function draftReward(p:Progress,r:DraftRecord){
  if(r.mode==="classic"&&r.wins>=target)next=mission(next,r.day,"wins");
  return next;
 }
-export function quizReward(p:Progress,day:string,difficulty:string,correct:number){
- if(!["rookie","pro","legend"].includes(difficulty)||!int(correct,4)||!validDay(day))return p;
+export function quizReward(p:Progress,day:string,difficulty:string,correct:number,units:number){
+ if(!["rookie","pro","legend"].includes(difficulty)||!int(correct,8)||!int(units,12)||units<correct+Math.max(0,correct-4)||units>correct+Math.min(correct,4)||!validDay(day))return p;
  const id="quiz:"+day+":"+difficulty;
  if(p.events.includes(id))return p;
  const multiplier=difficulty==="legend"?3:difficulty==="pro"?2:1;
- let next=award(p,id,correct*15*multiplier,correct*5*multiplier);
- if(correct>=3)next=mission(next,day,"quiz");
+ let next=award(p,id,units*5*multiplier,Math.floor(units*5/3)*multiplier);
+ if(correct>=6)next=mission(next,day,"quiz");
  return next;
 }
 export function buyBooster(p:Progress):Progress{
