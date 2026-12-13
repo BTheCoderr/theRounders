@@ -55,7 +55,7 @@ export default function DynastyPage(){
    </div>
    <TrophyRoom career={game}/>
    <section className={styles.career}><div className={styles.panelHead}><h2>{complete?"Career complete":"Roster management"}</h2><span>{complete?"FINAL ROSTER":maxMoves-game.moves+" MOVES LEFT"}</span></div>
-    <div className={dStyles.cap}><span>Payroll <b>${total}M / ${cap}M</b></span><span>Cap room <b>${cap-total}M</b></span></div>
+    <p className={styles.hint}>Salary and age are simulated. A higher individual OVR does not guarantee a better lineup fit. The 2026–27 archive contains partial-season records.</p><div className={dStyles.cap}><span>Payroll <b>${total}M / ${cap}M</b></span><span>Cap room <b>${cap-total}M</b></span></div>
     <div className={dStyles.track} role="progressbar" aria-label="Salary cap used" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={total}><i style={{width:total/cap*100+"%"}}/></div>
     <div className={dStyles.roster}>{game.roster.map((c,i)=><div className={dStyles.rosterRow} key={c.playerId}><span className={dStyles.pos}>{positions[i]}</span><div><strong>{lineup[i].name}</strong><small>Age {c.age} · {c.tenure} completed seasons · {historicalLocation(lineup[i].team)}</small></div><b>{playerRating(lineup[i])} <small>OVR</small>{development(c).change!==0&&<small className={dStyles.development} data-up={development(c).change>0}>{development(c).change>0?"+":""}{development(c).change} this year</small>}</b><b>${c.salary}M</b></div>)}</div>
     {!complete&&<><h3>Free agent market</h3><p className={styles.hint}>{game.setup?`Scouting ${game.setup.era} · best affordable talent, marquee players and rotating value picks.`:"Replace a player in the same position."} Two moves per season. Outgoing contracts are released.</p>
