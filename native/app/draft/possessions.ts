@@ -6,6 +6,9 @@ const clamp=(n:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,n));
 const blank=():GameStats=>({points:0,fga:0,fgm:0,threeA:0,threeM:0,fta:0,ftm:0,oreb:0,dreb:0,turnovers:0,possessions:0});
 export type GameEnvironment={pace?:number;threeRate?:number;homeEdge?:number;initialPlan?:GamePlan};
 export function simulatePossessions(home:TeamSkills,away:TeamSkills,seed:number,plan:GamePlan="balanced",env:GameEnvironment={}){
+ // Historical pace can be unavailable or malformed. Never enter a zero-possession overtime loop.
+ env={...env,pace:Number.isFinite(env.pace)?clamp(env.pace!,60,140):98,threeRate:Number.isFinite(env.threeRate)?clamp(env.threeRate!,0,1):.32,homeEdge:Number.isFinite(env.homeEdge)?clamp(env.homeEdge!,-10,10):0};
+ for(const t of [home,away])for(const k of ["offense","defense","spacing","creation"] as const)if(!Number.isFinite(t[k]))throw new Error("Invalid historical team skill: "+k);
  let state=seed>>>0;
  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
  const a=blank(),b=blank();
@@ -33,10 +36,11 @@ export function simulatePossessions(home:TeamSkills,away:TeamSkills,seed:number,
   frames.push({quarter:q,home:{...a},away:{...b}});
  }
  let overtime=0;
- while(a.points===b.points){
+ while(a.points===b.points&&overtime<20){
   overtime++;
   for(let i=0;i<Math.max(5,Math.round((env.pace??98)*5/48));i++){possession(home,away,a,b,plan,1);possession(away,home,b,a,"balanced",1)}
   frames.push({quarter:4+overtime,home:{...a},away:{...b}});
  }
+ if(a.points===b.points)throw new Error("Game could not resolve overtime. Please retry with a new seed.");
  return {frames,home:a,away:b,overtime,winner:a.points===b.points?"tie":a.points>b.points?"home":"away"};
 }
