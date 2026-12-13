@@ -10,9 +10,9 @@ export type LegacyEra=typeof legacyEras[number];
 export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats;overall?:number};
 export const draftRulesVersion=14;
 export type DraftPool="classic"|"alltime"|"oldschool";
-export type DraftMode=DraftPool|"daily"|"challenge";
-export function draftPool(mode:DraftMode,opponent?:{pool?:DraftPool}|null):DraftPool{return mode==="challenge"?opponent?.pool??"alltime":mode==="daily"?"classic":mode}
-export function draftModeName(mode:DraftMode){return ({classic:"Classic",alltime:"All-Time",oldschool:"Old School",daily:"Daily",challenge:"Friend challenge"} as const)[mode]}
+export type DraftMode=DraftPool|"daily"|"weekly"|"challenge";
+export function draftPool(mode:DraftMode,opponent?:{pool?:DraftPool}|null):DraftPool{return mode==="challenge"?opponent?.pool??"alltime":mode==="daily"||mode==="weekly"?"classic":mode}
+export function draftModeName(mode:DraftMode){return ({classic:"Classic",alltime:"All-Time",oldschool:"Old School",daily:"Daily",weekly:"Weekly",challenge:"Friend challenge"} as const)[mode]}
 export function poolEras(pool:DraftPool){return pool==="classic"?eras.slice(3):pool==="oldschool"?eras.slice(0,3):eras}
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}

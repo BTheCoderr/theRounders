@@ -21,6 +21,7 @@ import {hallKey,dynastyHallKey,rankLineups,parseHall,parseDynastyHall,rankDynast
 import type {Dynasty} from "./dynasty";
 
 import {utcDay} from "./clock";
+import {weeklyChallenge,weeklyStatus,weeklyRewards} from "./weekly";
 import {dynastyKey,parseDynasty} from "./dynasty";
 import {launchModes,type LobbyTab} from "./launch";
 import {freshProgress,parseProgress,progressionKey,draftReward,quizReward,buyBooster,levelInfo,rankInfo,dynastyRewards,dynastyAchievements,type Progress} from "./progression";
@@ -127,7 +128,7 @@ export default function Draft(){
   if(!run&&paused&&!window.confirm("Replace your saved draft? Your completed records will remain."))return;
   setCopied("");
   const day=utcDay();setToday(day);
-  const seed=mode==="challenge"?target!.seed:mode==="daily"?Number(day.replaceAll("-","")):randomSeed();
+  const seed=mode==="challenge"?target!.seed:mode==="daily"?Number(day.replaceAll("-","")):mode==="weekly"?weeklyChallenge(day)!.seed:randomSeed();
   const next={seed,roster:[],rerollRound:null,day,mode,opponent:target,attempt:++attempts.current};persistDraft(next);setRun(next);
  }
  function openFriend(){
@@ -174,6 +175,7 @@ export default function Draft(){
      <button className={styles.quickMode+" "+styles.dailyTileNew} disabled={!ready} onClick={()=>start("daily")}><img className={styles.lobbyModeArtwork} alt="" src={dailyLobbyArt}/><div className={styles.lobbyArtFade}/><span className={styles.quickIcon} aria-hidden="true">▦</span><span className={styles.quickCopy}><strong>DAILY CHALLENGE</strong><small>New shared seed every day</small></span><span aria-hidden="true">→</span></button>
      <button className={styles.quickMode} onClick={()=>setTab("quiz")}><span className={styles.quickIcon} aria-hidden="true">?</span><span><strong>Hoop IQ</strong><small>Test your basketball knowledge</small></span><span aria-hidden="true">→</span></button>
     </section>
+    {weeklyStatus(today,progress.events)&&(()=>{const w=weeklyStatus(today,progress.events)!;return <section className={styles.weeklyCard}><div><small>WEEKLY CHALLENGE · {w.challenge.start}</small><h2>{w.challenge.goal.name}</h2><p>{w.challenge.goal.description} · Classic player pool</p><span>{w.credited?"Reward earned · practice available":weeklyRewards.rp+" RP · "+weeklyRewards.xp+" XP · "+weeklyRewards.coins+" coins"}</span></div><button className={styles.primary} disabled={!ready} onClick={()=>start("weekly")}>{w.credited?"Practice":"Play weekly"} <span>→</span></button></section>})()}
     <details className={styles.friendEntry+" "+styles.lobbyDisclosure}><summary><span>Play with friends</span><small>Join a challenge</small></summary><div><p>Finish a draft to share your challenge, or paste a link from a friend.</p></div><form onSubmit={e=>{e.preventDefault();openFriend()}}><label className={styles.srOnly} htmlFor="challenge-link">Challenge link or code</label><input id="challenge-link" value={friendCode} maxLength={2048} onChange={e=>{setFriendCode(e.target.value);setFriendError("")}} placeholder="Paste challenge link" autoComplete="off"/><button type="submit" className={styles.secondary} disabled={!friendCode.trim()}>Join</button></form>{friendError&&<p role="alert" className={styles.hint}>{friendError}</p>}</details>
     {(launchModes.football||launchModes.college)&&<section className={styles.quickModes}>{launchModes.football&&<Link className={styles.secondary} href="/draft/football">Football draft →</Link>}{launchModes.college&&<Link className={styles.secondary} href="/draft/college">College tournament →</Link>}</section>}
     <details className={styles.howTo}><summary>How to play</summary><p>Choose a player for each of the five positions. Each draw opens the full eligible team-and-era roster. Search, sort and choose a season and open position. You can reroll one draw per game. After your fifth pick, watch the season and playoffs unfold.</p></details>
