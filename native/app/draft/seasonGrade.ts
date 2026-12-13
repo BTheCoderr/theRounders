@@ -1,12 +1,14 @@
 import type {DraftRecord} from "./records.ts";
 type Outcome=Pick<DraftRecord,"wins"|"champion"|"overall"|"mode"|"pool"|"id">;
 export function seasonGrade(wins:number,champion:boolean){
- if(champion&&wins>=70)return {letter:"S+",label:"Historic season",target:null};
- if(champion||wins>=65)return {letter:"S",label:"Elite season",target:"Win a title with 70+ wins"};
- if(wins>=55)return {letter:"A",label:"Contender",target:"Reach 65 wins or win the title"};
- if(wins>=42)return {letter:"B",label:"Playoff team",target:"Reach 55 wins"};
- if(wins>=30)return {letter:"C",label:"Building blocks",target:"Reach 42 wins"};
- return {letter:"D",label:"Rebuild",target:"Reach 30 wins"};
+ const record=wins+"–"+(82-wins);
+ if(champion&&wins>=70)return {letter:"S+",label:"Historic season",target:"Won the championship with a "+record+" regular-season record."};
+ if(champion)return {letter:"S",label:"League champions",target:"Won the league championship with "+wins+" regular-season wins."};
+ if(wins>=65)return {letter:"S",label:"Elite regular season",target:"Finished "+record+" without a championship."};
+ if(wins>=55)return {letter:"A",label:"Contender",target:"Finished the regular season "+record+"."};
+ if(wins>=42)return {letter:"B",label:"Winning season",target:"Finished the regular season "+record+"."};
+ if(wins>=30)return {letter:"C",label:"Building blocks",target:"Finished the regular season "+record+"."};
+ return {letter:"D",label:"Rebuild",target:"Finished the regular season "+record+"."};
 }
 export function personalRecords(current:Outcome,history:readonly DraftRecord[]){
  // History is newest-first. Compare against earlier completed runs, never later ones.
