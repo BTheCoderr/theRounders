@@ -9,7 +9,7 @@ export default function ProgressionPanel({progress,day,onQuiz,onBuy,view}:{progr
  const [choice,setChoice]=useState<number|null>(null);
  const [halftime,setHalftime]=useState(false);
  const [clock,setClock]=useState(0);
- const deadline=useRef<number|null>(null),locked=useRef(false);
+ const deadline=useRef<number|null>(null),locked=useRef(false),advanced=useRef(false);
  const [timed,setTimed]=useState(true);
  const info=levelInfo(progress.xp),rank=rankInfo(progress.rp);
  const recent=useRef<Partial<Record<Difficulty,string[]>>>({});
@@ -26,11 +26,12 @@ export default function ProgressionPanel({progress,day,onQuiz,onBuy,view}:{progr
  const index=attempt?.answers.length??0;
  const complete=!!attempt&&index===questions.length;
  const q=questions[index];
+ useEffect(()=>{advanced.current=false},[attempt?.questions,index,halftime]);
  const stats=attempt?quizBroadcast(questions,attempt.answers,attempt.difficulty):null;
  const reveal=attempt&&choice!==null?quizBroadcast(questions,[...attempt.answers,choice],attempt.difficulty):null;
  function answer(i:number){
   if(!attempt||!q||halftime||locked.current)return;
-  locked.current=true;setChoice(lockQuizAnswer(i,deadline.current,Date.now()));
+  locked.current=true;const now=Date.now();setClock(deadline.current===null?quizSeconds[attempt.difficulty]:quizTimeLeft(deadline.current,now));setChoice(lockQuizAnswer(i,deadline.current,now));
  }
  useEffect(()=>{
   if(!attempt?.timed||complete||halftime||choice!==null||deadline.current===null)return;
@@ -39,7 +40,8 @@ export default function ProgressionPanel({progress,day,onQuiz,onBuy,view}:{progr
  },[attempt,complete,halftime,choice]);
  function exit(){locked.current=true;deadline.current=null;setAttempt(null);setChoice(null);setHalftime(false)}
  function next(){
-  if(!attempt||choice===null||complete)return;
+  if(!attempt||choice===null||complete||advanced.current)return;
+  advanced.current=true;
   const answers=[...attempt.answers,choice];
   setAttempt({...attempt,answers});setChoice(null);
   if(answers.length===questions.length){
@@ -58,7 +60,7 @@ export default function ProgressionPanel({progress,day,onQuiz,onBuy,view}:{progr
   <div className={styles.booster}><div><strong>Double XP booster</strong><p className={styles.hint}>Doubles XP on your next eligible completed classic lineup. No effect on draft choices, wins or competitive scores.</p></div><button className={styles.secondary} disabled={progress.boost||progress.coins<boosterCost} onClick={onBuy}>{progress.boost?"Armed":boosterCost+" coins"}</button></div>
   </>}
   {view==="quiz"&&<div className={styles.quizBox}><div className={styles.panelHead}><h2>Hoop IQ</h2><span>8 QUESTIONS · 4 QUARTERS</span></div>
-  {!attempt?<><div className={styles.quizShowIntro}><p className={styles.kicker}>THE BASKETBALL KNOWLEDGE ARENA</p><h3>Beat the clock.</h3><p>Four quarters. Double points after halftime. Build a hot streak and finish with a clutch bonus.</p></div><p className={styles.hint}>{questionCount.toLocaleString()} questions across basketball history, stats and court IQ.</p><div className={styles.quizPlayMode}><button className={styles.secondary} aria-pressed={timed} onClick={()=>setTimed(true)}>Shot clock · Rewards</button><button className={styles.secondary} aria-pressed={!timed} onClick={()=>setTimed(false)}>Untimed practice</button></div><div className={styles.quizModes}>{difficulties.map(d=><button key={d} className={styles.secondary} disabled={!day} onClick={()=>start(d)}>{d}<small>{questionsPerDifficulty[d].toLocaleString()} questions</small><small>{quizBasePoints[d]} pts · {timed?quizSeconds[d]+"s":"No clock"}</small><small>{!timed||progress.events.includes("quiz:"+day+":"+d)?"Practice":"Earn rewards"}</small></button>)}</div></>:complete&&stats?<><div className={styles.quizShowIntro}><p className={styles.kicker}>FINAL SCORE · {attempt.difficulty.toUpperCase()}</p><h3>{stats.points.toLocaleString()} PTS</h3><p>{stats.correct}/{quizLength} correct · Best streak {stats.bestStreak} · {stats.timeouts} timeouts</p></div><div className={styles.quizQuarterGrid}>{stats.quarters.map((pts,i)=><div key={i}><small>Q{i+1}</small><strong>{pts.toLocaleString()}</strong></div>)}</div><p className={styles.hint}>Bonus points: {stats.bonus}. {attempt.timed?"XP and coins apply once per difficulty per UTC day.":"Untimed practice does not award XP or coins."}</p><button className={styles.primary} onClick={()=>start(attempt.difficulty)}>Play again</button><button className={styles.secondary} onClick={exit}>Choose another quiz</button></>:halftime&&stats?<><div className={styles.quizShowIntro}><p className={styles.kicker}>HALFTIME</p><h3>{stats.points.toLocaleString()} PTS</h3><p>{stats.correct}/4 correct · The second half is worth double.</p></div><button className={styles.primary} onClick={()=>{setHalftime(false);beginClock(attempt.difficulty,attempt.timed)}}>Start third quarter</button><button className={styles.back} onClick={exit}>Exit quiz</button></>:q&&stats&&<>
+  {!attempt?<><div className={styles.quizShowIntro}><p className={styles.kicker}>THE BASKETBALL KNOWLEDGE ARENA</p><h3>Beat the clock.</h3><p>Four quarters. Double points after halftime. Build a hot streak and finish with a clutch bonus.</p></div><p className={styles.hint}>{questionCount.toLocaleString()} questions across basketball history, stats and court IQ. The clock keeps running when you leave the quiz tab.</p><div className={styles.quizPlayMode}><button className={styles.secondary} aria-pressed={timed} onClick={()=>setTimed(true)}>Shot clock · Rewards</button><button className={styles.secondary} aria-pressed={!timed} onClick={()=>setTimed(false)}>Untimed practice</button></div><div className={styles.quizModes}>{difficulties.map(d=><button key={d} className={styles.secondary} disabled={!day} onClick={()=>start(d)}>{d}<small>{questionsPerDifficulty[d].toLocaleString()} questions</small><small>{quizBasePoints[d]} pts · {timed?quizSeconds[d]+"s":"No clock"}</small><small>{!timed||progress.events.includes("quiz:"+day+":"+d)?"Practice":"Earn rewards"}</small></button>)}</div></>:complete&&stats?<><div className={styles.quizShowIntro}><p className={styles.kicker}>FINAL SCORE · {attempt.difficulty.toUpperCase()}</p><h3>{stats.points.toLocaleString()} PTS</h3><p>{stats.correct}/{quizLength} correct · Best streak {stats.bestStreak} · {stats.timeouts} timeouts</p></div><div className={styles.quizQuarterGrid}>{stats.quarters.map((pts,i)=><div key={i}><small>Q{i+1}</small><strong>{pts.toLocaleString()}</strong></div>)}</div><p className={styles.hint}>Bonus points: {stats.bonus}. {attempt.timed?"XP and coins apply once per difficulty per UTC day.":"Untimed practice does not award XP or coins."}</p><button className={styles.primary} onClick={()=>start(attempt.difficulty)}>Play again</button><button className={styles.secondary} onClick={exit}>Choose another quiz</button></>:halftime&&stats?<><div className={styles.quizShowIntro}><p className={styles.kicker}>HALFTIME</p><h3>{stats.points.toLocaleString()} PTS</h3><p>{stats.correct}/4 correct · The second half is worth double.</p></div><button className={styles.primary} onClick={()=>{setHalftime(false);beginClock(attempt.difficulty,attempt.timed)}}>Start third quarter</button><button className={styles.back} onClick={exit}>Exit quiz</button></>:q&&stats&&<>
   <div className={styles.quizScoreboard}><div><small>Q{Math.floor(index/2)+1} · {index+1}/8</small><strong>{(reveal??stats).points.toLocaleString()} PTS</strong></div><div><small>{attempt.timed?"SHOT CLOCK":"PRACTICE"}</small><strong data-low={attempt.timed&&clock<=5}>{attempt.timed?choice===-1?"00":String(clock).padStart(2,"0"):"∞"}</strong></div></div>
   {attempt.timed&&<div className={styles.quizClockTrack} role="progressbar" aria-label="Shot clock seconds remaining" aria-valuemin={0} aria-valuemax={quizSeconds[attempt.difficulty]} aria-valuenow={clock}><i data-low={clock<=5} style={{width:clock/quizSeconds[attempt.difficulty]*100+"%"}}/></div>}
   <div className={styles.quizQuarterGrid}>{[0,1,2,3].map(i=><div key={i} data-current={i===Math.floor(index/2)}><small>Q{i+1}</small><strong>{stats.quarters[i].toLocaleString()}</strong></div>)}</div>

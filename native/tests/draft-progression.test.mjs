@@ -75,3 +75,17 @@ test("shot clock, timeouts, streaks, halftime and clutch points are deterministi
  assert.equal(quizBroadcast(q,[-2],"rookie"),null);
  assert.equal(quizBroadcast(q,perfect.slice(0,4),"rookie").quarters[2],0);
 });
+
+test("invalid and sparse answers cannot score; rookie mixes basic questions and modern seasons",()=>{
+ const q=quizFor(r.day,"rookie",71);
+ assert.equal(quizUnits(q,Array(3)),null);
+ assert.equal(scoreQuiz(q,Array(8)),null);
+ assert.equal(lockQuizAnswer(4,null,0),-1);
+ assert.equal(lockQuizAnswer(NaN,null,0),-1);
+ for(let i=0;i<100;i++){
+  const qs=quizFor(r.day,"rookie",i);
+  const archived=qs.filter(x=>x.explanation.includes("historical player-season dataset"));
+  assert.equal(archived.length,4);
+  assert.ok(archived.every(x=>/\b(?:198\d|199\d|20[012]\d)–\d{2}\b/.test(x.prompt)));
+ }
+});
