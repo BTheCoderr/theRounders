@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {freshProgress,parseProgress,draftReward,quizReward,buyBooster,levelInfo,missions,dynastyRewards,dynastyAchievements,dynastySeasonReward} from "../app/draft/progression.ts";
-import {quizFor,scoreQuiz,difficulties,questionCount,questionsPerDifficulty} from "../app/draft/quiz.ts";
+import {quizFor,scoreQuiz,difficulties,questionCount,questionsPerDifficulty,quizLength,quizUnits,quizBasePoints} from "../app/draft/quiz.ts";
 const r={id:"first",mode:"classic",day:"2026-12-12",wins:60,overall:89,champion:true,players:["a","b","c","d","e"]};
 test("draft rewards and mission rewards are idempotent, booster only affects classic XP",()=>{
  const first=draftReward(freshProgress(),r);
@@ -17,27 +17,37 @@ test("draft rewards and mission rewards are idempotent, booster only affects cla
 });
 test("quiz is deterministic, choices are valid, daily rewards cannot be farmed",()=>{
  for(const d of difficulties){
-  const q=quizFor(r.day,d);assert.equal(q.length,4);assert.deepEqual(q,quizFor(r.day,d));
+  const q=quizFor(r.day,d);assert.equal(q.length,quizLength);assert.deepEqual(q,quizFor(r.day,d));
   assert.ok(q.every(x=>x.choices.length===4&&new Set(x.choices).size===4));
-  assert.equal(scoreQuiz(q,q.map(x=>x.answer)),4);assert.equal(scoreQuiz(q,[-1,0,0,0]),null);
-  const p=quizReward(freshProgress(),r.day,d,4);assert.ok(p.xp>0);assert.equal(quizReward(p,r.day,d,4),p);
+  assert.equal(scoreQuiz(q,q.map(x=>x.answer)),8);assert.equal(quizUnits(q,q.map(x=>x.answer)),12);assert.equal(scoreQuiz(q,[-1,0,0,0]),null);
+  const p=quizReward(freshProgress(),r.day,d,8,12);assert.ok(p.xp>0);assert.equal(quizReward(p,r.day,d,8,12),p);
   assert.ok(p.events.includes("mission:"+r.day+":quiz"));
  }
  assert.equal(missions(r.day).length,3);
 });
 
 import {createDynasty,playYear,parseDynasty,serializeDynasty} from "../app/draft/dynasty.ts";
-test("expanded bank covers all 102 unique questions with valid answers",()=>{
- assert.equal(questionCount,102);const all=new Set();
+test("large historical bank, randomized replay, distinct answers and weighted quarters",()=>{
+ assert.ok(questionCount>=1000);assert.equal(questionCount,difficulties.reduce((n,d)=>n+questionsPerDifficulty[d],0));
  for(const d of difficulties){
-  assert.equal(questionsPerDifficulty[d],34);const seen=new Set();
-  for(let i=0;i<365;i++){
-   const day=new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);
-   for(const q of quizFor(day,d)){seen.add(q.prompt);assert.equal(new Set(q.choices).size,4);assert.ok(q.answer>=0&&q.answer<4);assert.ok(q.explanation.length>0)}
+  assert.ok(questionsPerDifficulty[d]>=250);
+  const seen=new Set();
+  for(let nonce=0;nonce<200;nonce++){
+   const q=quizFor(r.day,d,nonce);
+   assert.equal(q.length,8);assert.equal(new Set(q.map(x=>x.prompt)).size,8);
+   for(const item of q){seen.add(item.prompt);assert.equal(new Set(item.choices).size,4);assert.ok(item.answer>=0&&item.answer<4);assert.ok(item.explanation.length>0)}
+   assert.deepEqual(q.map(x=>x.weight),[1,1,1,1,2,2,2,2]);
   }
-  assert.equal(seen.size,34);for(const prompt of seen)all.add(prompt);
+  assert.ok(seen.size>=100);
+  const first=quizFor(r.day,d,12),second=quizFor(r.day,d,13,first.map(x=>x.prompt));
+  assert.ok(second.every(q=>!first.some(x=>x.prompt===q.prompt)));
+  assert.notDeepEqual(first,second);
+  assert.equal(quizUnits(first,first.map(x=>x.answer))*quizBasePoints[d],12*quizBasePoints[d]);
+  const p=freshProgress();
+  assert.equal(quizReward(p,r.day,d,8,8),p);
+  assert.equal(quizReward(p,r.day,d,1,3),p);
+  assert.ok(quizReward(p,r.day,d,6,10).events.includes("mission:"+r.day+":quiz"));
  }
- assert.equal(all.size,102);
 });
 test("dynasty rewards are shared, cumulative and replay safe",()=>{
  let d=createDynasty(83);const armed=buyBooster({...freshProgress(),coins:100});let p=armed;
