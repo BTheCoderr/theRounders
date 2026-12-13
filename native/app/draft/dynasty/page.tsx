@@ -9,6 +9,8 @@ import {positions,eras,randomSeed,playerRating,grade,type Position} from "../eng
 import {createHistoricalDynasty,dynastySetups,dynastyCap,playYear,sign,scoutMarket,payroll,legacy,careerLeaders,strategies,strategyInfo,strategyFit,type Strategy,activePlayer,seasons,maxMoves,dynastyKey,parseDynasty,serializeDynasty,type Dynasty} from "../dynasty";
 import styles from "../draft.module.css";
 import dStyles from "./dynasty.module.css";
+import TrophyRoom from "./TrophyRoom";
+import {development} from "../careerMilestones";
 function archiveCareer(d:Dynasty){if(d.history.length===10){const old=parseDynastyHall(window.localStorage.getItem(dynastyHallKey));window.localStorage.setItem(dynastyHallKey,serializeDynastyHall([...old,d]))}}
 function syncRewards(d:Dynasty){const old=parseProgress(window.localStorage.getItem(progressionKey));const next=dynastyRewards(old,d);if(next!==old)window.localStorage.setItem(progressionKey,JSON.stringify(next));return next}
 export default function DynastyPage(){
@@ -51,10 +53,11 @@ export default function DynastyPage(){
    <div className={dStyles.summary}>
     <div><small>SEASON</small><strong>{complete?"10 / 10":game.year+" / 10"}</strong></div><div><small>TITLES</small><strong>{stats?.titles}</strong></div><div><small>LEGACY</small><strong>{stats?.score}</strong></div><div><small>TEAM OVR</small><strong>{rating}</strong></div>
    </div>
+   <TrophyRoom career={game}/>
    <section className={styles.career}><div className={styles.panelHead}><h2>{complete?"Career complete":"Roster management"}</h2><span>{complete?"FINAL ROSTER":maxMoves-game.moves+" MOVES LEFT"}</span></div>
     <div className={dStyles.cap}><span>Payroll <b>${total}M / ${cap}M</b></span><span>Cap room <b>${cap-total}M</b></span></div>
     <div className={dStyles.track} role="progressbar" aria-label="Salary cap used" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={total}><i style={{width:total/cap*100+"%"}}/></div>
-    <div className={dStyles.roster}>{game.roster.map((c,i)=><div className={dStyles.rosterRow} key={c.playerId}><span className={dStyles.pos}>{positions[i]}</span><div><strong>{lineup[i].name}</strong><small>Age {c.age} · {c.tenure} completed seasons · {historicalLocation(lineup[i].team)}</small></div><b>{playerRating(lineup[i])} <small>OVR</small></b><b>${c.salary}M</b></div>)}</div>
+    <div className={dStyles.roster}>{game.roster.map((c,i)=><div className={dStyles.rosterRow} key={c.playerId}><span className={dStyles.pos}>{positions[i]}</span><div><strong>{lineup[i].name}</strong><small>Age {c.age} · {c.tenure} completed seasons · {historicalLocation(lineup[i].team)}</small></div><b>{playerRating(lineup[i])} <small>OVR</small>{development(c).change!==0&&<small className={dStyles.development} data-up={development(c).change>0}>{development(c).change>0?"+":""}{development(c).change} this year</small>}</b><b>${c.salary}M</b></div>)}</div>
     {!complete&&<><h3>Free agent market</h3><p className={styles.hint}>{game.setup?`Scouting ${game.setup.era} · best affordable talent, marquee players and rotating value picks.`:"Replace a player in the same position."} Two moves per season. Outgoing contracts are released.</p>
      <div className={dStyles.positionTabs} aria-label="Free agent position">{positions.map(p=><button key={p} type="button" aria-pressed={position===p} className={position===p?dStyles.selected:""} onClick={()=>setPosition(p)}>{p}</button>)}</div>
      {scouting&&<><div className={dStyles.marketBudget}><div><small>CURRENT {position}</small><strong>{scouting.current.name} · {playerRating(scouting.current)} OVR</strong></div><div><small>AVAILABLE FOR REPLACEMENT</small><strong>${scouting.budget}M</strong></div></div>
