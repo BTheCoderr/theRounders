@@ -1,5 +1,5 @@
 import {draftRulesVersion,offer,simulate,type Player,type DraftPool} from "./engine.ts";
-export type Challenge={seed:number;reroll:number|null;roster:Player[];pool?:DraftPool};
+export type Challenge={seed:number;reroll:number|null;roster:Player[];pool?:DraftPool;rivalName?:string};
 export function encodeChallenge(seed:number,reroll:number|null,roster:Player[],pool:DraftPool="alltime"){
  return [draftRulesVersion,seed,reroll??-1,...roster.map(p=>p.id),pool].join(".");
 }

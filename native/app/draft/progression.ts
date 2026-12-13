@@ -1,3 +1,4 @@
+import {parseRivalries,type RivalryMatch} from "./rivalries.ts";
 import {creditRings} from "./careerMuseum.ts";
 import {parseFranchise,type FranchiseIdentity} from "./franchiseIdentity.ts";
 import {creditDraftFinishes,equippedFinish,type FinishId} from "./cosmetics.ts";
@@ -8,7 +9,7 @@ import type {DraftRecord} from "./records.ts";
 export const progressionKey="rounders.draft.progression.v1";
 export const boosterCost=100;
 const maxEvents=20000;
-export type Progress={rp:number;xp:number;coins:number;boost:boolean;events:string[];finish?:FinishId;franchise?:FranchiseIdentity};
+export type Progress={rp:number;xp:number;coins:number;boost:boolean;events:string[];finish?:FinishId;franchise?:FranchiseIdentity;rivalries?:RivalryMatch[]};
 export function freshProgress():Progress{return {rp:0,xp:0,coins:0,boost:false,events:[]}}
 const int=(x:unknown,max=100000000)=>typeof x==="number"&&Number.isSafeInteger(x)&&x>=0&&x<=max;
 export function parseProgress(raw:string|null):Progress{
@@ -16,7 +17,7 @@ export function parseProgress(raw:string|null):Progress{
   const p=JSON.parse(raw??"null");
   if(!p||!int(p.xp)||!int(p.coins)||typeof p.boost!=="boolean"||!Array.isArray(p.events)||p.events.length>maxEvents||!p.events.every((e:unknown)=>typeof e==="string"&&e.length<=512))return freshProgress();
   const next:Progress={rp:int(p.rp)?p.rp:0,xp:p.xp,coins:p.coins,boost:p.boost,events:[...new Set<string>(p.events)]};
-  const finish=equippedFinish({...next,finish:p.finish});if(finish.id!=="original")next.finish=finish.id;const franchise=parseFranchise(p.franchise);if(franchise)next.franchise=franchise;return next;
+  const finish=equippedFinish({...next,finish:p.finish});if(finish.id!=="original")next.finish=finish.id;const franchise=parseFranchise(p.franchise);if(franchise)next.franchise=franchise;const rivalries=parseRivalries(p.rivalries);if(rivalries.length)next.rivalries=rivalries;return next;
  }catch{return freshProgress()}
 }
 function award(p:Progress,id:string,xp:number,coins:number,rp=0):Progress{
