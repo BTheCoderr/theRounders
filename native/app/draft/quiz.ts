@@ -126,6 +126,7 @@ function archiveQuestions():Record<Difficulty,Row[]>{
     const candidates=offsets.map(offset=>unique[unique.indexOf(target)+offset]).filter(x=>x&&x.value<target.value);
     if(candidates.length<3)continue;
     const other=candidates.slice(0,3);
+    if(variant===1&&ranked.some(x=>x.p.name!==target.p.name&&x.p.teamName===target.p.teamName&&x.value===target.value))continue;
     const label=(r:typeof target)=>r.p.name;
     const prompt=variant===0?"In the "+year+" season, which listed "+(difficulty==="legend"?"player had the highest combined ":"player averaged the most ")+metric.label+" per game?":
      "Which player averaged "+target.value.toFixed(1)+" "+(difficulty==="legend"?"combined ":"")+metric.label+" per game for "+target.p.teamName+" in "+year+"?";
@@ -147,14 +148,18 @@ export function quizFor(day:string,difficulty:Difficulty,nonce=0,exclude:readonl
  const seed=(Number(day.replaceAll("-",""))+difficulties.indexOf(difficulty)*193+Math.imul(nonce,0x9e3779b1))>>>0;
  const recent=new Set(exclude);
  const pick=(rows:Row[],n:number,salt:number)=>{const shuffled=shuffle(rows,seed+salt);const fresh=shuffled.filter(r=>!recent.has(r[0]));return [...fresh,...shuffled.filter(r=>recent.has(r[0]))].slice(0,n)};
- const selected=[...pick(authored[difficulty],2,17),...pick(archiveBank[difficulty],6,97)];
+ // Rookie emphasizes accessible rules and famous history; Legend emphasizes archive comparisons.
+ const authoredCount=difficulty==="rookie"?4:difficulty==="pro"?3:2;
+ const archiveRows=archiveBank[difficulty];
+ const recentEra=difficulty==="rookie"?archiveRows.filter(r=>/\b(?:198\d|199\d|20[012]\d)–\d{2}\b/.test(r[0])):archiveRows;
+ const selected=[...pick(authored[difficulty],authoredCount,17),...pick(recentEra,quizLength-authoredCount,97)];
  if(selected.length<quizLength){const used=new Set(selected.map(r=>r[0]));selected.push(...pick(authored[difficulty].filter(r=>!used.has(r[0])),quizLength-selected.length,211))}
  return shuffle(selected,seed+31).map(([prompt,correct,a,b,c,explanation],i)=>{
   const choices=shuffle([correct,a,b,c],seed+i*7919);
   return {prompt,choices,answer:choices.indexOf(correct),explanation,weight:i<quizLength/2?1:2};
  });
 }
-const validAnswers=(questions:Question[],answers:number[])=>answers.length<=questions.length&&answers.every((a,i)=>Number.isInteger(a)&&a>=-1&&a<questions[i].choices.length);
+const validAnswers=(questions:Question[],answers:number[])=>answers.length<=questions.length&&Array.from(answers).every((a,i)=>Number.isInteger(a)&&a>=-1&&a<questions[i].choices.length);
 export function scoreQuiz(questions:Question[],answers:number[]){
  if(answers.length!==questions.length||!validAnswers(questions,answers))return null;
  return questions.reduce((n,q,i)=>n+Number(q.answer===answers[i]),0);
@@ -168,7 +173,7 @@ export function quizUnits(questions:Question[],answers:number[]){
 export const quizSeconds:Record<Difficulty,number>={rookie:24,pro:18,legend:12};
 export function quizTimeLeft(deadline:number,now:number){return Math.max(0,Math.ceil((deadline-now)/1000))}
 export function lockQuizAnswer(choice:number,deadline:number|null,now:number){
- return deadline!==null&&now>=deadline?-1:choice;
+ return !Number.isInteger(choice)||choice<0||choice>3||(deadline!==null&&now>=deadline)?-1:choice;
 }
 export function quizBroadcast(questions:Question[],answers:number[],difficulty:Difficulty){
  if(!validAnswers(questions,answers))return null;
