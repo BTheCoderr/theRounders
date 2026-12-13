@@ -159,7 +159,7 @@ export function simulate(roster:Player[],seed:number,rerollRound:number|null=nul
 
 export const playoffRounds=["First round","Conference semifinals","Conference finals","Finals"] as const;
 export type Series={round:typeof playoffRounds[number];wins:number;losses:number;games:boolean[]};
-export function playoffs(regularWins:number,overall:number,seed:number,skills?:Parameters<typeof historicalMatch>[0],environment?:ReturnType<typeof seasonEnvironment>,excludedTeam?:string){
+export function playoffs(regularWins:number,overall:number,seed:number,skills?:Parameters<typeof historicalMatch>[0],environment?:ReturnType<typeof seasonEnvironment>,excludedTeam?:string,seededPlan?:GamePlan){
  const series:Series[]=[];
  if(regularWins<42)return {qualified:false,champion:false,series};
  const random=rng(seed^0xB451C0DE);
@@ -170,8 +170,12 @@ export function playoffs(regularWins:number,overall:number,seed:number,skills?:P
   const opponent=strengths[i]+random()*4-2;
   const available=ranked.filter(p=>!used.has(p.team));
   const candidates=available.length?available:ranked;
-  const start=Math.floor(candidates.length*[.45,.60,.75,.88][i]);
-  const historicalOpponent=candidates.length?candidates[start+Math.floor(random()*(candidates.length-start))]:undefined;
+  // New dynasty rules use a record-sensitive first-round draw, then stronger opponents.
+  // Old careers retain their original opponent selection and RNG stream.
+  const band=seededPlan!==undefined?(i===0?(regularWins>=60?[.30,.60]:regularWins>=52?[.45,.75]:[.70,1]):i===1?[.60,.85]:i===2?[.75,.95]:[.88,1]):[[.45,1],[.60,1],[.75,1],[.88,1]][i];
+  const start=Math.min(Math.max(0,candidates.length-1),Math.floor(candidates.length*band[0]));
+  const end=Math.min(candidates.length,Math.max(start+1,Math.ceil(candidates.length*band[1])));
+  const historicalOpponent=candidates.length?candidates[start+Math.floor(random()*(end-start))]:undefined;
   if(historicalOpponent)used.add(historicalOpponent.team);
   const games:boolean[]=[];
   let wins=0,losses=0;
@@ -179,7 +183,7 @@ export function playoffs(regularWins:number,overall:number,seed:number,skills?:P
    const home=[0,1,4,6].includes(games.length);
    const advantage=(regularWins>=52?1:-1)*(home?2:-2);
    const probability=1/(1+Math.exp(-(overall-opponent+advantage)/7));
-   const won=skills&&environment?historicalMatch(skills,environment,(seed^Math.imul(i+1,0x9e3779b1)^Math.imul(games.length+1,0x85ebca6b))>>>0,regularWins>=52?home:!home,"balanced",excludedTeam,false,historicalOpponent).game.winner==="home":random()<probability;
+   const won=skills&&environment?historicalMatch(skills,environment,(seed^Math.imul(i+1,0x9e3779b1)^Math.imul(games.length+1,0x85ebca6b))>>>0,regularWins>=52?home:!home,seededPlan??"balanced",excludedTeam,false,historicalOpponent).game.winner==="home":random()<probability;
    games.push(won);if(won)wins++;else losses++;
   }
   series.push({round:playoffRounds[i],wins,losses,games});
