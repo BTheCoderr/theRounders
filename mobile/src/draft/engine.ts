@@ -55,9 +55,9 @@ export function draftRound(seed:number,round:number,rerolled=false,previous:read
  const choices=[...teamPool].sort((a,b)=>playerRating(b)-playerRating(a)||(b.stats?.points??0)-(a.stats?.points??0)||a.id.localeCompare(b.id));
  return {era,franchise,choices};
 }
-export function offer(seed:number,round:number,rerolled=false,previous:readonly Player[]=[],pool:DraftPool="alltime"){return draftRound(seed,round,rerolled,previous,pool)?.choices??[]}
-export function franchiseMatches(roster:Player[],seed:number,rerollRound:number|null,pool:DraftPool="alltime"){
- return roster.filter((p,i)=>p.team===draftRound(seed,i,rerollRound===i,roster.slice(0,i),pool)?.franchise).length;
+export function offer(seed:number,round:number,rerolled=false,previous:readonly Player[]=[],pool:DraftPool="alltime",rulesVersion:number=draftRulesVersion){return draftRound(seed,round,rerolled,previous,pool,rulesVersion)?.choices??[]}
+export function franchiseMatches(roster:Player[],seed:number,rerollRound:number|null,pool:DraftPool="alltime",rulesVersion:number=draftRulesVersion){
+ return roster.filter((p,i)=>p.team===draftRound(seed,i,rerollRound===i,roster.slice(0,i),pool,rulesVersion)?.franchise).length;
 }
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 export function grade(roster:Player[]){
@@ -121,8 +121,8 @@ function allocate(total:number,weights:number[]){
  const remainder=total-out.reduce((a,b)=>a+b,0);for(let i=0;i<remainder;i++)out[order[i].i]++
  return out;
 }
-export function simulate(roster:Player[],seed:number,rerollRound:number|null=null,pool:DraftPool="alltime"){
- const ratings=draftGrade(roster),matches=franchiseMatches(roster,seed,rerollRound,pool);
+export function simulate(roster:Player[],seed:number,rerollRound:number|null=null,pool:DraftPool="alltime",rulesVersion:number=draftRulesVersion){
+ const ratings=draftGrade(roster),matches=franchiseMatches(roster,seed,rerollRound,pool,rulesVersion);
  const environment=seasonEnvironment(roster);
  let streak=0;
  const games=Array.from({length:82},(_,i)=>{
