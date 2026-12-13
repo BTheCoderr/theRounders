@@ -58,6 +58,8 @@ export function dailyRankEligible(p:Progress,day:string,recordId:string){
  return missionIndex<0||(recordIndex>=0&&recordIndex<missionIndex);
 }
 export function draftReward(p:Progress,r:DraftRecord){
+ const weekly=r.mode==="weekly"?weeklyStatus(r.day,p.events,r):null;
+ if(r.mode==="weekly"&&(!weekly||r.id.split(":")[2]!==String(weekly.challenge.seed)||r.pool!=="classic"))return p;
  p=creditRings(creditDraftFinishes(p,[r]),[r]);
  const id="draft:"+r.id;
  if(p.events.includes(id)||p.events.length>=maxEvents)return p;

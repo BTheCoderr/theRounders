@@ -9,6 +9,9 @@ on:
   push:
     branches:
       - feature/rounders-draft-mvp
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
