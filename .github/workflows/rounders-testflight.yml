@@ -22,8 +22,8 @@ concurrency:
 
 jobs:
   signed-ios:
-    name: Signed iOS build
-    if: ${{ inputs.free_build_confirmed && github.ref == 'refs/heads/feature/rounders-draft-mvp' }}
+    name: Legacy combined-app signing disabled for Draft
+    if: ${{ false }} # Draft needs a separate registered app and documented historical data rights.
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:

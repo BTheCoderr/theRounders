@@ -46,7 +46,7 @@ function Reveal({children,reduceMotion,delay=0}:{children:React.ReactNode;reduce
  useEffect(()=>{if(reduceMotion){progress.setValue(1);return}progress.setValue(0);const animation=Animated.timing(progress,{toValue:1,duration:280,delay,useNativeDriver:true});animation.start();return()=>animation.stop()},[progress,reduceMotion,delay]);
  return <Animated.View style={{opacity:progress,transform:[{translateY:progress.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}}>{children}</Animated.View>
 }
-export default function DraftRoom(){
+export default function DraftRoom({standalone=false}:{standalone?:boolean}={}){
  const router=useRouter();
  const [save,setSave]=useState<Save>(emptySave),ref=useRef<Save>(emptySave()),writes=useRef<Promise<void>>(Promise.resolve());
  const [ready,setReady]=useState(false),[status,setStatus]=useState(""),[tab,setTab]=useState<Tab>("play"),[day,setDay]=useState(utcDay());
@@ -121,7 +121,7 @@ export default function DraftRoom(){
  useEffect(()=>{const previous=vibrationFrame.current;vibrationFrame.current=played;if(!vibrate||tab!=='result'||!result||played<=previous)return;if(played===82&&result.postseason.champion)Vibration.vibrate(100);else if(played-previous===1&&speed!==3&&result.games[played-1]?.close)Vibration.vibrate(35)},[played,tab,vibrate,result,speed]);
  useEffect(()=>{const previous=audioFrame.current;audioFrame.current=played;if(tab!=="result"||!result||played<=previous)return;if(played===82&&result.postseason.champion){audio.cue("champion");return}if(played-previous!==1||speed===3)return;const g=result.games[played-1];if(g)audio.cue(g.close?"close":g.won?"win":"loss")},[played,tab,result,speed,audio]);
  const scout=result&&run?scoutReport(result,run.seed):null;
- return <SafeAreaView style={s.screen} edges={["top","bottom"]}><View style={s.gameHeader}><Pressable accessibilityRole="button" accessibilityLabel="Return to analytics" onPress={()=>router.navigate("/")} style={s.headerButton}><Ionicons name="arrow-back" size={23} color={palette.ink}/></Pressable><GameBrand/><Pressable accessibilityRole="button" accessibilityLabel="View profile" onPress={()=>setTab("profile")} style={s.headerButton}><Ionicons name="person-circle-outline" size={25} color={palette.gold}/></Pressable></View><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+ return <SafeAreaView style={s.screen} edges={["top","bottom"]}><View style={s.gameHeader}><Pressable accessibilityRole="button" accessibilityLabel={standalone?"Return to game lobby":"Return to analytics"} onPress={()=>standalone?setTab("play"):router.navigate("/")} style={s.headerButton}><Ionicons name="arrow-back" size={23} color={palette.ink}/></Pressable><GameBrand/><Pressable accessibilityRole="button" accessibilityLabel="View profile" onPress={()=>setTab("profile")} style={s.headerButton}><Ionicons name="person-circle-outline" size={25} color={palette.gold}/></Pressable></View><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
  <View style={s.wallet}><Text style={s.label}>LV {info.level} · {rank.rank}</Text><View style={s.walletCoins}><Ionicons name="ellipse" color={palette.gold} size={14}/><Text style={s.label}>{save.progress.rp.toLocaleString()} RP · {save.progress.coins.toLocaleString()} C</Text></View></View>
  {tab!=="play"&&tab!=="draft"&&<Text style={s.title}>{tab==="dynasty"?"FRONT OFFICE":tab==="result"?"SEASON RESULTS":tab==="quiz"?"HOOP IQ":tab==="rewards"?"REWARDS":"YOUR CAREER"}</Text>}
  {!ready?<Text style={s.muted}>Loading saved game…</Text>:<>
