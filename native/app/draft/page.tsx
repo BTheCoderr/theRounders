@@ -194,6 +194,6 @@ export default function Draft(){
 
    </div><button className={styles.back} onClick={exitDraft}>← Return to game room</button>
   </>}
-  <footer className={styles.note}>Independent basketball game. Historical players and team names are factual references; ratings and outcomes are simulated. No league, team or athlete endorsement. No wagering.</footer>
+  <footer className={styles.note}><span>ARENA EDITION · R2</span> · Independent basketball game. Historical players and team names are factual references; ratings and outcomes are simulated. No league, team or athlete endorsement. No wagering.</footer>
  </main>
 }

@@ -199,3 +199,21 @@
 .shell .lobbyTileNew,.shell .dailyTileNew{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 80% 50%,#174c77,#06111f 72%);border:1px solid #eac16b;border-radius:12px;min-height:190px;box-shadow:inset 0 1px 0 #ffe7a155,0 4px 16px #0005}.shell .dynastyFeature.lobbyTileNew{border-color:#55cfff;background:radial-gradient(ellipse at 80% 50%,#163f67,#06111f 72%)}.shell .dailyTileNew{min-height:96px;border-color:#55cfff}.lobbyModeArtwork{position:absolute;right:0;top:0;height:100%;width:62%;object-fit:cover;object-position:right center;z-index:-2;pointer-events:none}.lobbyArtFade{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#060e1b 5%,#060e1bdf 37%,#060e1b33 72%,transparent)}.shell .lobbyTileNew .modeCopy{position:relative;max-width:80%}.shell .lobbyTileNew .modeCopy h2{font-weight:950;font-style:italic;font-size:clamp(2rem,7vw,3.3rem);text-shadow:0 3px 4px #000}.shell .lobbyTileNew .modeCopy p{max-width:85%}.shell .lobbyTileNew .primary,.shell .lobbyTileNew .dynastyAction{max-width:220px}.shell .lobbySound{justify-self:end;align-self:start;width:auto;min-height:35px;padding:7px 12px;border:1px solid #3d5f80;border-radius:8px;color:#b8cee4;background:#0c1c30;font-size:.72rem;cursor:pointer}.shell .lobbyNavDock{position:sticky;bottom:0;z-index:15;background:#071322;padding:4px 0}.shell .lobbyNavDock .lobbyNav{margin:0}.shell .resumeDraft{background:linear-gradient(120deg,#152b40,#071324);padding:12px;border-color:#7292b0}.shell .resumeDraft h2{font-size:1rem}.shell .lobbyHeader{padding-block:9px}.shell .lobbyHeader h1{font-size:clamp(2rem,8vw,4rem)}
 @media(min-width:760px){.shell .lobbyTileNew{min-height:230px}.shell .lobbyNavDock{position:static}}
 @media(max-width:480px){.shell .lobbyTileNew{min-height:174px}.shell .lobbyModeArtwork{width:55%}.shell .lobbyTileNew .modeCopy p{max-width:95%}.shell .lobbyNavDock{padding-bottom:env(safe-area-inset-bottom)}}
+
+/* Contain every decorative layer. A reveal must never obscure the viewport. */
+.shell .approvedDraft .arenaReveal{position:relative;isolation:isolate;overflow:hidden;min-width:0}
+.shell .approvedDraft .arenaReveal .spinGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shell .approvedDraft .arenaReveal .artReel{position:relative;overflow:hidden;min-width:0;min-height:132px;background-size:100% 100%,100% auto;padding:12px 6px;justify-content:center}
+.shell .approvedDraft .arenaReveal .spinWindow{height:42px;width:100%;mask-image:none}
+.shell .approvedDraft .arenaReveal .spinFrame{white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.05;height:42px;padding-inline:3px;font-size:clamp(.85rem,3.4vw,1.65rem)}
+.shell .approvedDraft .arenaReveal .spinHeader{position:relative;gap:8px}
+.shell .approvedDraft .arenaReveal .spinColumn>small{margin-bottom:7px}
+.shell .approvedDraft .lineupStrip{overflow:hidden}
+.shell .approvedDraft .boardRow{min-height:65px}
+.shell .approvedDraft .boardRow[aria-expanded=true]{border-color:#ffe3a1;box-shadow:0 0 12px #f4be4d44}
+.shell .gameLobby .lobbyTileNew{min-height:210px}
+.shell .lobbyModeArtwork{object-fit:cover;object-position:right center}
+.shell .gameLobby .lobbyArtFade{background:linear-gradient(90deg,#060e1b 2%,#060e1bf5 24%,#060e1b66 57%,transparent 86%)}
+.shell .lobbyNavDock{position:sticky;bottom:0;z-index:15}
+@media(min-width:760px){.shell .approvedDraft .arenaReveal .artReel{min-height:180px}.shell .gameLobby .lobbyTileNew{min-height:255px}.shell .lobbyNavDock{position:static}}
+@media(max-width:420px){.shell .approvedDraft .arenaReveal .artReel{min-height:119px}.shell .approvedDraft .arenaReveal .spinHeader{letter-spacing:.045em}.shell .gameLobby .lobbyTileNew{min-height:183px}}
