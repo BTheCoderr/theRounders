@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {lineupV16,type RatedPlayer} from "../native/app/draft/lineupV16.ts";
+const positions=["PG","SG","SF","PF","C"] as const;
+const roster:RatedPlayer[]=positions.map((position,i)=>({id:String(i),position,scoring:80,finishing:80,shooting:80,playmaking:80,perimeterDefense:80,interiorDefense:80,rebounding:80,availability:80,impact:80,overall:80}));
+const base=lineupV16(roster);
+assert.deepEqual(lineupV16(roster.map(p=>({...p,overall:99}))),base,"OVR cannot alter simulation skills");
+const shooter=lineupV16(roster.map((p,i)=>i===1?{...p,shooting:99}:p));
+assert.ok(shooter.spacing>base.spacing);
+assert.equal(shooter.interiorDefense,base.interiorDefense);
+const rim=lineupV16(roster.map((p,i)=>i===4?{...p,interiorDefense:99}:p));
+assert.ok(rim.defense>base.defense);
+assert.equal(rim.roles.rimProtector,"4");
+assert.equal(rim.spacing,base.spacing);
+assert.throws(()=>lineupV16(roster.slice(0,4)));
+assert.throws(()=>lineupV16(roster.map(p=>({...p,shooting:NaN}))));
+assert.deepEqual(lineupV16([...roster].reverse()),base);
+console.log("V16 lineup regression assertions passed");
