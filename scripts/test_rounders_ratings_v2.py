@@ -1,0 +1,26 @@
+import unittest
+from rounders_ratings_v2 import *
+
+class RatingsV2Tests(unittest.TestCase):
+    def test_small_sample(self):
+        self.assertAlmostEqual(shooting_percentage(2,4,.35),54.5/154)
+        self.assertGreater(shooting_percentage(200,400,.35),shooting_percentage(2,4,.35))
+    def test_missing(self):
+        self.assertIsNone(shooting_percentage(None,None,.35))
+        self.assertEqual(weighted_score([(None,8),(2,2)]),2)
+        self.assertIsNone(weighted_score([(None,1)]))
+    def test_curve(self):
+        self.assertEqual([overall_from_percentile(p) for p in (0,.25,.5,.75,.9,1)],[55,60,71,84,93,99])
+    def test_robustness(self):
+        self.assertAlmostEqual(robust_z(3,[1,2,3,4,1000]),0)
+        self.assertEqual(robust_z(3,[3,3,3]),0)
+    def test_positions(self):
+        a={"playmaking":5,"interiorDefense":0}
+        self.assertGreater(position_composite(a,"PG"),position_composite(a,"C"))
+    def test_pre_three(self):
+        self.assertEqual(position_composite({"shooting":-5,"scoring":2},"PG",True),2)
+    def test_percentile_ties(self):
+        self.assertEqual(percentile(2,[1,2,2,3]),.5)
+
+if __name__ == "__main__":
+    unittest.main()
