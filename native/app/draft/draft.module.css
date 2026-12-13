@@ -217,3 +217,22 @@
 .shell .lobbyNavDock{position:sticky;bottom:0;z-index:15}
 @media(min-width:760px){.shell .approvedDraft .arenaReveal .artReel{min-height:180px}.shell .gameLobby .lobbyTileNew{min-height:255px}.shell .lobbyNavDock{position:static}}
 @media(max-width:420px){.shell .approvedDraft .arenaReveal .artReel{min-height:119px}.shell .approvedDraft .arenaReveal .spinHeader{letter-spacing:.045em}.shell .gameLobby .lobbyTileNew{min-height:183px}}
+
+/* Lobby: primary game modes first, secondary modes and settings stay compact. */
+.shell .quickMode{position:relative;min-width:0;gap:10px;min-height:78px;text-align:left}
+.shell .quickMode .quickCopy,.shell .quickMode>span:nth-last-child(2){display:grid;gap:5px;flex:1;min-width:0;position:relative}
+.shell .quickMode strong,.shell .quickMode small{display:block;white-space:normal;overflow-wrap:anywhere}
+.shell .dailyTileNew .quickIcon{background:#10324f;color:#c6e7ff;position:relative}
+.shell .dailyTileNew .lobbyModeArtwork{opacity:.58;width:52%}
+.shell .lobbyDisclosure{margin:10px 0;border:1px solid #304b69;border-radius:10px;background:#0c1b2e;padding:0 12px;color:#e5edf7}
+.shell .lobbyDisclosure summary{display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer;min-height:48px;list-style:none;font-weight:800;font-size:.88rem}
+.shell .lobbyDisclosure summary::-webkit-details-marker{display:none}
+.shell .lobbyDisclosure summary small{font-size:.72rem;font-weight:600;color:#b3c8dd;text-align:right}
+.shell .lobbyDisclosure summary>span::before{content:"＋";color:#ffc45b;margin-right:8px}
+.shell .lobbyDisclosure[open] summary>span::before{content:"−"}
+.shell .lobbyDisclosure[open]{padding-bottom:12px}
+.shell .lobbyDisclosure .statPanel{margin:0;padding:12px;border:0;background:#0a1627}
+.shell .gameLobby .howTo{margin:10px 0;background:#0c1b2e;border-color:#304b69}
+.shell .gameLobby .friendEntry input,.shell .gameLobby .catalogFilters select{background:#081523;border-color:#405d7d;color:#e5edf7}
+.shell .gameLobby .lobbyNavDock{padding-top:8px}
+@media(max-width:480px){.shell .quickMode{min-height:76px;gap:7px;padding:9px}.shell .quickMode strong{font-size:.86rem}.shell .quickMode small{font-size:.69rem}.shell .quickIcon{width:30px;height:30px;font-size:1rem}.shell .dailyTileNew{min-height:76px}.shell .lobbyDisclosure summary{font-size:.82rem}}
