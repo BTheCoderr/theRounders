@@ -10,9 +10,10 @@ const day="2026-12-13";
 test("end-to-end draft, reroll, restore and friend code across all three pools",()=>{
  for(const mode of ["classic","alltime","oldschool"]){
   for(const seed of [1,42,20261213,4294967295]){
-   let run={seed,mode,day,roster:[],rerollRound:2,opponent:null};
+   let run={seed,mode,day,roster:[],rerollRound:null,opponent:null};
    for(let round=0;round<5;round++){
-    const draw=draftRound(seed,round,round===2,run.roster,draftPool(mode));
+    if(round===2){run={...run,rerollRound:round};assert.deepEqual(parseDraft(serializeDraft(run)),run)}
+    const draw=draftRound(seed,round,run.rerollRound===round,run.roster,draftPool(mode));
     assert.ok(draw?.choices.length,mode+" seed "+seed+" round "+round);
     const chosen=draw.choices[Math.floor(draw.choices.length/2)];
     assert.ok(!run.roster.some(p=>p.position===chosen.position||p.athleteId===chosen.athleteId));
