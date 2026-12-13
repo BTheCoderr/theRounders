@@ -24,3 +24,6 @@ Use original Rounders typography, court diagrams, abstract position cards, gener
 5. Keep monetization disabled for local rewards; no real-money purchases, wagering or competitive cash prizes.
 
 Scope: game routes only; existing sports analytics pages require their own review and are not changed by this batch.
+
+## December 13 release blocker
+The current importer uses the Sumitro Datta Kaggle archive derived from Basketball-Reference and generates a player-season catalog with `distributionCleared: false`. The Hoop IQ generator also uses that catalog (approximately 1,397 entries after editorial filtering). A third-party assertion of a CC0 license is not evidence that all upstream rights were granted. Sports Reference's published data-use policy restricts certain bulk redistribution and uses, and recognizes individual facts separately. See https://www.sports-reference.com/data_use.html and https://www.sports-reference.com/termsofuse.html. The original Kaggle license and upstream permissions remain unverified. No approval is recorded. Obtain documented rights or replace the dataset with independently sourced cleared content before distribution; qualified counsel should review athlete identity and commercial use separately. The standalone private QA export must not be represented as a store-ready build.

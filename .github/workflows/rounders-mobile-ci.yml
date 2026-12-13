@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "mobile/**"
+      - "scripts/prepare-rounders-draft-mobile.mjs"
       - "native/app/draft/**"
       - ".github/workflows/rounders-mobile-ci.yml"
   push:
@@ -11,6 +12,7 @@ on:
       - feature/rounders-draft-mvp
     paths:
       - "mobile/**"
+      - "scripts/prepare-rounders-draft-mobile.mjs"
       - ".github/workflows/rounders-mobile-ci.yml"
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -61,3 +63,28 @@ jobs:
         run: npx expo export --platform ios --output-dir /tmp/rounders-ios
       - name: Export Android JavaScript bundle
         run: npx expo export --platform android --output-dir /tmp/rounders-android
+
+  standalone-draft:
+    name: Game-only Expo QA export
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Stage isolated basketball game
+        run: node scripts/prepare-rounders-draft-mobile.mjs
+      - name: Verify isolated game routes and identity
+        working-directory: .rounders-draft-mobile
+        run: |
+          test "$(find app -type f | wc -l)" -eq 2
+          node -e 'const a=require("./app.json").expo;if(a.slug!=="rounders-draft"||a.ios.bundleIdentifier==="com.bthecoderr.therounders"||a.extra?.eas?.projectId)process.exit(1)'
+      - name: Install and typecheck game-only project
+        working-directory: .rounders-draft-mobile
+        run: |
+          npm ci --legacy-peer-deps
+          npm run typecheck
+      - name: Private iOS JavaScript export (unsigned)
+        working-directory: .rounders-draft-mobile
+        run: npx expo export --platform ios --output-dir /tmp/rounders-draft-ios

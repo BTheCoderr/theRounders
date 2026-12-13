@@ -1,44 +1,35 @@
-# The Rounders — App Store Connect candidate copy
-Status: draft metadata for the new native game; not submitted. Verify against the signed binary.
+# Rounders Draft — standalone App Store candidate copy
+Status: draft only; verify against signed app and rights clearance before use.
 
-## Identity
-- App name: The Rounders
-- Subtitle: Draft teams & sports analytics
-- Bundle ID: com.bthecoderr.therounders
-- Expo project: @bferrell514/therounders
-- Primary category: Sports; retain current storefront settings until owner review.
-- Price: Free. No in-app purchases in this candidate.
-- Support: https://therounders.netlify.app/support
-- Privacy: https://therounders.netlify.app/privacy
+Name: Rounders Draft
+Subtitle: Build your basketball dynasty
+Category: Games / Sports (confirm in App Store Connect)
+Price: Free; no in-app purchases planned for this candidate.
+Proposed bundle: com.bthecoderr.roundersdraft (not registered or verified).
+Privacy and support URLs: must be created or confirmed for this standalone game before submission.
 
 ## Promotional text
-Build your starting five, chase a perfect season and manage a ten-season dynasty. Explore your team's strengths, basketball trivia and sports analytics.
+Draft your starting five, chase an unbeaten season and test your basketball knowledge against the shot clock.
 
 ## Description
-The Rounders brings basketball roster-building and sports analytics together.
+Build your starting five. Chase a perfect season. Create a franchise that lasts.
 
-DRAFT YOUR STARTING FIVE
-Choose five historical basketball players, simulate a full 82-game season and chase a championship. Try classic drafts, a daily challenge or asynchronous friend challenges using shareable codes.
+DRAFT YOUR TEAM
+Choose five players, simulate an 82-game season and chase a championship. Try classic, daily and asynchronous friend challenges.
 
 BUILD A DYNASTY
-Manage a fictional salary cap, sign players and lead your franchise through ten simulated seasons.
+Manage a simulated salary cap, sign players and lead your franchise through ten seasons.
 
-SCOUT YOUR TEAM
-Explore original gameplay ratings, strengths and areas for improvement. Experiment with tactical choices in a separate clutch coaching scrimmage.
+PLAY HOOP IQ
+Answer basketball questions across four quarters. Beat the shot clock, build hot streaks, earn double points after halftime and finish with a clutch question. Choose Rookie, Pro or Legend, or learn in untimed practice.
 
-TEST YOUR BASKETBALL KNOWLEDGE
-Play Hoop IQ, earn local XP and coins, and preserve your best lineups and completed careers in your Hall of Fame. Resume saved drafts without creating an account.
+BUILD YOUR LEGACY
+Scout your lineup, unlock local rewards, customize your franchise and preserve your greatest careers in your Hall of Fame.
 
-SPORTS ANALYTICS
-Explore model estimates, team ratings, historical results and market comparisons. The analytics section includes pretend-stake tracking for adults.
-
-Independent fantasy simulation and sports analytics. No league, team or athlete endorsement. Draft ratings, salaries and player availability are fictional gameplay values. No real-money bets, purchases, cash prizes or sportsbook account connections. Model estimates are not guarantees. For adults 18+. If gambling is a problem, call 1-800-GAMBLER.
+Independent basketball simulation. Gameplay ratings, salaries and outcomes are simulated. No affiliation or endorsement by any league, team or athlete. No real-money wagers or prizes. Local rewards have no cash value. No account needed for the standalone game.
 
 ## Keywords
-basketball,draft,dynasty,team,roster,simulation,trivia,sports,ratings,analytics,coach
+basketball,draft,dynasty,trivia,roster,simulation,hoops,quiz,coach,franchise
 
-## Review requirements
-Complete the current App Store age rating and privacy questionnaires against the actual binary, including the existing simulated Markets functionality. No blanket claims of zero data collection. Verify account deletion, sign-in, data providers, production privacy/support links and IP rights. Do not publish without legal clearance on real player identities and historical data.
-
-## Actual screenshots
-Capture from the new signed build using an accepted iPhone screenshot size. Prioritize Draft lobby, player selection, season results, Scout, Dynasty, Hoop IQ, Hall of Fame, Board and Account. No fabricated screenshots or unlicensed marks. Native sharing is text only; do not advertise PNG export.
+## Review and screenshots
+Use only actual screenshots from the final standalone binary: lobby, draft selection, season results, Dynasty, Hoop IQ, franchise and career museum. Complete age rating and privacy questionnaires from actual behavior; do not claim data rights or no data collection without verification. No submission before historical content clearance.

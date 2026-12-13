@@ -40,3 +40,6 @@ htmlcov/
 
 # Derived historical catalog (regenerated from archive)
 **/historical.generated.ts
+
+# Generated private standalone Draft QA project
+.rounders-draft-mobile/
