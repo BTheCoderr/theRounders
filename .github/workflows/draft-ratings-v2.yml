@@ -33,6 +33,8 @@ jobs:
           node --experimental-strip-types scripts/test-draft-season-v16.ts
           node --experimental-strip-types scripts/test-franchise-progression-v2.ts
           node --experimental-strip-types scripts/test-franchise-management-v2.ts
+          node --experimental-strip-types scripts/test-draft-season-development.ts
+          node --experimental-strip-types scripts/test-season-grade-description.ts
       - name: Compile Python modules
         run: python -m compileall -q scripts/rounders_ratings_v2.py scripts/rounders_catalog_v2.py scripts/import_historical_draft.py
       - name: Run regression tests
