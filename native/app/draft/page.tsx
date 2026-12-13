@@ -8,7 +8,7 @@ import {BrandCrest} from "./ArenaVisuals";
 import {jerseyTop} from "./approvedArt";
 import DraftBoard from "./DraftBoard";
 import CollectiblesShop from "./CollectiblesShop";
-import {equippedFinish} from "./cosmetics";
+import {equippedFinish,creditDraftFinishes} from "./cosmetics";
 import DraftRoulette from "./DraftRoulette";
 import ProgressionPanel from "./ProgressionPanel";
 import RestrictedChallenges from "./RestrictedChallenges";
@@ -63,7 +63,7 @@ export default function Draft(){
   setToday(day);
   const code=new URL(window.location.href).searchParams.get("challenge");
   if(code!==null){const decoded=decodeChallenge(code);setChallenge(decoded);if(!decoded)setLinkError("Invalid challenge or older game version. Start a new draft instead.");}
-  try{historyRef.current=parseRecords(window.localStorage.getItem(recordKey));setHistory(historyRef.current);progressRef.current=parseProgress(window.localStorage.getItem(progressionKey));const savedDynasty=parseDynasty(window.localStorage.getItem(dynastyKey));if(savedDynasty){const reconciled=dynastyRewards(progressRef.current,savedDynasty);if(reconciled!==progressRef.current){window.localStorage.setItem(progressionKey,JSON.stringify(reconciled));progressRef.current=reconciled}}setProgress(progressRef.current)}
+  try{historyRef.current=parseRecords(window.localStorage.getItem(recordKey));setHistory(historyRef.current);progressRef.current=creditDraftFinishes(parseProgress(window.localStorage.getItem(progressionKey)),[...historyRef.current,...parseHall(window.localStorage.getItem(hallKey))]);window.localStorage.setItem(progressionKey,JSON.stringify(progressRef.current));const savedDynasty=parseDynasty(window.localStorage.getItem(dynastyKey));if(savedDynasty){const reconciled=dynastyRewards(progressRef.current,savedDynasty);if(reconciled!==progressRef.current){window.localStorage.setItem(progressionKey,JSON.stringify(reconciled));progressRef.current=reconciled}}setProgress(progressRef.current)}
   catch{setStorageStatus("Browser storage unavailable; records last for this session only.")}
   try{
    const stored=parseDraft(window.localStorage.getItem(savedDraftKey));setPaused(stored);

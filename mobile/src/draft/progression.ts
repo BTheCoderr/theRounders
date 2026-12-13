@@ -1,4 +1,4 @@
-import {equippedFinish,type FinishId} from "./cosmetics.ts";
+import {creditDraftFinishes,equippedFinish,type FinishId} from "./cosmetics.ts";
 import {validDay} from "./clock.ts";
 import {weeklyStatus,weeklyRewards} from "./weekly.ts";
 import type {Dynasty} from "./dynasty.ts";
@@ -55,6 +55,7 @@ export function dailyRankEligible(p:Progress,day:string,recordId:string){
  return missionIndex<0||(recordIndex>=0&&recordIndex<missionIndex);
 }
 export function draftReward(p:Progress,r:DraftRecord){
+ p=creditDraftFinishes(p,[r]);
  const id="draft:"+r.id;
  if(p.events.includes(id)||p.events.length>=maxEvents)return p;
  if(r.mode==="weekly"){
