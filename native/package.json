@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "pretypecheck": "node -e \"const fs=require('fs');if(fs.existsSync('../scripts/import_historical_draft.py'))require('child_process').execFileSync('python3',['../scripts/import_historical_draft.py'],{stdio:'inherit'})\"",
+    "predev": "node -e \"const fs=require('fs');if(fs.existsSync('../scripts/import_historical_draft.py'))require('child_process').execFileSync('python3',['../scripts/import_historical_draft.py'],{stdio:'inherit'})\"",
+    "prebuild": "node -e \"const fs=require('fs');if(fs.existsSync('../scripts/import_historical_draft.py'))require('child_process').execFileSync('python3',['../scripts/import_historical_draft.py'],{stdio:'inherit'})\""
   },
   "dependencies": {
     "next": "^15.5.0",
@@ -22,5 +25,8 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.5.0",
     "@eslint/eslintrc": "^3.3.0"
+  },
+  "overrides": {
+    "postcss": "8.5.23"
   }
 }

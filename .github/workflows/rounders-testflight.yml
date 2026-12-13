@@ -2,6 +2,11 @@ name: therounders iOS TestFlight (manual)
 on:
   workflow_dispatch:
     inputs:
+      free_build_confirmed:
+        description: "I verified available FREE iOS EAS allowance; no charges authorized"
+        required: true
+        default: false
+        type: boolean
       submit_to_testflight:
         description: "Also submit signed iOS build to Apple TestFlight"
         required: true
@@ -17,7 +22,8 @@ concurrency:
 
 jobs:
   signed-ios:
-    name: Signed iOS build
+    name: Legacy combined-app signing disabled for Draft
+    if: ${{ false }} # Draft needs a separate registered app and documented historical data rights.
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
@@ -58,7 +64,9 @@ jobs:
       - name: Install and validate
         run: |
           npm ci --legacy-peer-deps
+          node scripts/check-draft-parity.mjs
           npm run typecheck
+          npm test
           npx expo install --check
           npx --yes expo-doctor
 
