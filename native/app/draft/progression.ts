@@ -1,3 +1,4 @@
+import {creditRings} from "./careerMuseum.ts";
 import {parseFranchise,type FranchiseIdentity} from "./franchiseIdentity.ts";
 import {creditDraftFinishes,equippedFinish,type FinishId} from "./cosmetics.ts";
 import {validDay} from "./clock.ts";
@@ -56,7 +57,7 @@ export function dailyRankEligible(p:Progress,day:string,recordId:string){
  return missionIndex<0||(recordIndex>=0&&recordIndex<missionIndex);
 }
 export function draftReward(p:Progress,r:DraftRecord){
- p=creditDraftFinishes(p,[r]);
+ p=creditRings(creditDraftFinishes(p,[r]),[r]);
  const id="draft:"+r.id;
  if(p.events.includes(id)||p.events.length>=maxEvents)return p;
  if(r.mode==="weekly"){
