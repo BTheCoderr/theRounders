@@ -1,0 +1,24 @@
+name: Draft Ratings V2 validation
+on:
+  push:
+    branches: [feature/draft-ratings-v2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ratings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python modules
+        run: python -m compileall -q scripts/rounders_ratings_v2.py scripts/rounders_catalog_v2.py scripts/import_historical_draft.py
+      - name: Run regression tests
+        run: python -m unittest discover -s scripts -p test_rounders_ratings_v2.py -v
+      - name: Validate historical archive without replacing generated catalogs
+        run: python scripts/import_historical_draft.py --ratings-v2
+      - name: Confirm generated catalogs are unchanged
+        run: git diff --exit-code -- native/app/draft/historical.generated.ts mobile/src/draft/historical.generated.ts
