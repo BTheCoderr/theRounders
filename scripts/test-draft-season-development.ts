@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {seasonV16} from "../native/app/draft/seasonV16.ts";
+import {newFranchise} from "../native/app/draft/franchiseManagementV2.ts";
+const team={offense:80,defense:80,spacing:80,creation:80,scoring:80,finishing:80,perimeterDefense:80,interiorDefense:80,rebounding:80};
+const levels=newFranchise().levels;
+const max={training:5,recovery:5,scouting:5,chemistry:5,coaching:5,facility:5};
+const rules={seed:42,games:24,opponents:Array.from({length:7},(_,i)=>({id:String(i),skills:{...team}})),playoffSlots:4};
+const ranked=seasonV16(team,{...rules,development:{levels,mode:"ranked"}});
+const upgraded=seasonV16(team,{...rules,development:{levels:max,mode:"ranked"}});
+assert.deepEqual(ranked.games,upgraded.games);
+assert.deepEqual(ranked.series,upgraded.series);
+const solo=seasonV16(team,{...rules,development:{levels,mode:"solo"}});
+assert.ok(solo.games[23].fatigue>solo.games[0].fatigue);
+assert.ok(solo.games.every(g=>g.fatigue>=0&&g.fatigue<=1));
+assert.deepEqual(solo,seasonV16(team,{...rules,development:{levels,mode:"solo"}}));
+assert.equal(team.finishing,80);
+console.log("Season development integration assertions passed");
