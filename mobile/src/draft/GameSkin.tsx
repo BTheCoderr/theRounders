@@ -9,6 +9,7 @@ import trophyArt from "./arena-trophy";
 import jerseyArt from "./arena-jersey";
 import {arenaFloor,ballDetail} from "./approvedArt";
 import BasketballJersey from "./BasketballJersey";
+import {paletteFor,type FranchiseIdentity} from "./franchiseIdentity";
 import {classicLobbyArt,dynastyLobbyArt,dailyLobbyArt} from "./lobbyArt";
 type Icon=React.ComponentProps<typeof Ionicons>["name"];
 export const gameColors={bg:"#060D19",panel:"#101E32",line:"#34506F",ink:"#F5F4EE",muted:"#9EADC3",gold:"#FFC45B",blue:"#55CFFF",dark:"#12151C"};
@@ -21,8 +22,8 @@ export function ModeTile({title,copy,eyebrow,icon,onPress,featured=false}:{title
  <View style={ui.modeCopy}><Text style={[ui.eyebrow,{color:accent}]}>{eyebrow}</Text><Text style={ui.modeTitle}>{title}</Text><Text style={ui.modeDescription}>{copy}</Text></View><Ionicons name="chevron-forward" color={accent} size={24}/>
  </Pressable>
 }
-export function LineupStrip({roster,finish="original"}:{roster:Player[];finish?:FinishId}){
- return <View style={ui.lineup}><View style={ui.spread}><Text style={ui.goldHeading}>STARTING FIVE</Text><Text style={ui.eyebrow}>{roster.length}/5</Text></View><View style={ui.slots}>{positions.map(pos=>{const p=roster.find(x=>x.position===pos);return <View key={pos} style={[ui.slot,p&&ui.slotFilled,finish!=="original"&&{backgroundColor:finishFor(finish).base,borderColor:finishFor(finish).accent}]}><BasketballJersey initials={pos} tone={finishFor(finish).base} trim={finishFor(finish).accent} size={44}/><Text numberOfLines={2} style={ui.slotName}>{p?p.name:"OPEN"}</Text><Text style={ui.shieldMark}>◈</Text>{p&&<Text style={ui.slotOvr}>{playerRating(p)}</Text>}</View>})}</View></View>
+export function LineupStrip({roster,finish="original",franchise}:{roster:Player[];finish?:FinishId;franchise?:FranchiseIdentity}){
+ return <View style={ui.lineup}><View style={ui.spread}><Text numberOfLines={1} style={[ui.goldHeading,{maxWidth:"85%"}]}>{franchise?.name??"STARTING FIVE"}</Text><Text style={ui.eyebrow}>{roster.length}/5</Text></View><View style={ui.slots}>{positions.map(pos=>{const p=roster.find(x=>x.position===pos);return <View key={pos} style={[ui.slot,p&&ui.slotFilled,finish!=="original"&&{backgroundColor:finishFor(finish).base,borderColor:finishFor(finish).accent}]}><BasketballJersey initials={pos} tone={franchise&&finish==="original"?paletteFor(franchise.palette).home:finishFor(finish).base} trim={franchise&&finish==="original"?paletteFor(franchise.palette).accent:finishFor(finish).accent} size={44}/><Text numberOfLines={2} style={ui.slotName}>{p?p.name:"OPEN"}</Text><Text style={ui.shieldMark}>◈</Text>{p&&<Text style={ui.slotOvr}>{playerRating(p)}</Text>}</View>})}</View></View>
 }
 export function DrawBanner({team,era,round,reroll,onReroll,mode="Classic",choices=[],reduceMotion=false}:{team:string;era:string;round:number;reroll:boolean;onReroll:()=>void;mode?:string;choices?:Player[];reduceMotion?:boolean}){
  const animation=React.useRef(new Animated.Value(1)).current;
