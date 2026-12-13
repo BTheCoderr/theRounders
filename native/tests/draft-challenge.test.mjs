@@ -5,9 +5,9 @@ import {encodeChallenge,decodeChallenge,compareScores} from "../app/draft/challe
 test("challenge links reconstruct eligible rosters and reproducible scores",()=>{
  for(let seed=0;seed<200;seed++){
   const reroll=seed%6===5?null:seed%5;
-  const roster=positions.map((_,i)=>offer(seed,i,reroll===i)[0]);
+  const roster=[];for(let i=0;i<5;i++)roster.push(offer(seed,i,reroll===i,roster)[0]);
   const code=encodeChallenge(seed,reroll,roster);
-  assert.deepEqual(decodeChallenge(code),{seed,reroll,roster});
+  assert.deepEqual(decodeChallenge(code),{seed,reroll,roster,pool:"alltime"});
   const result=simulate(roster,seed,reroll);
   assert.equal(compareScores(result,result),"tie");
   const parts=code.split(".");parts[3]="not-a-player";
