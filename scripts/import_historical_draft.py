@@ -2,7 +2,9 @@
 """Build a historical development catalog from the locally supplied archive.
 No network calls. Do not distribute generated data until rights are cleared.
 """
-import csv, json, pathlib, collections, math
+import csv, json, pathlib, collections, math, argparse
+from rounders_catalog_v2 import rate_catalog
+from rounders_ratings_v2 import shooting_percentage
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 ARCHIVE=ROOT/"archive"
 def rows(name):
@@ -29,6 +31,11 @@ def historical_overall(r, advanced):
     return round(max(55,min(99,68+(estimate-68)*reliability)))
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--ratings-v2',action='store_true',help='Experimental ratings; local development only')
+    parser.add_argument('--write-v2',action='store_true',help='Explicitly replace local generated catalogs')
+    args=parser.parse_args()
+    if args.write_v2 and not args.ratings_v2: parser.error('--write-v2 requires --ratings-v2')
     teams={(r["season"],r["lg"],r["abbreviation"]):r["team"] for r in rows("Team Abbrev.csv")}
     careers={r["player_id"]:r for r in rows("Player Career Info.csv")}
     advanced={(r["player_id"],r["season"],r["lg"],r["team"]):r for r in rows("Advanced.csv")}
@@ -59,6 +66,13 @@ def main():
                 "spacing":bound(70+((num(r,"x3p_percent") or .33)-.33)*130),
                 "pace":round(max(68,min(125,pace))),
                 "threeRate":round(three/fga,3) if three is not None else 0})
+    profile_index={(p["season"],p["league"],p["team"]):p for p in profiles}
+    league_shooting={}
+    for key, rs in team_groups.items():
+        made=sum(num(r,"x3p_per_game") or 0 for r in rs)
+        attempts=sum(num(r,"x3pa_per_game") or 0 for r in rs)
+        league_shooting[key]=made/attempts if attempts>0 else None
+    raw_records=[]
     groups=collections.defaultdict(list)
     rejected=collections.Counter()
     seen=set()
@@ -90,6 +104,33 @@ def main():
         adv=advanced.get((r["player_id"],*key),{})
         item["overall"]=historical_overall(r,adv)
         catalog.append(item)
+        if args.ratings_v2:
+            games=num(r,"g") or 0
+            mpg=num(r,"mp_per_game")
+            team_profile=profile_index.get((int(r["season"]),r["lg"],teams[key]),{})
+            pace=team_profile.get("pace")
+            def per75(field):
+                value=num(r,field)
+                return value*48*75/(mpg*pace) if value is not None and mpg and pace else None
+            def ratio(made,attempts):
+                m,a=num(r,made),num(r,attempts)
+                return m/a if m is not None and a and 0<=m<=a else None
+            fgm,fga,three=num(r,"fg_per_game"),num(r,"fga_per_game"),num(r,"x3p_per_game")
+            efg=(fgm+.5*(three or 0))/fga if fgm is not None and fga else None
+            attempts=num(r,"x3pa_per_game")
+            prior=league_shooting.get((r["season"],r["lg"]))
+            shot=shooting_percentage(three*games,attempts*games,prior) if three is not None and attempts is not None and prior is not None else None
+            raw={"pts":per75("pts_per_game"),"efg":efg,"fta":per75("fta_per_game"),
+                "two_pct":ratio("x2p_per_game","x2pa_per_game"),"two_att":per75("x2pa_per_game"),
+                "three_pct":shot,"three_att":per75("x3pa_per_game") if prior is not None else None,
+                "ft_pct":ratio("ft_per_game","fta_per_game"),"ast":per75("ast_per_game"),
+                "tov":per75("tov_per_game"),"stl":per75("stl_per_game"),"blk":per75("blk_per_game"),
+                "trb":per75("trb_per_game"),"orb":per75("orb_per_game"),"drb":per75("drb_per_game"),
+                "minutes":num(adv,"mp") or (games*mpg if mpg is not None else None),
+                "team_def":team_profile.get("defense"),
+                "perimeter_prior": {"PG":1,"SG":1,"SF":.5,"PF":0,"C":0}.get(pos),
+                "interior_prior": {"PG":0,"SG":0,"SF":.5,"PF":1,"C":1}.get(pos)}
+            raw_records.append({"id":uid,"season":int(r["season"]),"league":r["lg"],"position":pos,"raw":raw})
         for field,value in fields.items():
             if value is not None: groups[(r["season"],r["lg"],field)].append(value)
     import bisect
@@ -99,6 +140,16 @@ def main():
             values=groups.get((str(p["season"]),p["league"],field),[])
             # Subjective season-relative ratings, neutral when unrecorded.
             p[field]=round(55+44*(bisect.bisect_left(values,value)+bisect.bisect_right(values,value))/(2*len(values))) if value is not None and values else 70
+    if args.ratings_v2:
+        ratings=rate_catalog(raw_records)
+        for p in catalog:
+            p.update(ratings[p["id"]])
+            p.update(offense=p["scoring"],defense=round((p["perimeterDefense"]+p["interiorDefense"])/2),spacing=p["shooting"],creation=p["playmaking"])
+        anchors={"Kevin Garnett","Mike Conley","Wilt Chamberlain","Kyle Lowry","Stephen Curry","Michael Jordan","Bill Russell"}
+        print(json.dumps([{"name":p["name"],"season":p["season"],"overall":p["overall"],"confidence":p["ratingConfidence"]} for p in catalog if p["name"] in anchors],indent=2))
+        if not args.write_v2:
+            print("Ratings V2 dry run: generated game files unchanged")
+            return
     catalog.sort(key=lambda p:p["id"])
     result={"source":"Sumitro Datta NBA ABA BAA Stats; underlying Basketball-Reference","distributionCleared":False,"players":catalog,"teams":profiles}
     payload=json.dumps(result,separators=(",",":"),ensure_ascii=False)
