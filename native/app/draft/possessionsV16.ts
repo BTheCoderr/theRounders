@@ -10,6 +10,10 @@ export function simulatePossessionsV16(home:TeamSkills,away:TeamSkills,seed:numb
  if(env.pace!==undefined&&(!Number.isFinite(env.pace)||env.pace<60||env.pace>140))throw new Error("Invalid pace");
  if(env.threeRate!==undefined&&(!Number.isFinite(env.threeRate)||env.threeRate<0||env.threeRate>1))throw new Error("Invalid three-point rate");
  if(env.homeEdge!==undefined&&(!Number.isFinite(env.homeEdge)||Math.abs(env.homeEdge)>10))throw new Error("Invalid home edge");
+ // Attribute percentiles are not literal efficiency percentages. Compress
+ // their effect on per-possession probabilities, not on displayed ratings.
+ const compress=(t:TeamSkills):TeamSkills=>({...t,scoring:80+(t.scoring-80)*.30,finishing:80+(t.finishing-80)*.30,spacing:80+(t.spacing-80)*.30,creation:80+(t.creation-80)*.30,perimeterDefense:80+(t.perimeterDefense-80)*.30,interiorDefense:80+(t.interiorDefense-80)*.30,rebounding:80+(t.rebounding-80)*.30});
+ home=compress(home);away=compress(away);
  let state=seed>>>0;
  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
  const a=blank(),b=blank();
