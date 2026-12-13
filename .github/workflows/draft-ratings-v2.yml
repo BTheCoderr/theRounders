@@ -14,6 +14,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify web and mobile V16 parity
+        run: |
+          cmp native/app/draft/lineupV16.ts mobile/src/draft/lineupV16.ts
+          cmp native/app/draft/possessionsV16.ts mobile/src/draft/possessionsV16.ts
+      - name: Test V16 lineup and possession models
+        run: |
+          node --experimental-strip-types scripts/test-draft-lineup-v16.ts
+          node --experimental-strip-types scripts/test-draft-possessions-v16.ts
       - name: Compile Python modules
         run: python -m compileall -q scripts/rounders_ratings_v2.py scripts/rounders_catalog_v2.py scripts/import_historical_draft.py
       - name: Run regression tests
