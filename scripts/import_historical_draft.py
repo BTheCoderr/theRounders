@@ -4,6 +4,7 @@ No network calls. Do not distribute generated data until rights are cleared.
 """
 import csv, json, pathlib, collections, math, argparse
 from rounders_catalog_v2 import rate_catalog
+from validate_ratings_v2 import validate_anchors
 from rounders_ratings_v2 import shooting_percentage
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 ARCHIVE=ROOT/"archive"
@@ -147,6 +148,7 @@ def main():
             p.update(offense=p["scoring"],defense=round((p["perimeterDefense"]+p["interiorDefense"])/2),spacing=p["shooting"],creation=p["playmaking"])
         anchors={"Kevin Garnett","Mike Conley","Wilt Chamberlain","Kyle Lowry","Stephen Curry","Michael Jordan","Bill Russell"}
         print(json.dumps([{"name":p["name"],"season":p["season"],"overall":p["overall"],"confidence":p["ratingConfidence"]} for p in catalog if p["name"] in anchors],indent=2))
+        validate_anchors(catalog)
         if not args.write_v2:
             print("Ratings V2 dry run: generated game files unchanged")
             return
