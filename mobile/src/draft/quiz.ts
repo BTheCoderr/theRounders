@@ -154,7 +154,7 @@ export function quizFor(day:string,difficulty:Difficulty,nonce=0,exclude:readonl
   return {prompt,choices,answer:choices.indexOf(correct),explanation,weight:i<quizLength/2?1:2};
  });
 }
-const validAnswers=(questions:Question[],answers:number[])=>answers.length<=questions.length&&answers.every((a,i)=>Number.isInteger(a)&&a>=0&&a<questions[i].choices.length);
+const validAnswers=(questions:Question[],answers:number[])=>answers.length<=questions.length&&answers.every((a,i)=>Number.isInteger(a)&&a>=-1&&a<questions[i].choices.length);
 export function scoreQuiz(questions:Question[],answers:number[]){
  if(answers.length!==questions.length||!validAnswers(questions,answers))return null;
  return questions.reduce((n,q,i)=>n+Number(q.answer===answers[i]),0);
@@ -162,4 +162,27 @@ export function scoreQuiz(questions:Question[],answers:number[]){
 export function quizUnits(questions:Question[],answers:number[]){
  if(!validAnswers(questions,answers))return null;
  return answers.reduce((n,a,i)=>n+(questions[i].answer===a?questions[i].weight:0),0);
+}
+
+// A missed shot is represented by -1. It earns no points and breaks a streak.
+export const quizSeconds:Record<Difficulty,number>={rookie:24,pro:18,legend:12};
+export function quizTimeLeft(deadline:number,now:number){return Math.max(0,Math.ceil((deadline-now)/1000))}
+export function lockQuizAnswer(choice:number,deadline:number|null,now:number){
+ return deadline!==null&&now>=deadline?-1:choice;
+}
+export function quizBroadcast(questions:Question[],answers:number[],difficulty:Difficulty){
+ if(!validAnswers(questions,answers))return null;
+ let points=0,bonus=0,streak=0,bestStreak=0,correct=0,timeouts=0;
+ const quarters=[0,0,0,0],gains:number[]=[];
+ for(let i=0;i<answers.length;i++){
+  const q=questions[i],answer=answers[i];
+  if(answer===-1)timeouts++;
+  if(answer!==q.answer){streak=0;gains.push(0);continue}
+  correct++;streak++;bestStreak=Math.max(bestStreak,streak);
+  const base=q.weight*quizBasePoints[difficulty];
+  // Broadcast-only bonuses; currency remains capped by the existing weighted reward rules.
+  const extra=(streak>=3?Math.floor(base/4):0)+(i===quizLength-1?quizBasePoints[difficulty]:0);
+  bonus+=extra;points+=base+extra;quarters[Math.floor(i/2)]+=base+extra;gains.push(base+extra);
+ }
+ return {points,bonus,streak,bestStreak,correct,timeouts,quarters,gains};
 }

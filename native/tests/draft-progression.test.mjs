@@ -61,3 +61,17 @@ test("dynasty rewards are shared, cumulative and replay safe",()=>{
  assert.equal(dynastyAchievements(p).find(a=>a.id==="franchise-title").earned,d.history.some(y=>y.champion));
  assert.deepEqual(parseProgress(JSON.stringify(p)),p);
 });
+
+import {quizSeconds,quizTimeLeft,lockQuizAnswer,quizBroadcast} from "../app/draft/quiz.ts";
+test("shot clock, timeouts, streaks, halftime and clutch points are deterministic",()=>{
+ const q=quizFor(r.day,"rookie",41),perfect=q.map(x=>x.answer);
+ assert.equal(quizSeconds.rookie,24);assert.equal(quizSeconds.pro,18);assert.equal(quizSeconds.legend,12);
+ assert.equal(quizTimeLeft(24000,23001),1);assert.equal(quizTimeLeft(24000,24000),0);
+ assert.equal(lockQuizAnswer(2,24000,23999),2);assert.equal(lockQuizAnswer(2,24000,24000),-1);assert.equal(lockQuizAnswer(2,null,99999),2);
+ const all=quizBroadcast(q,perfect,"rookie");assert.equal(all.correct,8);assert.equal(all.bestStreak,8);assert.equal(all.bonus,350);assert.equal(all.points,1550);assert.equal(all.quarters.reduce((a,b)=>a+b,0),all.points);
+ const missed=[...perfect];missed[2]=-1;missed[7]=-1;
+ const partial=quizBroadcast(q,missed,"rookie");assert.equal(partial.timeouts,2);assert.equal(partial.correct,6);assert.equal(partial.bestStreak,4);assert.equal(partial.gains[2],0);assert.equal(partial.gains[7],0);
+ assert.equal(scoreQuiz(q,missed),6);assert.equal(quizUnits(q,missed),9);
+ assert.equal(quizBroadcast(q,[-2],"rookie"),null);
+ assert.equal(quizBroadcast(q,perfect.slice(0,4),"rookie").quarters[2],0);
+});
