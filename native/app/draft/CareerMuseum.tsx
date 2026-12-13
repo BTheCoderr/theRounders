@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {ringCollection,modeRecords,recordModes,modeLabels} from "./careerMuseum";
+import {ringCollection,modeRecords,recordModes,modeLabels} from "./museumRecords";
 import type {DraftRecord} from "./records";
 import type {Progress} from "./progression";
 import styles from "./draft.module.css";

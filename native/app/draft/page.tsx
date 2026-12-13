@@ -18,7 +18,7 @@ import PlayerCatalog from "./PlayerCatalog";
 import LobbyNav from "./LobbyNav";
 import HallOfFame from "./HallOfFame";
 import CareerMuseum from "./CareerMuseum";
-import {creditRings} from "./careerMuseum";
+import {creditRings} from "./museumRecords";
 import {savedDraftKey,parseDraft,serializeDraft,type SavedDraft} from "./savedDraft";
 import {hallKey,dynastyHallKey,rankLineups,parseHall,parseDynastyHall,rankDynasties,serializeDynastyHall} from "./hall";
 import type {Dynasty} from "./dynasty";

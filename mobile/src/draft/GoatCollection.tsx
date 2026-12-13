@@ -1,6 +1,6 @@
 import React,{useMemo,useState} from "react";
 import {View,Text,Pressable,StyleSheet} from "react-native";
-import {goatCollection} from "./goatCollection";
+import {goatCollection} from "./goatAlbums";
 import BasketballJersey from "./BasketballJersey";
 export default function GoatCollection({collection}:{collection:string[]}){
  const stats=useMemo(()=>goatCollection(collection),[collection]),[era,setEra]=useState("1990–1999");

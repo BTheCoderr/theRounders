@@ -1,4 +1,4 @@
-import {creditRings} from "./careerMuseum.ts";
+import {creditRings} from "./museumRecords.ts";
 
 import {parseDraft,serializeDraft,type SavedDraft} from "./savedDraft.ts";
 import {creditDraftFinishes} from "./cosmetics.ts";
