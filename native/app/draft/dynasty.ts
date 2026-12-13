@@ -50,7 +50,7 @@ export function createDynasty(seed:number,rosterVersion:1|2|3=3):Dynasty{
 export function activePlayer(c:Contract):Player{
  const p=byId.get(c.playerId)!;
  const change=Math.min(3,Math.max(0,c.age-22),c.tenure)-Math.max(0,c.age-30)*2;
- return {...p,offense:clamp(p.offense+change,20,99),defense:clamp(p.defense+change,20,99),spacing:clamp(p.spacing+Math.round(change/2),20,99),creation:clamp(p.creation+change,20,99)};
+ return {...p,overall:p.overall===undefined?undefined:clamp(p.overall+change,20,99),offense:clamp(p.offense+change,20,99),defense:clamp(p.defense+change,20,99),spacing:clamp(p.spacing+Math.round(change/2),20,99),creation:clamp(p.creation+change,20,99)};
 }
 export function market(d:Dynasty,position:Position):Player[]{
  if(d.year>seasons)return [];

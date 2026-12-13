@@ -5,8 +5,8 @@ import {positions,playerRating,type Player} from "./engine";
 import ballArt from "./arena-ball";
 import trophyArt from "./arena-trophy";
 import jerseyArt from "./arena-jersey";
-import boardArt from "./arena-board";
 import {jerseyTop,arenaFloor,ballDetail} from "./approvedArt";
+import {classicLobbyArt,dynastyLobbyArt,dailyLobbyArt} from "./lobbyArt";
 type Icon=React.ComponentProps<typeof Ionicons>["name"];
 export const gameColors={bg:"#060D19",panel:"#101E32",line:"#34506F",ink:"#F5F4EE",muted:"#9EADC3",gold:"#FFC45B",blue:"#55CFFF",dark:"#12151C"};
 const c=gameColors;
@@ -14,7 +14,7 @@ export function GameBrand(){return <View accessibilityLabel="Rounders" style={ui
 export function ModeTile({title,copy,eyebrow,icon,onPress,featured=false}:{title:string;copy:string;eyebrow:string;icon:Icon;onPress:()=>void;featured?:boolean}){
  const accent=featured?c.gold:c.blue;
  return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({pressed})=>[ui.mode,{borderColor:accent,backgroundColor:featured?"#211B1C":"#0B213B",opacity:pressed?0.82:1}]}>
- <Image accessibilityIgnoresInvertColors accessible={false} source={{uri:icon==="trophy"?trophyArt:icon==="clipboard"?boardArt:ballArt}} resizeMode="cover" style={ui.modeImage}/><View pointerEvents="none" style={ui.scrim}/>
+ <Image accessibilityIgnoresInvertColors accessible={false} source={{uri:icon==="trophy"?dynastyLobbyArt:icon==="clipboard"?dailyLobbyArt:classicLobbyArt}} resizeMode="cover" style={ui.modeImage}/><View pointerEvents="none" style={ui.scrim}/>
  <View style={ui.modeCopy}><Text style={[ui.eyebrow,{color:accent}]}>{eyebrow}</Text><Text style={ui.modeTitle}>{title}</Text><Text style={ui.modeDescription}>{copy}</Text></View><Ionicons name="chevron-forward" color={accent} size={24}/>
  </Pressable>
 }
