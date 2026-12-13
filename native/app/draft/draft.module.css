@@ -285,3 +285,23 @@
 
 /* Keep the profile a navigable hub, not one enormous scrolling page. */
 .profileSection{border:1px solid #3c5873;border-radius:10px;background:#102238;overflow:hidden;margin:8px 0}.profileSection>button{display:flex;width:100%;min-height:64px;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:transparent;border:0;color:#f5f4ee;padding:12px 14px;cursor:pointer}.profileSection>button>div{display:grid;gap:5px;min-width:0}.profileSection>button strong{font-size:1rem;font-weight:900}.profileSection>button small{font-size:.73rem;color:#b3c8dd;line-height:1.35}.profileSection>button>span{font-size:1.5rem;color:#ffd47b;flex-shrink:0}.profileSection>button[aria-expanded=true]{background:#172c43;border-bottom:1px solid #3c5873}.profileSectionBody{padding:8px;min-width:0}.profileSectionBody>.career,.profileSectionBody>.museum,.profileSectionBody>.goatRoom,.profileSectionBody>.rivalryRoom{margin:0 0 8px}.profileSectionBody>section:last-child{margin-bottom:0}
+
+/* Lobby art: native vector resolution, continuous scrim, consistent editorial cards. */
+.shell .gameLobby .lobbyTileNew{min-height:236px;background:#0b1827;border-color:#6d624d;box-shadow:inset 0 1px 0 #ffffff0d;transition:border-color .18s,background-color .18s}
+.shell .gameLobby .dynastyFeature.lobbyTileNew{border-color:#435d72}
+.shell .gameLobby .lobbyModeArtwork{width:100%;height:100%;object-fit:cover;object-position:75% center;opacity:1;image-rendering:auto}
+.shell .gameLobby .lobbyArtFade{background:linear-gradient(90deg,#091522 0%,#091522f5 20%,#091522b8 40%,#09152232 68%,#09152210 100%)}
+.shell .gameLobby .lobbyTileNew .modeCopy{max-width:65%;padding-block:5px}
+.shell .gameLobby .lobbyTileNew .modeCopy h2{line-height:.98;letter-spacing:-.045em;text-shadow:none}
+.shell .gameLobby .lobbyTileNew .modeCopy p{max-width:95%;line-height:1.5}
+.shell .gameLobby .dailyTileNew,.shell .gameLobby .hoopTileNew{isolation:isolate;position:relative;overflow:hidden;min-height:78px;border-color:#435d72;background:#102439}
+.shell .gameLobby .dailyTileNew .lobbyModeArtwork,.shell .gameLobby .hoopTileNew .lobbyModeArtwork{width:100%;object-position:right center;opacity:.58}
+.shell .gameLobby .dailyTileNew .lobbyArtFade,.shell .gameLobby .hoopTileNew .lobbyArtFade{background:linear-gradient(90deg,#102439 0%,#102439ed 42%,#10243955 77%,#10243915)}
+.shell .gameLobby .lobbyTileNew:hover,.shell .gameLobby .dailyTileNew:hover,.shell .gameLobby .hoopTileNew:hover{border-color:#dbb876}
+@media(max-width:480px){
+ .shell .gameLobby .lobbyTileNew{min-height:200px}
+ .shell .gameLobby .lobbyModeArtwork{object-position:72% center}
+ .shell .gameLobby .lobbyTileNew .modeCopy{max-width:70%}
+ .shell .gameLobby .lobbyArtFade{background:linear-gradient(90deg,#091522 0%,#091522f5 18%,#091522bd 43%,#09152233 76%,#09152210)}
+}
+@media(prefers-reduced-motion:reduce){.shell .gameLobby .lobbyTileNew{transition:none}}
