@@ -13,9 +13,25 @@ def num(r,k):
         value=float(r[k])
         return value if math.isfinite(value) else None
     except (ValueError,KeyError,TypeError): return None
+def historical_overall(r, advanced):
+    # Cross-era season impact: PER and win shares are available long before
+    # steals, blocks and three-point statistics. Never treat missing as zero.
+    per, rate, ws = (num(advanced,k) for k in ("per","ws_48","ws"))
+    games = num(r,"g") or 0
+    minutes = num(advanced,"mp") or games*(num(r,"mp_per_game") or 0)
+    pts,reb,ast = (num(r,k) or 0 for k in ("pts_per_game","trb_per_game","ast_per_game"))
+    estimate = 54 + .66*pts + .82*reb + 1.15*ast
+    if per is not None and rate is not None and ws is not None and games:
+        estimate = 54 + per + 42*rate + .32*(ws/games*82)
+    elif per is not None:
+        estimate = .5*estimate + .5*(60+per)
+    reliability = min(1,minutes/650) if minutes else min(1,games/25)
+    return round(max(55,min(99,68+(estimate-68)*reliability)))
+
 def main():
     teams={(r["season"],r["lg"],r["abbreviation"]):r["team"] for r in rows("Team Abbrev.csv")}
     careers={r["player_id"]:r for r in rows("Player Career Info.csv")}
+    advanced={(r["player_id"],r["season"],r["lg"],r["team"]):r for r in rows("Advanced.csv")}
     team_games=list(rows("Team Stats Per Game.csv"))
     opponent_games={(r["season"],r["lg"],r["abbreviation"]):r for r in rows("Opponent Stats Per Game.csv")}
     team_groups=collections.defaultdict(list)
@@ -71,6 +87,8 @@ def main():
         if steals is not None and blocks is not None: fields["defense"]=steals+blocks
         item={"id":uid,"athleteId":r["player_id"],"name":r["player"],"season":int(r["season"]),"league":r["lg"],"team":teams[key],"teamName":teams[key],"position":pos,"careerPosition":career.get("pos"),"era":era,"games":num(r,"g"),"metrics":fields}
         item["stats"]={"points":num(r,"pts_per_game"),"rebounds":num(r,"trb_per_game"),"assists":num(r,"ast_per_game"),"steals":steals,"blocks":blocks,"minutes":num(r,"mp_per_game")}
+        adv=advanced.get((r["player_id"],*key),{})
+        item["overall"]=historical_overall(r,adv)
         catalog.append(item)
         for field,value in fields.items():
             if value is not None: groups[(r["season"],r["lg"],field)].append(value)

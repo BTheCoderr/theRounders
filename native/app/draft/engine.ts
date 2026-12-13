@@ -7,8 +7,8 @@ export const eras = ["1946–1959","1960–1969","1970–1979","1980–1989","19
 export type Position = typeof positions[number];
 export type Era = typeof eras[number];
 export type LegacyEra=typeof legacyEras[number];
-export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats};
-export const draftRulesVersion=12;
+export type Player = {id:string; name:string; team:string; position:Position; era:Era|LegacyEra; offense:number; defense:number; spacing:number; creation:number; athleteId?:string; season?:number; league?:string; teamName?:string; positionEstimated?:boolean;stats?:HistoricalStats;overall?:number};
+export const draftRulesVersion=13;
 export function randomSeed(){return Math.floor(Math.random()*4294967296)>>>0}
 export function rng(seed:number){let n=seed>>>0;return ()=>{n=(n+0x6D2B79F5)>>>0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296}}
 export const eraIdentity:Record<Era,{label:string;spacing:number;creation:number;defense:number}>={
@@ -166,7 +166,7 @@ export function playoffs(regularWins:number,overall:number,seed:number,skills?:P
  return {qualified:true,champion:series.length===4&&series[3].wins===4,series};
 }
 
-export function playerRating(p:Player){return Math.round(.36*p.offense+.30*p.defense+.18*p.spacing+.16*p.creation)}
+export function playerRating(p:Player){return p.overall??Math.round(.36*p.offense+.30*p.defense+.18*p.spacing+.16*p.creation)}
 export function playerArchetype(p:Player){
  if(p.offense>=90&&p.defense>=90)return "Two-way star";
  if(p.spacing>=92)return "Sharpshooter";

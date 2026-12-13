@@ -1,7 +1,7 @@
 // Historical draft adapter. No generated identities or invented franchise names.
 export type HistoricalStats={points:number|null;rebounds:number|null;assists:number|null;steals:number|null;blocks:number|null;minutes:number|null};
 export type HistoricalTeam={team:string;season:number;league:string;offense:number;defense:number;creation:number;spacing:number;pace:number;threeRate:number};
-export type HistoricalPlayer={id:string;athleteId:string;name:string;season:number;league:string;team:string;teamName:string;position:string|null;careerPosition?:string;era:string;offense:number;defense:number;spacing:number;creation:number;games:number|null;stats?:HistoricalStats};
+export type HistoricalPlayer={id:string;athleteId:string;name:string;season:number;league:string;team:string;teamName:string;position:string|null;careerPosition?:string;era:string;overall?:number;offense:number;defense:number;spacing:number;creation:number;games:number|null;stats?:HistoricalStats};
 export type HistoricalCatalog={source:string;distributionCleared:boolean;players:HistoricalPlayer[];teams?:HistoricalTeam[]};
 export const historicalPositions=["PG","SG","SF","PF","C"] as const;
 export function historicalEligible(p:HistoricalPlayer,position:string){
