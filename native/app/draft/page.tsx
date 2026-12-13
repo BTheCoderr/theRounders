@@ -103,7 +103,7 @@ export default function Draft(){
  const opponent=useMemo(()=>activeOpponent?simulate(activeOpponent.roster,activeOpponent.seed,activeOpponent.reroll,activeOpponent.pool):null,[activeOpponent]);
  const round=run?.roster.length??0;
  const done=!!run&&round===5;
- const draw=run&&!done?draftRound(run.seed,round,run.rerollRound===round,run.roster,draftPool(run.mode,run.opponent)):null;
+ const draw=useMemo(()=>run&&!done?draftRound(run.seed,round,run.rerollRound===round,run.roster,draftPool(run.mode,run.opponent)):null,[run,done,round]);
  const options=draw?.choices??[];
 
  const result=useMemo(()=>run&&done?simulate(run.roster,run.seed,run.rerollRound,draftPool(run.mode,run.opponent)):null,[run,done]);
