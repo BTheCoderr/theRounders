@@ -1,7 +1,7 @@
 import React,{useState} from "react";
 import {View,Text,Pressable,StyleSheet} from "react-native";
 import {Ionicons} from "@expo/vector-icons";
-import {ringCollection,modeRecords,recordModes,modeLabels} from "./careerMuseum";
+import {ringCollection,modeRecords,recordModes,modeLabels} from "./museumRecords";
 import type {DraftRecord} from "./records";
 import type {Progress} from "./progression";
 export default function CareerMuseum({progress,records}:{progress:Progress;records:DraftRecord[]}){

@@ -1,5 +1,5 @@
 import {parseRivalries,type RivalryMatch} from "./rivalries.ts";
-import {creditRings} from "./careerMuseum.ts";
+import {creditRings} from "./museumRecords.ts";
 import {parseFranchise,type FranchiseIdentity} from "./franchiseIdentity.ts";
 import {creditDraftFinishes,equippedFinish,type FinishId} from "./cosmetics.ts";
 import {validDay} from "./clock.ts";

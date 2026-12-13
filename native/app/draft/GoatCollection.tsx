@@ -1,6 +1,6 @@
 "use client";
 import {useMemo,useState} from "react";
-import {goatCollection} from "./goatCollection";
+import {goatCollection} from "./goatAlbums";
 import {Jersey,initials} from "./ArenaVisuals";
 import styles from "./draft.module.css";
 export default function GoatCollection({collection}:{collection:string[]}){
