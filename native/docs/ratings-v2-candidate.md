@@ -152,3 +152,200 @@ Initial exact candidate execution on GitHub CSV inputs in JS (same source, modul
 }
 ```
 Run node scripts/audit-ratings-v2.mjs locally. Compare anchor ranges from the research specification; do not promote until calibration passes. Rights remain uncleared. No paid dependencies.
+
+## Second calibration iteration
+The first pass's percentile and reliability ceiling compressed star ratings, and role normalization inflated some specialists' OVR. This candidate replaces the percentile mapping with an explicit 35% role-composite/65% cross-position impact blend and a linear 74+10z scale. The impact estimate uses BPM/WS48 where available, otherwise PER/total WS/WS48; historical defensive context falls back to opponent points per game (lower confidence, not pace-adjusted). These are model-design departures from the research report's initial proposed curve and are provisional. No player-name overrides. Anchor ranges below are diagnostic targets, not licensed ratings; the Porzingis 2024 check uses Boston rather than the report's unspecified prime NY season. Do not promote before resolving failed gates and separating role-relative ratings from absolute matchup skills.
+```json
+{
+  "counts": {
+    "nba": 28314,
+    "elite": 153,
+    "ovr90": 410,
+    "shoot95": 159,
+    "unrated": 0,
+    "anchorsPassed": 11
+  },
+  "selected": [
+    {
+      "name": "Kevin Garnett",
+      "season": 2004,
+      "ovr": 99,
+      "shooting": 73,
+      "interior": 90,
+      "range": [
+        97,
+        99
+      ],
+      "pass": true
+    },
+    {
+      "name": "Mike Conley",
+      "season": 2017,
+      "ovr": 90,
+      "shooting": 85,
+      "interior": 78,
+      "range": [
+        87,
+        90
+      ],
+      "pass": true
+    },
+    {
+      "name": "Kevin Garnett",
+      "season": 2016,
+      "ovr": 76,
+      "shooting": 73,
+      "interior": 80,
+      "range": [
+        73,
+        79
+      ],
+      "pass": true
+    },
+    {
+      "name": "Wilt Chamberlain",
+      "season": 1962,
+      "ovr": 99,
+      "shooting": null,
+      "interior": 84,
+      "range": [
+        97,
+        99
+      ],
+      "pass": true
+    },
+    {
+      "name": "Kyle Lowry",
+      "season": 2017,
+      "ovr": 89,
+      "shooting": 85,
+      "interior": 79,
+      "range": [
+        87,
+        91
+      ],
+      "pass": true
+    },
+    {
+      "name": "Michael Jordan",
+      "season": 1991,
+      "ovr": 99,
+      "shooting": 79,
+      "interior": 90,
+      "range": [
+        99,
+        99
+      ],
+      "pass": true
+    },
+    {
+      "name": "LeBron James",
+      "season": 2013,
+      "ovr": 99,
+      "shooting": 91,
+      "interior": 79,
+      "range": [
+        99,
+        99
+      ],
+      "pass": true
+    },
+    {
+      "name": "Stephen Curry",
+      "season": 2016,
+      "ovr": 99,
+      "shooting": 99,
+      "interior": 82,
+      "range": [
+        98,
+        99
+      ],
+      "pass": true
+    },
+    {
+      "name": "Bill Russell",
+      "season": 1965,
+      "ovr": 95,
+      "shooting": null,
+      "interior": 95,
+      "range": [
+        96,
+        98
+      ],
+      "pass": false
+    },
+    {
+      "name": "Tim Duncan",
+      "season": 2003,
+      "ovr": 94,
+      "shooting": 79,
+      "interior": 91,
+      "range": [
+        96,
+        98
+      ],
+      "pass": false
+    },
+    {
+      "name": "Kobe Bryant",
+      "season": 2006,
+      "ovr": 94,
+      "shooting": 77,
+      "interior": 80,
+      "range": [
+        95,
+        97
+      ],
+      "pass": false
+    },
+    {
+      "name": "Kawhi Leonard",
+      "season": 2017,
+      "ovr": 97,
+      "shooting": 83,
+      "interior": 82,
+      "range": [
+        95,
+        97
+      ],
+      "pass": true
+    },
+    {
+      "name": "Nick Anderson",
+      "season": 1995,
+      "ovr": 84,
+      "shooting": 85,
+      "interior": 79,
+      "range": [
+        82,
+        86
+      ],
+      "pass": true
+    },
+    {
+      "name": "Kristaps Porziņģis",
+      "season": 2024,
+      "ovr": 85,
+      "shooting": 84,
+      "interior": 78,
+      "range": [
+        87,
+        90
+      ],
+      "pass": false
+    },
+    {
+      "name": "Kyle Korver",
+      "season": 2015,
+      "ovr": 83,
+      "shooting": 97,
+      "interior": 82,
+      "range": [
+        82,
+        85
+      ],
+      "pass": true
+    }
+  ]
+}
+```
