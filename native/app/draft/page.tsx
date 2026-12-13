@@ -4,8 +4,7 @@ import Link from "next/link";
 import {setSoundEnabled,soundEnabled,playCue,unlockSound} from "./audio";
 import SeasonResults from "./SeasonResults";
 import {classicLobbyArt,dynastyLobbyArt,dailyLobbyArt} from "./lobbyArt";
-import {BrandCrest} from "./ArenaVisuals";
-import {jerseyTop} from "./approvedArt";
+import {BrandCrest,Jersey} from "./ArenaVisuals";
 import DraftBoard from "./DraftBoard";
 import CollectiblesShop from "./CollectiblesShop";
 import {equippedFinish,creditDraftFinishes} from "./cosmetics";
@@ -189,7 +188,7 @@ export default function Draft(){
   <header className={styles.inGameHeader}><div><p className={styles.kicker}>BASKETBALL DRAFT</p><h1>{done?"Your season":<>Build your <em>starting five</em></>}</h1></div><button className={styles.back} onClick={exitDraft}>{done?"Exit draft":"Save & exit"}</button></header>
    <div className={styles.progress}><span>{draftModeName(run.mode).toUpperCase()} / {done?"COMPLETE":"ROUND "+(round+1)+" OF 5"}</span><div aria-label={round+" of five players picked"}>{positions.map((pos,i)=><i key={pos} className={i<round?styles.filled:""}/>)}</div></div>
    <div className={styles.draftStage+" "+(!done?styles.approvedDraft:"")}>
-    {!done&&<section className={styles.lineupStrip} aria-label="Starting five"><div className={styles.lineupHeading}><strong>STARTING FIVE</strong><span>{round} / 5</span></div><div className={styles.lineupSlots}>{positions.map(pos=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={styles.shieldSlot} data-finish={equippedFinish(progress).id} data-filled={!!player}><div className={styles.shieldInner}><img alt="" src={jerseyTop} className={styles.shieldShoulders}/><b>{pos}</b><strong>{player?player.name:"OPEN"}</strong><span aria-hidden="true">◈</span></div></div>})}</div></section>}
+    {!done&&<section className={styles.lineupStrip} aria-label="Starting five"><div className={styles.lineupHeading}><strong>STARTING FIVE</strong><span>{round} / 5</span></div><div className={styles.lineupSlots}>{positions.map(pos=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={styles.shieldSlot} data-finish={equippedFinish(progress).id} data-filled={!!player}><div className={styles.shieldInner}><div className={styles.shieldJersey}><Jersey initials={pos} tone={equippedFinish(progress).base} trim={equippedFinish(progress).accent}/></div><strong>{player?player.name:"OPEN"}</strong><span aria-hidden="true">◈</span></div></div>})}</div></section>}
     {!done?<section className={styles.selection}><div className={styles.panelHead}><h2>DRAFT BOARD</h2><button className={styles.reroll} disabled={run.rerollRound!==null} onClick={reroll}>{run.rerollRound===null?"↻ Reroll draw":"Reroll used"}</button></div>
      {draw&&<DraftRoulette key={round+":"+run.rerollRound} era={draw.era} franchise={draw.franchise} choices={options} seed={run.seed+round+(run.rerollRound===round?97:0)}/>}
      <p className={styles.hint}>Any open position. Every player is from the drawn team and era.</p>

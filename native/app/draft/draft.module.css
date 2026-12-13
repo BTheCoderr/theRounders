@@ -271,3 +271,6 @@
 .shieldSlot[data-finish=triple]{background:linear-gradient(135deg,#ccffe6,#39916c,#93e3c2)}.shieldSlot[data-finish=triple] .shieldInner{background:#143d36}
 .shieldSlot[data-finish=perfect]{background:linear-gradient(135deg,#fff,#8ea6da,#fff)}.shieldSlot[data-finish=perfect] .shieldInner{background:#273c69}
 .shieldSlot[data-finish=weekly]{background:linear-gradient(135deg,#ffe0b9,#b55c2a,#ffac70)}.shieldSlot[data-finish=weekly] .shieldInner{background:#47291e}
+
+/* Basketball uniforms have real sleeveless silhouettes, not generic shirt icons. */
+.shell .shieldInner{padding-top:7px;gap:3px}.shieldJersey{width:100%;height:clamp(44px,11vw,77px);display:grid;place-items:center}.shell .lineupSlots .shieldJersey svg{height:100%;width:100%;max-height:none}.shell .shieldInner>strong{min-height:2.3em;display:grid;place-items:center}.shell .finishPreview{height:136px}.shell .finishPreview svg{height:120px;width:100%;max-height:120px}
