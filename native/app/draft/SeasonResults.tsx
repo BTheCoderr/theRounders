@@ -10,6 +10,7 @@ import type {PosterMode} from "./poster";
 import {pointBreakdown,rankInfo,dailyRankEligible,type Progress} from "./progression";
 import {compareScores} from "./challenge";
 import styles from "./draft.module.css";
+import {ArenaScene,Jersey,initials} from "./ArenaVisuals";
 type Result=ReturnType<typeof simulate>;
 export default function SeasonResults({result,onFinish,onShare,onChallenge,onReplay,copied,opponent,roster,seed,mode,progress,day,recordId}:{roster:Player[];seed:number;mode:PosterMode;result:Result;onFinish:()=>void;onShare:()=>void;onChallenge:()=>void;onReplay:()=>void;copied:string;opponent:Result|null;progress:Progress;day:string;recordId:string}){
  const [played,setPlayed]=useState(82);
@@ -49,8 +50,8 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
   </div>
  </section>;
  return <section className={styles.resultScreen} aria-label="Season results">
-  <div className={styles.resultHeroV2}>
-   <svg viewBox="0 0 360 220" className={styles.courtBackdrop} aria-hidden="true"><g fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="8" y="8" width="344" height="204" rx="8"/><path d="M180 8v204"/><circle cx="180" cy="110" r="41"/><path d="M8 54h80v112H8m344-112h-80v112h80M8 22c150 0 150 176 0 176m344-176c-150 0-150 176 0 176"/><circle cx="88" cy="110" r="32"/><circle cx="272" cy="110" r="32"/></g></svg>
+  <div className={styles.resultHeroV2+" "+(complete&&result.postseason.champion?styles.victoryHero:"")}>
+   <ArenaScene champion={complete&&result.postseason.champion}/><div className={styles.arenaShade} aria-hidden="true"/>
    <div className={styles.resultKicker}><span>{complete?"SEASON COMPLETE":"LIVE SIMULATION"}</span><span>{played}/82</span></div>
    <div className={styles.resultRecord}>{wins}<em>–</em>{losses}</div>
    <div className={styles.resultOutcome}>{complete?(result.postseason.champion?"LEAGUE CHAMPIONS":wins===82?"PERFECT REGULAR SEASON":result.postseason.qualified?"PLAYOFF TEAM":"SEASON ENDED"):"ON THE COURT"}</div>
@@ -59,8 +60,8 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
   </div>
   {complete?<>
     <div className={styles.resultActions}><button className={styles.primary} onClick={onReplay}>RUN IT BACK <span>↻</span></button><button className={styles.secondary} onClick={onShare}>Share lineup <span>↗</span></button></div>
-    <div className={styles.resultMvp}><div className={styles.mvpMonogram} aria-hidden="true">{result.awards.mvp.name.split(/\s+/).map(n=>n[0]).slice(0,2).join("")}</div><div><small>SEASON MVP</small><h3>{result.awards.mvp.name}</h3><p>{result.awards.mvp.points} PPG · {result.awards.mvp.rebounds} RPG · {result.awards.mvp.assists} APG</p></div></div>
-    <div className={styles.resultFive}><small>YOUR STARTING FIVE</small><div>{["PG","SG","SF","PF","C"].map(pos=>{const p=roster.find(q=>q.position===pos);return <div key={pos}><span>{pos}</span><strong>{p?.name??"—"}</strong></div>})}</div></div>
+    <div className={styles.resultMvp}><div className={styles.mvpMonogram} aria-hidden="true"><Jersey initials={initials(result.awards.mvp.name)} tone="#205eae"/></div><div><small>SEASON MVP</small><h3>{result.awards.mvp.name}</h3><p>{result.awards.mvp.points} PPG · {result.awards.mvp.rebounds} RPG · {result.awards.mvp.assists} APG</p></div></div>
+    <div className={styles.resultFive}><small>YOUR STARTING FIVE</small><div>{["PG","SG","SF","PF","C"].map(pos=>{const p=roster.find(q=>q.position===pos);return <div key={pos}><span>{pos}</span>{p&&<Jersey initials={initials(p.name)} tone="#205eae"/>}<strong>{p?.name??"—"}</strong></div>})}</div></div>
     <section className={styles.rpReward}><div className={styles.resultKicker}><span>ROUNDERS POINTS</span><span>{rank.rank}</span></div><strong className={styles.rpTotal}>{points.total.toLocaleString()} RP</strong><div className={styles.rpTrack}><i style={{width:rank.percent+"%"}}/></div><p className={styles.hint}>{rank.next?rank.remaining.toLocaleString()+" RP until "+rank.next:"Maximum rank reached"} · {progress.rp.toLocaleString()} lifetime RP</p><details><summary>Points breakdown</summary>{points.items.map(i=><div key={i.label} className={styles.rpLine}><span>{i.label}</span><b>+{i.points.toLocaleString()}</b></div>)}<p className={styles.hint}>{ranked?"Rewards credited once per completed lineup.":"Daily practice replay · no additional RP."}</p></details></section>
        {opponent&&<div className={styles.challengePanel}><div className={styles.panelHead}><h2>Head-to-head</h2><span>{compareScores(result,opponent)==="win"?"YOU WIN":compareScores(result,opponent)==="loss"?"FRIEND WINS":"TIE"}</span></div><div className={styles.versus}><div><small>YOU</small><strong>{result.wins}–{result.losses}</strong><small>{result.postseason.champion?"Champion":"No title"} · {result.overall} OVR</small></div><b>VS</b><div><small>FRIEND</small><strong>{opponent.wins}–{opponent.losses}</strong><small>{opponent.postseason.champion?"Champion":"No title"} · {opponent.overall} OVR</small></div></div><p className={styles.hint}>Titles rank first, then wins, then overall. This is an unranked asynchronous challenge.</p></div>}
 

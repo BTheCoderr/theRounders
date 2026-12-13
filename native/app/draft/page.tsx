@@ -3,6 +3,7 @@ import {useState,useEffect,useRef,useMemo,useCallback} from "react";
 import Link from "next/link";
 import {setSoundEnabled,soundEnabled,playCue,unlockSound} from "./audio";
 import SeasonResults from "./SeasonResults";
+import {BrandCrest,Jersey,initials} from "./ArenaVisuals";
 import DraftBoard from "./DraftBoard";
 import ballArt from "./arena-ball";
 import trophyArt from "./arena-trophy";
@@ -156,7 +157,7 @@ export default function Draft(){
   }catch{setCopied("Share canceled or unavailable.")}
  }
  return <main className={styles.shell}>
-  <div className={styles.top+" "+styles.gameBrand}><span className={styles.brandMark} aria-label="Rounders"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><path d="M3 20h34M20 3v34M8 8c18 2 22 22 24 24M32 8C14 10 10 30 8 32"/></svg><strong>ROUNDERS</strong></span><span className={styles.walletPill}>{progress.rp.toLocaleString()} RP · {progress.coins.toLocaleString()} C</span></div>
+  <div className={styles.top+" "+styles.gameBrand}><span className={styles.brandMark} aria-label="Rounders"><BrandCrest/><strong>ROUNDERS</strong></span><span className={styles.walletPill}>{progress.rp.toLocaleString()} RP · {progress.coins.toLocaleString()} C</span></div>
   {!run?<div className={styles.gameLobby}>
    <header className={styles.lobbyHeader}><div><p className={styles.kicker}>THE GAME ROOM</p><h1>Own the <em>court.</em></h1><p>BUILD · MANAGE · SIMULATE · WIN</p></div><button className={styles.profileShortcut} onClick={()=>setTab("profile")} aria-label="Open profile"><span>LV {level.level} · {rank.rank}</span><strong>{progress.rp.toLocaleString()} <small>RP</small></strong><i aria-hidden="true"><b style={{width:rank.percent+"%"}}/></i></button></header>
    <button type="button" className={styles.secondary} aria-pressed={audio} onClick={()=>{setSoundEnabled(!audio);setAudio(!audio)}}>Sound {audio?"on":"off"}</button>
@@ -185,7 +186,7 @@ export default function Draft(){
   <header className={styles.inGameHeader}><div><p className={styles.kicker}>BASKETBALL DRAFT</p><h1>{done?"Your season":"Build your starting five"}</h1></div><button className={styles.back} onClick={exitDraft}>{done?"Exit draft":"Save & exit"}</button></header>
    <div className={styles.progress}><span>{run.mode==="daily"?"DAILY DRAFT":run.mode==="challenge"?"FRIEND CHALLENGE":"CLASSIC DRAFT"} / {done?"COMPLETE":"ROUND "+(round+1)+" OF 5"}</span><div aria-label={round+" of five players picked"}>{positions.map((pos,i)=><i key={pos} className={i<round?styles.filled:""}/>)}</div></div>
    <div className={styles.draftStage}>
-    <section className={styles.lineupStrip} aria-label="Starting five"><div className={styles.lineupHeading}><strong>STARTING FIVE</strong><span>{round} / 5</span></div><div className={styles.lineupSlots}>{positions.map(pos=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={player?styles.lineupFilled:styles.lineupOpen}><small>{pos}</small><strong>{player?player.name:"OPEN"}</strong></div>})}</div></section>
+    {!done&&<section className={styles.lineupStrip} aria-label="Starting five"><div className={styles.lineupHeading}><strong>STARTING FIVE</strong><span>{round} / 5</span></div><div className={styles.lineupSlots}>{positions.map(pos=>{const player=run.roster.find(p=>p.position===pos);return <div key={pos} className={player?styles.lineupFilled:styles.lineupOpen}><small>{pos}</small>{player?<Jersey initials={initials(player.name)} tone="#205eae"/>:<span className={styles.emptyJersey}>+</span>}<strong>{player?player.name:"OPEN"}</strong></div>})}</div></section>}
     {!done?<section className={styles.selection}><div className={styles.panelHead}><h2>DRAFT BOARD</h2><button className={styles.reroll} disabled={run.rerollRound!==null} onClick={reroll}>{run.rerollRound===null?"↻ Reroll draw":"Reroll used"}</button></div>
      {draw&&<DraftRoulette key={round+":"+run.rerollRound} era={draw.era} franchise={draw.franchise} seed={run.seed+round+(run.rerollRound===round?97:0)}/>}
      <p className={styles.hint}>Any open position. Every player is from the drawn team and era.</p>
