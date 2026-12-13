@@ -1,6 +1,7 @@
 import {migratePlayerName} from "./migration.ts";
 import {validDay} from "./clock.ts";
-export type DraftRecord={id:string;mode:"classic"|"daily"|"challenge";day:string;wins:number;overall:number;champion:boolean;players:string[];defense?:number;qualified?:boolean;playoffRounds?:number};
+import type {DraftMode,DraftPool} from "./engine.ts";
+export type DraftRecord={id:string;mode:DraftMode;pool?:DraftPool;day:string;wins:number;overall:number;champion:boolean;players:string[];defense?:number;qualified?:boolean;playoffRounds?:number};
 export const recordKey="rounders.draft.records.v1";
 export function mergeRecord(records:DraftRecord[],record:DraftRecord){
  if(records.some(r=>r.id===record.id))return records;
@@ -13,8 +14,8 @@ export function parseRecords(raw:string|null):DraftRecord[]{
   const result:DraftRecord[]=[];
   const ids=new Set<string>();
   for(const r of data){
-   if(!r||typeof r.id!=="string"||r.id.length===0||r.id.length>500||ids.has(r.id)||!["classic","daily","challenge"].includes(r.mode)||!validDay(r.day)||!Number.isInteger(r.wins)||r.wins<0||r.wins>82||!Number.isInteger(r.overall)||r.overall<0||r.overall>100||typeof r.champion!=="boolean"||!Array.isArray(r.players)||r.players.length!==5||!r.players.every((p:unknown)=>typeof p==="string"&&p.length>0&&p.length<=100))continue;
-   ids.add(r.id);result.push({id:r.id,mode:r.mode,day:r.day,wins:r.wins,overall:r.overall,champion:r.champion,players:r.players.map(migratePlayerName),...(typeof r.qualified==="boolean"?{qualified:r.qualified}:{}),...(Number.isInteger(r.playoffRounds)&&r.playoffRounds>=0&&r.playoffRounds<=4?{playoffRounds:r.playoffRounds}:{}),...(Number.isInteger(r.defense)&&r.defense>=0&&r.defense<=100?{defense:r.defense}:{})});
+   if(!r||typeof r.id!=="string"||r.id.length===0||r.id.length>500||ids.has(r.id)||!["classic","alltime","oldschool","daily","challenge"].includes(r.mode)||!validDay(r.day)||!Number.isInteger(r.wins)||r.wins<0||r.wins>82||!Number.isInteger(r.overall)||r.overall<0||r.overall>100||typeof r.champion!=="boolean"||!Array.isArray(r.players)||r.players.length!==5||!r.players.every((p:unknown)=>typeof p==="string"&&p.length>0&&p.length<=100))continue;
+   ids.add(r.id);result.push({id:r.id,mode:r.mode,...(["classic","alltime","oldschool"].includes(r.pool)?{pool:r.pool}:{}),day:r.day,wins:r.wins,overall:r.overall,champion:r.champion,players:r.players.map(migratePlayerName),...(typeof r.qualified==="boolean"?{qualified:r.qualified}:{}),...(Number.isInteger(r.playoffRounds)&&r.playoffRounds>=0&&r.playoffRounds<=4?{playoffRounds:r.playoffRounds}:{}),...(Number.isInteger(r.defense)&&r.defense>=0&&r.defense<=100?{defense:r.defense}:{})});
    if(result.length===200)break;
   }
   return result;

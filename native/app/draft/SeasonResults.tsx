@@ -21,7 +21,7 @@ export default function SeasonResults({result,onFinish,onShare,onChallenge,onRep
  const complete=played===82;
  const ranked=mode!=="daily"||dailyRankEligible(progress,day,recordId);
  const dailyBonus=mode==="daily"&&ranked;
- const points=pointBreakdown({wins:result.wins,champion:result.postseason.champion,qualified:result.postseason.qualified,playoffRounds:result.postseason.series.filter(s=>s.wins===4).length},dailyBonus);
+ const points=pointBreakdown({mode,wins:result.wins,champion:result.postseason.champion,qualified:result.postseason.qualified,playoffRounds:result.postseason.series.filter(s=>s.wins===4).length},dailyBonus);
  const rank=rankInfo(progress.rp);
  const lastPlayed=useRef(0);
  useEffect(()=>{const previous=lastPlayed.current;lastPlayed.current=played;if(played<=previous)return;if(played===82&&result.postseason.champion){playCue("champion");return}if(played-previous!==1||speed===3)return;const g=result.games[played-1];if(g)playCue(g.close?"close":g.won?"win":"loss")},[played,result,speed]);
