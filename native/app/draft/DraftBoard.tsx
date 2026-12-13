@@ -1,13 +1,13 @@
 "use client";
 import {useMemo,useState} from "react";
 import {positions,playerRating,type Player,type Position} from "./engine";
-import {draftBoard,boardSorts,statLabel,type BoardSort} from "./draftBoard";
+import {draftBoard,boardSorts,statLabel,cardTier,type BoardSort} from "./draftBoard";
 import PlayerCard from "./PlayerCard";
 import styles from "./draft.module.css";
 const labels={rating:"OVR",points:"PPG",rebounds:"RPG",assists:"APG",steals:"SPG",blocks:"BPG"};
 const seasonLabel=(p:Player)=>p.season?`${p.season-1}–${String(p.season).slice(-2)}`:p.era;
 export default function DraftBoard({choices,roster,onPick}:{choices:Player[];roster:Player[];onPick:(p:Player)=>void}){
- const [query,setQuery]=useState(""),[position,setPosition]=useState<Position|"all">("all"),[sort,setSort]=useState<BoardSort>("points"),[expanded,setExpanded]=useState<string|null>(null),[selected,setSelected]=useState<string|null>(null);
+ const [query,setQuery]=useState(""),[position,setPosition]=useState<Position|"all">("all"),[sort,setSort]=useState<BoardSort>("rating"),[expanded,setExpanded]=useState<string|null>(null),[selected,setSelected]=useState<string|null>(null);
  const rows=useMemo(()=>draftBoard(choices,query,position,sort),[choices,query,position,sort]);
  const open=positions.filter(p=>!roster.some(q=>q.position===p));
  const chosen=choices.find(p=>p.id===selected);
@@ -17,8 +17,8 @@ export default function DraftBoard({choices,roster,onPick}:{choices:Player[];ros
  <div className={styles.boardCount}><span>{rows.length} eligible athletes</span><span>Tap a player to scout & draft</span></div>
  <div className={styles.boardHead}><span>PLAYER / SEASON</span>{(["PPG","RPG","APG","SPG","BPG"] as const).map(x=><span key={x}>{x}</span>)}</div>
  <div className={styles.boardScroll}>{rows.length===0?<p className={styles.hint}>No matching players. Change the filter.</p>:rows.map(row=><div key={row.id} className={styles.boardGroup}>
- <button type="button" className={styles.boardRow} onClick={()=>{setExpanded(expanded===row.id?null:row.id);setSelected(row.player.id)}} aria-expanded={expanded===row.id}><span className={styles.boardIdentity}><span className={styles.boardRating} data-tier={playerRating(row.player)>=90?"elite":playerRating(row.player)>=80?"star":"standard"}><b>{playerRating(row.player)}</b><small>OVR</small></span><span><strong>{row.player.name}</strong><small>{row.player.position} · {seasonLabel(row.player)}</small></span></span>{(["points","rebounds","assists","steals","blocks"] as const).map(k=><b key={k}>{statLabel(row.player,k)}</b>)}</button>
- {expanded===row.id&&<div className={styles.boardDetail}><div><small>SELECT SEASON & POSITION</small><div className={styles.boardVersions}>{row.versions.map(p=><button key={p.id} type="button" aria-pressed={selected===p.id} onClick={()=>setSelected(p.id)}>{seasonLabel(p)} · {p.position} · {playerRating(p)} OVR</button>)}</div></div>{chosen&&row.versions.some(p=>p.id===chosen.id)&&<PlayerCard player={chosen} featured={false} onPick={()=>onPick(chosen)}/>}</div>}
+ <button type="button" className={styles.boardRow} data-tier={cardTier(playerRating(row.player))} onClick={()=>{setExpanded(expanded===row.id?null:row.id);setSelected(row.player.id)}} aria-expanded={expanded===row.id}><span className={styles.boardIdentity}><span className={styles.boardRating} data-tier={cardTier(playerRating(row.player))}><b>{playerRating(row.player)}</b><small>OVR</small></span><span><strong>{row.player.name}</strong><small>{row.player.position} · {seasonLabel(row.player)}{row.versions.length>1?" · "+row.versions.length+" options":""}</small>{playerRating(row.player)>=97&&<span className={styles.legendLabel}>★ LEGEND</span>}</span></span>{(["points","rebounds","assists","steals","blocks"] as const).map(k=><b key={k}>{statLabel(row.player,k)}</b>)}</button>
+ {expanded===row.id&&<div className={styles.boardDetail}><div><small>{row.versions.length>1?"SELECT SEASON & POSITION":"AVAILABLE SEASON"}</small><div className={styles.boardVersions}>{row.versions.map(p=><button key={p.id} type="button" aria-pressed={selected===p.id} onClick={()=>setSelected(p.id)}>{seasonLabel(p)} · {p.position} · {playerRating(p)} OVR</button>)}</div></div>{chosen&&row.versions.some(p=>p.id===chosen.id)&&<PlayerCard player={chosen} featured={false} onPick={()=>onPick(chosen)}/>}</div>}
  </div>)}</div>
  </div>
 }

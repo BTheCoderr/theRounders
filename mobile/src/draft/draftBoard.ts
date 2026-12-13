@@ -11,3 +11,8 @@ export function draftBoard(choices:readonly Player[],query="",position:Position|
  for(const p of filtered){const key=p.athleteId??p.id;const list=groups.get(key)??[];list.push(p);groups.set(key,list)}
  return [...groups.entries()].map(([id,versions])=>{versions.sort(compare);return {id,player:versions[0],versions}}).sort((a,b)=>compare(a.player,b.player));
 }
+
+// Card rarity describes the selected season's game rating, not career accolades.
+export function cardTier(rating:number){return rating>=97?"legend":rating>=90?"elite":rating>=80?"star":"standard"}
+export function tierLabel(rating:number){return ({legend:"Legend",elite:"Elite",star:"Star",standard:"Rotation"} as const)[cardTier(rating)]}
+export function bestAvailable(choices:readonly Player[]){return choices.reduce<Player|null>((best,p)=>!best||playerRating(p)>playerRating(best)?p:best,null)}
