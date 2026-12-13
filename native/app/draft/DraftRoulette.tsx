@@ -1,6 +1,7 @@
 import {eras,reelSequence} from "./engine";
 import {players} from "./engine";
 import styles from "./draft.module.css";
+import {ArenaScene} from "./ArenaVisuals";
 import ballArt from "./arena-ball";
 import jerseyArt from "./arena-jersey";
 function Reel({value,frames,label,art}:{value:string;frames:string[];label:string;art:string}){
@@ -9,5 +10,5 @@ function Reel({value,frames,label,art}:{value:string;frames:string[];label:strin
 export default function DraftRoulette({era,franchise,seed}:{era:string;franchise:string;seed:number}){
  const teams=[...new Set(players.filter(p=>p.era===era).map(p=>p.team))];
  const label=franchise;
- return <div className={styles.spinPanel} aria-live="polite"><div className={styles.spinHeader}><span>DRAFT REVEAL</span><span>HISTORICAL PLAYER POOL</span></div><div className={styles.spinGrid}><Reel value={era} frames={reelSequence(era,eras,seed)} label="ERA" art={ballArt}/><Reel value={label} frames={reelSequence(label,teams,seed^12345)} label="TEAM" art={jerseyArt}/></div></div>
+ return <div className={styles.spinPanel+" "+styles.arenaReveal} aria-live="polite"><ArenaScene/><div className={styles.arenaShade} aria-hidden="true"/><div className={styles.spinHeader}><span>DRAFT REVEAL</span><span>HISTORICAL PLAYER POOL</span></div><div className={styles.spinGrid}><Reel value={era} frames={reelSequence(era,eras,seed)} label="ERA" art={ballArt}/><Reel value={label} frames={reelSequence(label,teams,seed^12345)} label="TEAM" art={jerseyArt}/></div></div>
 }
