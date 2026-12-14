@@ -29,6 +29,14 @@ class RatingsV2Tests(unittest.TestCase):
     def test_overall_missing_advanced_metrics(self):
         self.assertTrue(55 <= calibrated_overall({"minutes":3000}, 95, 1962, "NBA") <= 99)
         self.assertEqual(calibrated_overall({}, 99, 1950, "NBA"), 70)
+    def test_display_band_is_monotone(self):
+        values = [calibrate_display_band(i/100) for i in range(5500,9901)]
+        self.assertEqual(values, sorted(values))
+        self.assertEqual((values[0],values[-1]),(55,99))
+        self.assertEqual(calibrate_display_band(73),73)
+        self.assertEqual(calibrate_display_band(96),96)
+        self.assertTrue(82<=calibrate_display_band(81)<=85)
+        self.assertTrue(87<=calibrate_display_band(91)<=90)
     def test_percentile_ties(self):
         self.assertEqual(percentile(2,[1,2,2,3]),.5)
 
