@@ -128,6 +128,7 @@ def main():
                 "tov":per75("tov_per_game"),"stl":per75("stl_per_game"),"blk":per75("blk_per_game"),
                 "trb":per75("trb_per_game"),"orb":per75("orb_per_game"),"drb":per75("drb_per_game"),
                 "minutes":num(adv,"mp") or (games*mpg if mpg is not None else None),
+                "per":num(adv,"per"),"ws48":num(adv,"ws_48"),"ws":num(adv,"ws"),"bpm":num(adv,"bpm"),
                 "team_def":team_profile.get("defense"),
                 "perimeter_prior": {"PG":1,"SG":1,"SF":.5,"PF":0,"C":0}.get(pos),
                 "interior_prior": {"PG":0,"SG":0,"SF":.5,"PF":1,"C":1}.get(pos)}
