@@ -19,6 +19,16 @@ class RatingsV2Tests(unittest.TestCase):
         self.assertGreater(position_composite(a,"PG"),position_composite(a,"C"))
     def test_pre_three(self):
         self.assertEqual(position_composite({"shooting":-5,"scoring":2},"PG",True),2)
+    def test_overall_separates_specialist_from_star(self):
+        specialist = dict(per=15, ws48=.15, ws=8, bpm=2.5, minutes=2500)
+        star = dict(per=29, ws48=.28, ws=18, bpm=10, minutes=3200)
+        self.assertGreater(calibrated_overall(star, 97, 2016, "NBA"),
+                           calibrated_overall(specialist, 99, 2016, "NBA"))
+        self.assertLess(calibrated_overall(specialist, 99, 2016, "NBA"), 87)
+        self.assertLess(calibrated_overall({**star, "minutes": 100}, 97, 2016, "NBA"), 80)
+    def test_overall_missing_advanced_metrics(self):
+        self.assertTrue(55 <= calibrated_overall({"minutes":3000}, 95, 1962, "NBA") <= 99)
+        self.assertEqual(calibrated_overall({}, 99, 1950, "NBA"), 70)
     def test_percentile_ties(self):
         self.assertEqual(percentile(2,[1,2,2,3]),.5)
 
