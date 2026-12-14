@@ -2,7 +2,7 @@
 from collections import defaultdict
 from statistics import median
 from rounders_ratings_v2 import (robust_z, weighted_score, percentile,
-    overall_from_percentile, shooting_percentage, position_composite, shrink)
+    overall_from_percentile, shooting_percentage, position_composite, shrink, calibrated_overall)
 
 def rate_catalog(records):
     """Records contain raw metrics, season, league, position, minutes and games.
@@ -53,6 +53,7 @@ def rate_catalog(records):
     all_composites = sorted(c for _,c,_ in latent.values() if c is not None)
     attr_peers = {k: sorted(s[k] for s,_,_ in latent.values() if s.get(k) is not None) for k in (*formulas,"impact")}
     result = {}
+    by_id = {p['id']: p for p in records}
     # Bisect pre-sorted arrays to avoid sorting the full archive per player.
     from bisect import bisect_left,bisect_right
     def rating(v, peers):
@@ -60,5 +61,6 @@ def rate_catalog(records):
         return overall_from_percentile((bisect_left(peers,v)+bisect_right(peers,v))/(2*len(peers)))
     for uid,(scores,composite,confidence) in latent.items():
         result[uid] = {k:rating(v,attr_peers[k]) for k,v in scores.items()}
-        result[uid].update(overall=rating(composite,all_composites),ratingConfidence=confidence,ratingVersion=2)
+        p = by_id[uid]
+        result[uid].update(overall=calibrated_overall(p["raw"], rating(composite,all_composites), p["season"], p["league"]),ratingConfidence=confidence,ratingVersion=2)
     return result
