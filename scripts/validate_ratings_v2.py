@@ -9,7 +9,11 @@ def validate_anchors(catalog):
         ("Kobe Bryant",2006,95,97), ("Kawhi Leonard",2017,95,97),
         ("Mike Conley",2017,87,90), ("Kevin Garnett",2016,73,79),
         ("Kyle Korver",2015,82,85),
+        ("Kyle Lowry",2016,87,91), ("Bill Russell",1965,96,98),
+        ("Kristaps Porziņģis",2018,87,90), ("Nick Anderson",1995,82,86),
+        ("Shane Battier",2007,80,84),
     ]
+    # The specification leaves several prime years open; fixed benchmark choices above.
     failures=[]
     selected={}
     def pick(name,season):
@@ -25,10 +29,12 @@ def validate_anchors(catalog):
         value=p["overall"]
         print(f"{name} {year}: {value}, target {lo}-{hi}")
         if not lo<=value<=hi: failures.append(f"{name} {year}: {value} outside {lo}-{hi}")
-    lowry=pick("Kyle Lowry",2016)
-    russell=pick("Bill Russell",1965)
-    if lowry and not 87<=lowry["overall"]<=91: failures.append("Prime Lowry outside 87-91")
-    if russell and not 96<=russell["overall"]<=98: failures.append("Peak Russell outside 96-98")
+    lowry=selected.get(("Kyle Lowry",2016))
+    russell=selected.get(("Bill Russell",1965))
+    porzingis=selected.get(("Kristaps Porziņģis",2018))
+    korver=selected.get(("Kyle Korver",2015))
+    if porzingis and not (porzingis["shooting"]>=80 and porzingis["interiorDefense"]>=80): failures.append("Porzingis spacing/rim protection gate failed")
+    if korver and not korver["shooting"]>korver["overall"]: failures.append("Korver shooting specialization gate failed")
     kg=selected.get(("Kevin Garnett",2004))
     conley=selected.get(("Mike Conley",2017))
     late=selected.get(("Kevin Garnett",2016))
@@ -45,6 +51,9 @@ def validate_anchors(catalog):
         if any(not 55<=p.get(k,-1)<=99 for k in ("overall","scoring","finishing","shooting","playmaking","perimeterDefense","interiorDefense","rebounding","availability","impact")):
             failures.append("Invalid attribute: "+p["id"])
             break
+    from collections import Counter
+    distribution=Counter(p["overall"] for p in catalog)
+    print("Rating distribution:", dict(sorted(distribution.items())))
     if failures:
         raise SystemExit("Historical benchmark failures:\n"+"\n".join(failures))
     print("Historical benchmark gates passed")
