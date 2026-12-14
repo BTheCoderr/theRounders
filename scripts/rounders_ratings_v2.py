@@ -68,6 +68,18 @@ def position_composite(attributes, position, pre_three_point=False):
                           if not (pre_three_point and key == "shooting"))
 
 
+def calibrate_display_band(estimate):
+    """Monotone piecewise calibration of the experimental impact score.
+    Preserve the reserve and elite endpoints, compress the middle band.
+    This is a global candidate curve, not a player-specific override.
+    """
+    knots = ((55,55), (75,75), (80,82), (92,90), (96,96), (99,99))
+    estimate = max(55, min(99, estimate))
+    for (x0,y0),(x1,y1) in zip(knots,knots[1:]):
+        if estimate <= x1:
+            return round(y0+(estimate-x0)*(y1-y0)/(x1-x0))
+    return 99
+
 def calibrated_overall(raw, role_rating, season, league):
     """Separate season impact from specialist skill percentiles.
     Keep early-era missing advanced metrics explicit; do not invent BPM.
@@ -90,5 +102,5 @@ def calibrated_overall(raw, role_rating, season, league):
         reliability = min(1, minutes/1800)**.5 if minutes > 0 else 0
         # Small samples regress toward a reserve-level prior, not star status.
         estimate = 70 + reliability*(estimate-70)
-        return round(max(55,min(99,estimate)))
+        return calibrate_display_band(estimate)
     return round(max(55,min(99,70+(role_rating-70)*(minutes/(minutes+400) if minutes>0 else 0))))
