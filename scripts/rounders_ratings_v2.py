@@ -66,3 +66,29 @@ def position_composite(attributes, position, pre_three_point=False):
         weights = POSITION_WEIGHTS[role]
     return weighted_score((attributes.get(key), weight) for key,weight in zip(ATTRIBUTES,weights)
                           if not (pre_three_point and key == "shooting"))
+
+
+def calibrated_overall(raw, role_rating, season, league):
+    """Separate season impact from specialist skill percentiles.
+    Keep early-era missing advanced metrics explicit; do not invent BPM.
+    Coefficients are experimental and must pass held-out archive benchmarks.
+    """
+    per, rate, ws, bpm = (raw.get(k) for k in ("per", "ws48", "ws", "bpm"))
+    minutes = raw.get("minutes") or 0
+    if finite(per) and finite(rate) and finite(ws):
+        # Rate and cumulative contributions both matter: a specialist can
+        # have a very high skill percentile without being an MVP-level player.
+        estimate = 74 + .70*(per-12) + 32*(rate-.06) + .20*ws
+        if finite(bpm):
+            estimate += .30*bpm
+        elif league == "NBA" and season < 1974:
+            # Missing defensive box-score coverage: retain the role composite
+            # as a larger component rather than fabricating advanced metrics.
+            estimate = .30*estimate + .70*role_rating
+        if estimate > 96:
+            estimate = 96 + .55*(estimate-96)
+        reliability = minutes/(minutes+200) if minutes > 0 else 0
+        # Small samples regress toward a reserve-level prior, not star status.
+        estimate = 70 + reliability*(estimate-70)
+        return round(max(55,min(99,estimate)))
+    return round(max(55,min(99,70+(role_rating-70)*(minutes/(minutes+400) if minutes>0 else 0))))
