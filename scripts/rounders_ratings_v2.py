@@ -87,7 +87,7 @@ def calibrated_overall(raw, role_rating, season, league):
             estimate = .30*estimate + .70*role_rating
         if estimate > 96:
             estimate = 96 + .55*(estimate-96)
-        reliability = minutes/(minutes+200) if minutes > 0 else 0
+        reliability = min(1, minutes/1800)**.5 if minutes > 0 else 0
         # Small samples regress toward a reserve-level prior, not star status.
         estimate = 70 + reliability*(estimate-70)
         return round(max(55,min(99,estimate)))
