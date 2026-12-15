@@ -4,7 +4,7 @@ from statistics import median
 from rounders_ratings_v2 import (robust_z, weighted_score, percentile,
     overall_from_percentile, shooting_percentage, position_composite, shrink, calibrated_overall)
 
-def rate_catalog(records):
+def rate_catalog(records, *, diagnostics=None):
     """Records contain raw metrics, season, league, position, minutes and games.
     Returns attributes keyed by record ID. Missing data stays missing internally.
     """
@@ -62,5 +62,8 @@ def rate_catalog(records):
     for uid,(scores,composite,confidence) in latent.items():
         result[uid] = {k:rating(v,attr_peers[k]) for k,v in scores.items()}
         p = by_id[uid]
-        result[uid].update(overall=calibrated_overall(p["raw"], rating(composite,all_composites), p["season"], p["league"]),ratingConfidence=confidence,ratingVersion=2)
+        role_rating = rating(composite,all_composites)
+        if diagnostics is not None:
+            diagnostics[uid] = role_rating
+        result[uid].update(overall=calibrated_overall(p["raw"], role_rating, p["season"], p["league"]),ratingConfidence=confidence,ratingVersion=2)
     return result
