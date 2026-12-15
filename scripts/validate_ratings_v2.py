@@ -54,6 +54,20 @@ def validate_anchors(catalog):
     from collections import Counter
     distribution=Counter(p["overall"] for p in catalog)
     print("Rating distribution:", dict(sorted(distribution.items())))
+    elite = sorted((p for p in catalog if p["overall"] >= 95),
+                   key=lambda p: (-p["overall"], p["name"], p["season"], p["id"]))
+    print("Elite audit (95+):", len(elite), "of", len(catalog))
+    for p in elite:
+        print("ELITE", p["name"], p["season"], p.get("team"), "OVR", p["overall"],
+              "games", p.get("games"), "confidence", p["ratingConfidence"],
+              "scoring", p["scoring"], "shooting", p["shooting"],
+              "impact", p["impact"], "availability", p["availability"])
+    if len(elite) > len(catalog)*.025:
+        failures.append("Elite inflation: more than 2.5% of player-team seasons rated 95+")
+    if korver:
+        career = [p for p in catalog if p["name"] == korver["name"] and p["league"] == "NBA"]
+        if any(p["overall"] >= 90 for p in career):
+            failures.append("Korver career specialist ceiling violated")
     if failures:
         raise SystemExit("Historical benchmark failures:\n"+"\n".join(failures))
     print("Historical benchmark gates passed")
