@@ -1,0 +1,37 @@
+name: Ratings batch calibration
+on:
+  push:
+    branches: [feature/draft-ratings-v2]
+    paths:
+      - scripts/batch_calibrate_ratings_v2.py
+      - scripts/rounders_ratings_v2.py
+      - scripts/rounders_catalog_v2.py
+      - scripts/import_historical_draft.py
+      - scripts/validate_ratings_v2.py
+      - .github/workflows/draft-ratings-batch.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ratings-batch-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Evaluate all 100 candidates
+        run: python scripts/import_historical_draft.py --batch-calibrate ratings-batch.json
+      - name: Preserve report even if no candidate passes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ratings-batch
+          path: ratings-batch.json
+      - name: Confirm game catalogs remain unchanged
+        if: always()
+        run: git diff --exit-code -- native/app/draft/historical.generated.ts mobile/src/draft/historical.generated.ts
