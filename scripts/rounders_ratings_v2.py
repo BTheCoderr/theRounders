@@ -80,7 +80,7 @@ def calibrate_display_band(estimate):
             return round(y0+(estimate-x0)*(y1-y0)/(x1-x0))
     return 99
 
-def calibrated_overall(raw, role_rating, season, league):
+def calibrated_overall(raw, role_rating, season, league, *, sample_minutes=1200, role_blend=0, rate_volume=0):
     """Separate season impact from specialist skill percentiles.
     Keep early-era missing advanced metrics explicit; do not invent BPM.
     Coefficients are experimental and must pass held-out archive benchmarks.
@@ -97,12 +97,17 @@ def calibrated_overall(raw, role_rating, season, league):
             # Missing defensive box-score coverage: retain the role composite
             # as a larger component rather than fabricating advanced metrics.
             estimate = .30*estimate + .70*role_rating
+        if finite(bpm):
+            # Compare generalized rate/role blends without changing the baseline.
+            equivalent_ws = rate * 2400 / 48
+            estimate += rate_volume * .20 * (equivalent_ws - ws)
+            estimate = (1-role_blend)*estimate + role_blend*role_rating
         if estimate > 96:
             estimate = 96 + .55*(estimate-96)
         # OVR measures demonstrated playing ability, while availability remains
         # a separate attribute. An established partial season should not
         # receive the same uncertainty penalty as a tiny sample.
-        reliability = min(1, minutes/1200)**.5 if minutes > 0 else 0
+        reliability = min(1, minutes/sample_minutes)**.5 if minutes > 0 else 0
         # Small samples regress toward a reserve-level prior, not star status.
         estimate = 70 + reliability*(estimate-70)
         return calibrate_display_band(estimate)
