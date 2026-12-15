@@ -36,7 +36,11 @@ def main():
     parser.add_argument('--ratings-v2',action='store_true',help='Experimental ratings; local development only')
     parser.add_argument('--write-v2',action='store_true',help='Explicitly replace local generated catalogs')
     parser.add_argument('--batch-calibrate', metavar='REPORT', help='Read-only parameter comparison; implies --ratings-v2')
+    parser.add_argument('--development-fixture', metavar='PATH', help='Export ungated experimental catalog for private CI gameplay tests only')
     args=parser.parse_args()
+    if args.development_fixture:
+        if args.write_v2 or args.batch_calibrate: parser.error('Development fixture must be read-only with respect to game catalogs')
+        args.ratings_v2=True
     if args.batch_calibrate:
         if args.write_v2: parser.error('--batch-calibrate cannot write catalogs')
         args.ratings_v2=True
@@ -158,6 +162,10 @@ def main():
             from batch_calibrate_ratings_v2 import evaluate_candidates
             result=evaluate_candidates(catalog,raw_records,role_ratings,args.batch_calibrate)
             if not result["passing_count"]: raise SystemExit("No candidate passes all current gates")
+            return
+        if args.development_fixture:
+            fixture={'source':'Private experimental historical QA','distributionCleared':False,'players':catalog,'teams':profiles}
+            pathlib.Path(args.development_fixture).write_text(json.dumps(fixture,ensure_ascii=False),encoding='utf-8')
             return
         validate_anchors(catalog)
         if not args.write_v2:
