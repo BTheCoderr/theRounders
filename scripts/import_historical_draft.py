@@ -35,7 +35,11 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--ratings-v2',action='store_true',help='Experimental ratings; local development only')
     parser.add_argument('--write-v2',action='store_true',help='Explicitly replace local generated catalogs')
+    parser.add_argument('--batch-calibrate', metavar='REPORT', help='Read-only parameter comparison; implies --ratings-v2')
     args=parser.parse_args()
+    if args.batch_calibrate:
+        if args.write_v2: parser.error('--batch-calibrate cannot write catalogs')
+        args.ratings_v2=True
     if args.write_v2 and not args.ratings_v2: parser.error('--write-v2 requires --ratings-v2')
     teams={(r["season"],r["lg"],r["abbreviation"]):r["team"] for r in rows("Team Abbrev.csv")}
     careers={r["player_id"]:r for r in rows("Player Career Info.csv")}
@@ -143,12 +147,18 @@ def main():
             # Subjective season-relative ratings, neutral when unrecorded.
             p[field]=round(55+44*(bisect.bisect_left(values,value)+bisect.bisect_right(values,value))/(2*len(values))) if value is not None and values else 70
     if args.ratings_v2:
-        ratings=rate_catalog(raw_records)
+        role_ratings={} if args.batch_calibrate else None
+        ratings=rate_catalog(raw_records,diagnostics=role_ratings)
         for p in catalog:
             p.update(ratings[p["id"]])
             p.update(offense=p["scoring"],defense=round((p["perimeterDefense"]+p["interiorDefense"])/2),spacing=p["shooting"],creation=p["playmaking"])
         anchors={"Kevin Garnett","Mike Conley","Wilt Chamberlain","Kyle Lowry","Stephen Curry","Michael Jordan","Bill Russell"}
         print(json.dumps([{"name":p["name"],"season":p["season"],"overall":p["overall"],"confidence":p["ratingConfidence"]} for p in catalog if p["name"] in anchors],indent=2))
+        if args.batch_calibrate:
+            from batch_calibrate_ratings_v2 import evaluate_candidates
+            result=evaluate_candidates(catalog,raw_records,role_ratings,args.batch_calibrate)
+            if not result["passing_count"]: raise SystemExit("No candidate passes all current gates")
+            return
         validate_anchors(catalog)
         if not args.write_v2:
             print("Ratings V2 dry run: generated game files unchanged")
