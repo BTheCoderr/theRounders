@@ -99,7 +99,10 @@ def calibrated_overall(raw, role_rating, season, league):
             estimate = .30*estimate + .70*role_rating
         if estimate > 96:
             estimate = 96 + .55*(estimate-96)
-        reliability = min(1, minutes/1800)**.5 if minutes > 0 else 0
+        # OVR measures demonstrated playing ability, while availability remains
+        # a separate attribute. An established partial season should not
+        # receive the same uncertainty penalty as a tiny sample.
+        reliability = min(1, minutes/1200)**.5 if minutes > 0 else 0
         # Small samples regress toward a reserve-level prior, not star status.
         estimate = 70 + reliability*(estimate-70)
         return calibrate_display_band(estimate)
