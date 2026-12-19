@@ -9,12 +9,13 @@
     "android": "expo start --android",
     "typecheck": "tsc --noEmit",
     "preflight:ios": "node scripts/release-preflight.mjs",
+    "postinstall": "node scripts/patch-query-string-decoder.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
-    "expo": "~54.0.0",
+    "expo": "~54.0.38",
     "expo-constants": "~18.0.14",
     "expo-font": "~14.0.9",
     "expo-linking": "~8.0.12",
@@ -33,5 +34,50 @@
     "@types/node": "^22",
     "@types/react": "~19.1.10",
     "typescript": "^5.5.0"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "decode-uri-component": "0.5.1",
+    "node-forge": "1.4.4",
+    "postcss": "8.5.34",
+    "tar": "8.1.3",
+    "terser": "5.51.4",
+    "undici": "7.30.5",
+    "@expo/cli": {
+      "glob": "14.0.7",
+      "minimatch": "11.0.10",
+      "ws": "8.23.1"
+    },
+    "@expo/config": {
+      "glob": "14.0.7",
+      "minimatch": "11.0.10"
+    },
+    "@expo/config-plugins": {
+      "glob": "14.0.7",
+      "minimatch": "11.0.10"
+    },
+    "@expo/fingerprint": {
+      "glob": "14.0.7",
+      "minimatch": "11.0.10"
+    },
+    "@expo/metro-config": {
+      "glob": "14.0.7",
+      "minimatch": "11.0.10"
+    },
+    "@react-native/dev-middleware": {
+      "ws": "6.2.7"
+    },
+    "metro": {
+      "ws": "7.5.14"
+    },
+    "react-devtools-core": {
+      "ws": "7.5.14"
+    },
+    "react-native": {
+      "react-devtools-core": {
+        "ws": "7.5.14"
+      },
+      "ws": "6.2.7"
+    }
   }
 }
