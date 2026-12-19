@@ -3,13 +3,20 @@ on:
   pull_request:
     paths:
       - "mobile/**"
+      - "scripts/prepare-rounders-draft-mobile.mjs"
+      - "native/app/draft/**"
       - ".github/workflows/rounders-mobile-ci.yml"
   push:
     branches:
       - main
+      - feature/rounders-draft-mvp
     paths:
       - "mobile/**"
+      - "scripts/prepare-rounders-draft-mobile.mjs"
       - ".github/workflows/rounders-mobile-ci.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -21,6 +28,9 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+      - name: Generate historical catalog
+        working-directory: ${{ github.workspace }}
+        run: python3 scripts/import_historical_draft.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -36,9 +46,11 @@ jobs:
               echo "::error::Release preflight unexpectedly passed without an approved app icon."
               exit 1
             fi
-            grep -Fq "Expo icon is the exact approved sports-R artwork" /tmp/rounders-preflight.txt
+            grep -Fq "Expo icon is the exact approved Rounders artwork" /tmp/rounders-preflight.txt
             echo "Icon intentionally pending: correct missing-asset release guard verified."
           fi
+      - name: Verify shared Draft engines match web
+        run: node scripts/check-draft-parity.mjs
       - name: TypeScript native checks
         run: npm run typecheck
       - name: Simulated market integrity regression tests
@@ -51,3 +63,28 @@ jobs:
         run: npx expo export --platform ios --output-dir /tmp/rounders-ios
       - name: Export Android JavaScript bundle
         run: npx expo export --platform android --output-dir /tmp/rounders-android
+
+  standalone-draft:
+    name: Game-only Expo QA export
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Stage isolated basketball game
+        run: node scripts/prepare-rounders-draft-mobile.mjs
+      - name: Verify isolated game routes and identity
+        working-directory: .rounders-draft-mobile
+        run: |
+          test "$(find app -type f | wc -l)" -eq 2
+          node -e 'const a=require("./app.json").expo;if(a.slug!=="rounders-draft"||a.ios.bundleIdentifier==="com.bthecoderr.therounders"||a.extra?.eas?.projectId)process.exit(1)'
+      - name: Install and typecheck game-only project
+        working-directory: .rounders-draft-mobile
+        run: |
+          npm ci --legacy-peer-deps
+          npm run typecheck
+      - name: Private iOS JavaScript export (unsigned)
+        working-directory: .rounders-draft-mobile
+        run: npx expo export --platform ios --output-dir /tmp/rounders-draft-ios

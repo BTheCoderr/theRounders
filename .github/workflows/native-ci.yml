@@ -13,7 +13,41 @@ on:
       - "native/**"
       - "netlify.toml"
       - ".github/workflows/native-ci.yml"
+permissions:
+  contents: read
 jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate historical catalog
+        working-directory: ${{ github.workspace }}
+        run: python3 scripts/import_historical_draft.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts --no-audit
+      - name: Verify installed PostCSS
+        run: |
+          npm ls postcss --all
+          node -e 'if(require("postcss/package.json").version !== "8.5.23") process.exit(1)'
+      - name: Full dependency report
+        run: npm audit --json > audit-all.json || true
+      - name: Production dependency report
+        run: npm audit --omit=dev --json > audit-production.json || true
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit
+          path: |
+            native/audit-*.json
+            native/package-lock.json
+      - name: Block high severity production advisories
+        run: npm audit --omit=dev --audit-level=high
   validate:
     runs-on: ubuntu-latest
     defaults:
@@ -21,10 +55,13 @@ jobs:
         working-directory: native
     steps:
       - uses: actions/checkout@v4
+      - name: Generate historical catalog
+        working-directory: ${{ github.workspace }}
+        run: python3 scripts/import_historical_draft.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npm install
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: node --experimental-strip-types --test tests/*.test.mjs

@@ -1,0 +1,27 @@
+name: Draft rotation and compatibility
+on:
+  push:
+    branches: [feature/rounders-draft-mvp, feature/draft-ratings-v2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/import_historical_draft.py
+      - name: Verify shared engine parity
+        run: |
+          for file in franchiseRotation.ts engine.ts challenge.ts savedDraft.ts restricted.ts possessions.ts; do
+            cmp "native/app/draft/$file" "mobile/src/draft/$file"
+          done
+      - run: node --experimental-strip-types scripts/test-draft-rotation-compatibility.ts
+      - run: node --experimental-strip-types scripts/test-restricted-regression.ts

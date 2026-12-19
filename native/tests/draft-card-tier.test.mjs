@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {cardTier,tierLabel,bestAvailable} from "../app/draft/draftBoard.ts";
+test("rarity is determined by the chosen season rating, with legends reserved for 97+",()=>{assert.deepEqual([55,79,80,89,90,96,97,99].map(cardTier),["standard","standard","star","star","elite","elite","legend","legend"]);assert.equal(tierLabel(97),"Legend");assert.equal(bestAvailable([]),null);const a={id:"a",overall:90},b={id:"b",overall:99};assert.equal(bestAvailable([a,b]),b)});

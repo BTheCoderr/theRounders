@@ -26,6 +26,9 @@
         "EXPO_PUBLIC_ROUNDERS_API_URL": "https://therounders.netlify.app",
         "EXPO_PUBLIC_SUPABASE_URL": "https://ykvsjnvpgdxsekqdhivz.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": ""
+      },
+      "ios": {
+        "image": "macos-sequoia-15.6-xcode-26.0"
       }
     }
   },
